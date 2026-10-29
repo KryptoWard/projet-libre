@@ -12,3 +12,4 @@
 
 # projet-libre
 Le projet libre du cours de web !
+Notre jeu principal sera un pixel war, où tous les joueurs pourront venir poser un pixel de temps en temps afin de construire une fresque gigantesque sur plusieurs jours.
