@@ -1,0 +1,26 @@
+# Dépendances Node.js
+node_modules/
+
+# Variables d'environnement et secrets locaux
+.env
+.env.*
+!.env.example
+
+# Logs et fichiers générés
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+dist/
+coverage/
+
+# Fichiers propres aux systèmes d'exploitation
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Fichiers temporaires d'éditeurs
+*.swp
+*.swo
+*~

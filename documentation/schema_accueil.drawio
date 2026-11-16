@@ -1,0 +1,117 @@
+<mxfile host="Electron" pages="2">
+  <diagram name="Vue ordinateur" id="vbgDbNFLUMHM3wdRr25c">
+    <mxGraphModel dx="1447" dy="998" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="yOh6zEkMVZs-3ZzIsagQ-2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#647687;fontColor=#ffffff;strokeColor=#314354;" value="" vertex="1">
+          <mxGeometry height="840" width="1120" x="500" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="yOh6zEkMVZs-3ZzIsagQ-3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Icone + titre" vertex="1">
+          <mxGeometry height="60" width="120" x="500" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="yOh6zEkMVZs-3ZzIsagQ-4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="barre de navigation [JOUER|BOUTIQUE|INVENTAIRE|CLASSEMENT|CLANS]" vertex="1">
+          <mxGeometry height="60" width="720" x="620" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="yOh6zEkMVZs-3ZzIsagQ-5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="[Se connecter | Paramêtre | Notification]" vertex="1">
+          <mxGeometry height="60" width="280" x="1340" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="yOh6zEkMVZs-3ZzIsagQ-6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;" value="Nouveauté et annonces" vertex="1">
+          <mxGeometry height="60" width="850" x="630" y="340" as="geometry" />
+        </mxCell>
+        <mxCell id="yOh6zEkMVZs-3ZzIsagQ-7" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="TAG | PSEUDO | ÉQUIPE | GRADE (lié à l&#39;inventaire et la boutique, les grades se gagnent grâce à des trophées ou des achats en boutiques)" vertex="1">
+          <mxGeometry height="60" width="850" x="630" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="yOh6zEkMVZs-3ZzIsagQ-8" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;aspect=fixed;" value="Monnaie&lt;div&gt;virtuelle&lt;/div&gt;" vertex="1">
+          <mxGeometry height="80" width="80" x="1510" y="370" as="geometry" />
+        </mxCell>
+        <mxCell id="yOh6zEkMVZs-3ZzIsagQ-9" edge="1" parent="1" style="shape=flexArrow;endArrow=classic;html=1;rounded=0;defaultLabelBackgroundColor=page;" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="450" y="650" as="sourcePoint" />
+            <mxPoint x="500" y="600" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yOh6zEkMVZs-3ZzIsagQ-10" parent="1" style="whiteSpace=wrap;html=1;aspect=fixed;" value="Dernière fresque visitée en arrière plan" vertex="1">
+          <mxGeometry height="90" width="90" x="390" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="yOh6zEkMVZs-3ZzIsagQ-12" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Fresque principale" vertex="1">
+          <mxGeometry height="410" width="540" x="630" y="490" as="geometry" />
+        </mxCell>
+        <mxCell id="yOh6zEkMVZs-3ZzIsagQ-13" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;" value="Fresque événement" vertex="1">
+          <mxGeometry height="175" width="299" x="1180" y="540" as="geometry" />
+        </mxCell>
+        <mxCell id="yOh6zEkMVZs-3ZzIsagQ-14" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;" value="Autre fresque événement" vertex="1">
+          <mxGeometry height="175" width="299" x="1181" y="725" as="geometry" />
+        </mxCell>
+        <mxCell id="yOh6zEkMVZs-3ZzIsagQ-15" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e51400;fontColor=#ffffff;strokeColor=#B20000;" value="Fausse publicité" vertex="1">
+          <mxGeometry height="690" width="120" x="500" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="yOh6zEkMVZs-3ZzIsagQ-16" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Footer" vertex="1">
+          <mxGeometry height="90" width="1120" x="500" y="1010" as="geometry" />
+        </mxCell>
+        <mxCell id="yOh6zEkMVZs-3ZzIsagQ-17" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Solo" vertex="1">
+          <mxGeometry height="60" width="120" x="630" y="925" as="geometry" />
+        </mxCell>
+        <mxCell id="yOh6zEkMVZs-3ZzIsagQ-18" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Tutoriel" vertex="1">
+          <mxGeometry height="60" width="120" x="750" y="925" as="geometry" />
+        </mxCell>
+        <mxCell id="yOh6zEkMVZs-3ZzIsagQ-19" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Créer un salon" vertex="1">
+          <mxGeometry height="60" width="120" x="870" y="925" as="geometry" />
+        </mxCell>
+        <mxCell id="yOh6zEkMVZs-3ZzIsagQ-20" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Rejoindre un salon" vertex="1">
+          <mxGeometry height="60" width="120" x="990" y="925" as="geometry" />
+        </mxCell>
+        <mxCell id="yOh6zEkMVZs-3ZzIsagQ-21" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;" value="À venir / Prochainement" vertex="1">
+          <mxGeometry height="40" width="280" x="1190" y="490" as="geometry" />
+        </mxCell>
+        <mxCell id="yOh6zEkMVZs-3ZzIsagQ-22" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" value="Que mettre ici ?" vertex="1">
+          <mxGeometry height="510" width="80" x="1510" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="yOh6zEkMVZs-3ZzIsagQ-23" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" value="Que mettre ici ?" vertex="1">
+          <mxGeometry height="60" width="299" x="1181" y="925" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="sq5Ixr_dPBkb-J7HkrGB" name="Vue téléphone">
+    <mxGraphModel dx="685" dy="820" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Gj3MKk0CmaAIVtCSlar0-1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="580" width="330" x="190" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="Gj3MKk0CmaAIVtCSlar0-2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Icône + titre et burger de navigation" vertex="1">
+          <mxGeometry height="50" width="330" x="190" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="Gj3MKk0CmaAIVtCSlar0-3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Annonce / nouveauté" vertex="1">
+          <mxGeometry height="50" width="330" x="190" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="Gj3MKk0CmaAIVtCSlar0-4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Profil ou connexion" vertex="1">
+          <mxGeometry height="50" width="330" x="190" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="Gj3MKk0CmaAIVtCSlar0-5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Freque principale aperçu assez grand [jouer]" vertex="1">
+          <mxGeometry height="150" width="330" x="190" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="Gj3MKk0CmaAIVtCSlar0-6" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Solo | Tutoriel | Créer | Rejoindre" vertex="1">
+          <mxGeometry height="50" width="330" x="190" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="Gj3MKk0CmaAIVtCSlar0-7" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Événements&lt;div&gt;[Aperçu événement 1]&lt;/div&gt;&lt;div&gt;[Aperçu événement 2]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="130" width="330" x="190" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="Gj3MKk0CmaAIVtCSlar0-8" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="À venir&lt;div&gt;Dernière fresque&lt;/div&gt;" vertex="1">
+          <mxGeometry height="50" width="330" x="190" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="Gj3MKk0CmaAIVtCSlar0-9" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Footer" vertex="1">
+          <mxGeometry height="50" width="330" x="190" y="650" as="geometry" />
+        </mxCell>
+        <mxCell id="Gj3MKk0CmaAIVtCSlar0-10" parent="1" style="shape=callout;whiteSpace=wrap;html=1;perimeter=calloutPerimeter;base=20;" value="navigation complète" vertex="1">
+          <mxGeometry height="70" width="120" x="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="Gj3MKk0CmaAIVtCSlar0-11" parent="1" style="shape=wedgeCallout;whiteSpace=wrap;html=1;tipX=0.833;tipY=0.313;" value="pseudo, équipe, grade, monnaie virtuelle etc..." vertex="1">
+          <mxGeometry height="80" width="120" x="30" y="180" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
