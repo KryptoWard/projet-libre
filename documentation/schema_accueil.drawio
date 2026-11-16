@@ -1,6 +1,6 @@
 <mxfile host="Electron" pages="2">
   <diagram name="Vue ordinateur" id="vbgDbNFLUMHM3wdRr25c">
-    <mxGraphModel dx="1447" dy="998" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+    <mxGraphModel dx="1278" dy="881" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -67,7 +67,7 @@
         <mxCell id="yOh6zEkMVZs-3ZzIsagQ-22" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" value="Que mettre ici ?" vertex="1">
           <mxGeometry height="510" width="80" x="1510" y="470" as="geometry" />
         </mxCell>
-        <mxCell id="yOh6zEkMVZs-3ZzIsagQ-23" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" value="Que mettre ici ?" vertex="1">
+        <mxCell id="yOh6zEkMVZs-3ZzIsagQ-23" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#a20025;fontColor=#ffffff;strokeColor=#6F0000;" value="ARCHIVES" vertex="1">
           <mxGeometry height="60" width="299" x="1181" y="925" as="geometry" />
         </mxCell>
       </root>
