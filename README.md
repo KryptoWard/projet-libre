@@ -10,7 +10,58 @@
   </a>
 </p>
 
-# projet-libre
-Le projet libre du cours de web !
-Notre jeu principal sera une pixel war, où tous les joueurs pourront venir poser un pixel de temps en temps afin de construire une fresque gigantesque sur plusieurs jours.
-Nous utiliserons la bibliothèque socket.io pour les Websockets.
+# Fight & Draw
+
+Fight & Draw est un jeu web multijoueur inspiré des Pixel War. Les joueurs posent des pixels pour construire ensemble des fresques. Plusieurs événements seront disponibles au fil du temps.
+
+## Le projet
+
+Le jeu prévoit une grande fresque principale durable et des fresques événementielles plus petites, ouvertes pour une durée limitée. Les événements terminés resteront consultables en archive. Nous prévoyons également la mise en place de trophée, d'une boutique et bien plus encore.
+
+## Documentation
+
+- [Plan du projet](documentation/PLAN-PROJET-FIGHT-AND-DRAW.md)
+- [Maquette de l’accueil](documentation/schema_accueil.drawio)
+- [Maquette de la fresque sur téléphone](documentation/schema_jeu_mobile.drawio)
+- [Maquette de la fresque sur ordinateur](documentation/schema_jeu_pc.drawio)
+
+Les fichiers Draw.io peuvent être ouverts et modifiés avec [diagrams.net](https://app.diagrams.net/).
+
+## Technologies envisagées
+
+Node.js et Socket.IO sont prévus pour le serveur et les échanges en temps réel.
+
+## Arborescence
+
+```text
+projet-libre/
+├── documentation/
+│   ├── PLAN-PROJET-FIGHT-AND-DRAW.md
+│   ├── schema_accueil.drawio
+│   ├── schema_jeu_mobile.drawio
+│   └── schema_jeu_pc.drawio
+└── src/
+    ├── index.html
+    └── public/
+        ├── assets/
+        ├── css/
+        └── js/
+```
+
+## Maquettes
+
+### Accueil — ordinateur
+
+![Maquette de l’accueil sur ordinateur](documentation/schema_accueil.drawio.png)
+
+### Accueil — téléphone
+
+![Maquette de l’accueil sur téléphone](documentation/schema_accueil-Vue%20t%C3%A9l%C3%A9phone.drawio.png)
+
+### Jeu — téléphone
+
+![Maquette du jeu sur téléphone](documentation/schema_jeu_mobile.drawio.png)
+
+### Jeu — ordinateur
+
+![Maquette du jeu sur ordinateur](documentation/schema_jeu_pc.drawio.png)
