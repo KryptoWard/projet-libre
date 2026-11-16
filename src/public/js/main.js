@@ -1,9 +1,10 @@
 // Réglages temporaires pour essayer l'interface avant de créer le serveur.
 const boardSize = 16;
 const colors = [
-    "#ffffff", "#222222", "#e51400", "#ff8c00",
-    "#f5d328", "#37a852", "#1976d2", "#7138a8",
-    "#ff7ab6", "#8d5a3b", "#56c6c6", "#91c94d"
+    "#ffffff", "#888888", "#222222", "#ff6b6b", "#e51400", "#DC143C", "#ffb347", "#ff8c00", 
+    "#cc5500", "#fff380", "#f5d328", "#c29b0c", "#91c94d", "#4caf50", "#4d6c27", "#80deea", 
+    "#56c6c6", "#00838f", "#64b5f6", "#1976d2", "#0d47a1", "#6610f2", "#7138a8", "#4a148c", 
+    "#ff7ab6", "#e91e63", "#880e4f", "#8d5a3b", "#4e342e"
 ];
 
 const board = document.querySelector("#pixel-board");
