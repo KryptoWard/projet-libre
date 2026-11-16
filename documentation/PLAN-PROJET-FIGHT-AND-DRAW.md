@@ -31,13 +31,13 @@ Les réponses peuvent rester provisoires. Notez la date et la raison de chaque d
 
 | Sujet | Proposition de départ | Statut |
 |---|---|---|
-| Taille de la fresque principale | Grande grille, dimensions choisies après un prototype de performance | À décider |
-| Durée de la fresque principale | Continue jusqu’à décision de l’équipe ; durée potentielle d’un an ou plus | À décider |
-| Durée des événements | Événement créé avec une date de début et de fin | À décider |
+| Taille de la fresque principale | Grande grille, dimensions choisies après un prototype de performance | 4000 x 4000 |
+| Durée de la fresque principale | Continue jusqu’à décision de l’équipe ; durée potentielle d’un an ou plus | 1 mois |
+| Durée des événements | Événement créé avec une date de début et de fin | 1 semaine |
 | Taille des événements | Plus petite que la fresque principale | Décidé comme intention, dimensions à décider |
-| Délai entre deux poses | Un délai commun, affiché au joueur | À décider |
-| Palette | Palette limitée et identique pour tous sur une fresque | À décider |
-| Comptes | Prototype jouable sans compte ; revoir en cas d’abus ou de besoin de fonctions liées au joueur | Proposition |
+| Délai entre deux poses | Un délai commun, affiché au joueur | Un stock de X pixels à récupérer chaque minute, donc on peut faire une pause autant qu'on veut. |
+| Palette | Palette limitée et identique pour tous sur une fresque | Une palette avec beaucoup de couleurs (3 bleus, 3 jaunes, 3 rouges, etc.). |
+| Comptes | Prototype jouable sans compte ; revoir en cas d’abus ou de besoin de fonctions liées au joueur | Compte nécessaire pour stack les jetons/pixels à poser, sinon faut save en session mais chiant si le gars refresh et peut pas stack sur le long terme, donc compte nécessaire + possibilité d'identifier qui a posé le px avec le curseur par-dessus. |
 | Fin d’un événement | Bloquer les poses et garder la fresque consultable en archive | Proposition |
 | Sauvegarde | Stockage serveur, avec une méthode de sauvegarde adaptée à la taille choisie | À concevoir |
 
