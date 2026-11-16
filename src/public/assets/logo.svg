@@ -1,1 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 200"><rect width="200" height="200" fill="url('#gradient')"></rect><defs><linearGradient id="gradient" gradientTransform="rotate(45 0.5 0.5)"><stop offset="0%" stop-color="#787a4c"></stop><stop offset="100%" stop-color="#42e3e3"></stop></linearGradient></defs><g><g fill="#0b77e3" transform="matrix(12.659340659340659,0,0,12.659340659340659,15.562270867955561,190.007288644602)" stroke="#44b4f6" stroke-width="0.2"><path d="M6.69-4.82L4.50-4.82L4.50 0L1.07 0L1.07-14.22L6.75-14.22Q8.38-14.22 9.63-13.62Q10.89-13.02 11.58-11.91Q12.27-10.80 12.27-9.39L12.27-9.39Q12.27-7.31 10.78-6.07Q9.29-4.82 6.69-4.82L6.69-4.82ZM4.50-11.57L4.50-7.47L6.75-7.47Q7.74-7.47 8.27-7.97Q8.79-8.47 8.79-9.38L8.79-9.38Q8.79-10.37 8.25-10.97Q7.71-11.56 6.79-11.57L6.79-11.57L4.50-11.57Z"></path></g></g></svg>
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="logo-title logo-description">
+  <title id="logo-title">Fight &amp; Draw</title>
+  <desc id="logo-description">Monogramme F et D ivoire, esperluette orange et pixel détaché sur fond anthracite.</desc>
+
+  <!-- Le coin ouvert rappelle une fresque en cours de construction. -->
+  <path fill="#182129" d="M24 8H216V40H248V232H232V248H24V232H8V24H24Z"/>
+  <path fill="#ff744f" d="M224 8H248V32H224Z"/>
+
+  <!-- Lettres dessinées à la main pour garder le même rendu partout. -->
+  <path fill="#fff3d9" d="M32 72H100V96H56V116H92V140H56V184H32Z"/>
+  <path fill="#fff3d9" fill-rule="evenodd"
+        d="M160 72H208V84H220V96H232V160H220V172H208V184H160Z
+           M184 96V160H200V148H208V108H200V96Z"/>
+
+  <!-- Esperluette composée de pixels. -->
+  <path fill="#ff744f"
+        d="M116 100H132V108H116Z
+           M108 108H116V124H108Z M132 108H140V116H132Z
+           M124 116H132V124H124Z M116 124H124V132H116Z
+           M108 132H116V148H108Z M124 132H132V140H124Z
+           M140 132H148V140H140Z M132 140H140V148H132Z
+           M116 148H132V156H116Z M140 148H148V156H140Z"/>
+</svg>

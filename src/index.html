@@ -1,21 +1,57 @@
 <!DOCTYPE html>
 <html lang="fr">
-    <head> 
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Fight & Draw</title>
-        <link rel="icon" type="image/x-icon" href="public/assets/logo.svg">
-        <link rel="stylesheet" href="public/css/style.css">
-    </head>
-    <body>
-        <header>
-            <h1>Bienvenue sur Fight & Draw</h1>
-        </header>
-        <main>
-            <p>Ce site est en construction.</p>
-        </main>
-    </body>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fight &amp; Draw</title>
+    <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
+    <link rel="stylesheet" href="public/css/style.css">
+</head>
+<body>
+    <!-- L'en-tête reste visible au-dessus de la fresque. -->
+    <header class="topbar">
+        <nav aria-label="Navigation principale">
+            <a class="back-link" href="index.html">← Accueil</a>
+        </nav>
+        <h1 class="brand">
+            <img class="nav-logo" src="public/assets/logo.svg" alt="Fight &amp; Draw">
+            Fresque principale
+        </h1>
+        <p class="status">Ouverte</p>
+    </header>
+
+    <main class="layout">
+        <section class="board-panel" aria-labelledby="board-title">
+            <header class="panel-heading">
+                <section>
+                    <h2 id="board-title">La fresque</h2>
+                    <p>Choisis une case, puis une couleur.</p>
+                </section>
+                <p class="board-size">100 × 100</p>
+            </header>
+
+            <!-- JavaScript ajoute ici une petite grille de démonstration. -->
+            <ol id="pixel-board" class="pixel-board" aria-label="Grille de pixels"></ol>
+        </section>
+
+        <aside class="controls" aria-label="Commandes de la fresque">
+            <h2>Poser un pixel</h2>
+            <p id="selection-message" class="hint">Sélectionne une case dans la grille.</p>
+
+            <fieldset id="palette" class="palette">
+                <legend>Couleur</legend>
+            </fieldset>
+
+            <button id="place-pixel" class="place-button" type="button" disabled>
+                Poser le pixel
+            </button>
+        </aside>
+    </main>
+
     <footer>
-        <p>&copy; 2026 Fight & Draw. Tous droits réservés. (enfin presque tous)</p>
+        <p>&copy; 2026 Fight &amp; Draw</p>
     </footer>
+
+    <script src="public/js/main.js"></script>
+</body>
 </html>
