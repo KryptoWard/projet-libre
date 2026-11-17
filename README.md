@@ -52,11 +52,11 @@ projet-libre/
 
 ### Accueil — ordinateur
 
-![Maquette de l’accueil sur ordinateur](documentation/schema_accueil.drawio.png)
+![Maquette de l’accueil sur ordinateur](documentation/schema_accueil-Vue-Ordinateur.drawio.png)
 
 ### Accueil — téléphone
 
-![Maquette de l’accueil sur téléphone](documentation/schema_accueil-Vue%20t%C3%A9l%C3%A9phone.drawio.png)
+![Maquette de l’accueil sur téléphone](documentation/schema_accueil-Vue-téléphone.drawio.png)
 
 ### Jeu — téléphone
 

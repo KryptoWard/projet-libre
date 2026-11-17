@@ -25,6 +25,9 @@ Le jeu proposera plusieurs fresques :
 
 Classement, équipes, récompenses, chat, boutique et outils complexes de modération peuvent être ajoutés plus tard si le jeu de base le justifie. Les comptes sont nécessaires pour conserver le stock de pixels et identifier les auteurs.
 
+- Les joueurs qui créeront leurs salons devront acheter un accès dans la boutique.
+- Les nouveautés et annonces doivent défiler vers la gauche comme si on était sur un site de bourse.
+
 ## 2. Les décisions à prendre avant de figer les règles
 
 Les réponses peuvent rester provisoires. Notez la date et la raison de chaque décision.
