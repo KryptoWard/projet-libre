@@ -10,8 +10,8 @@ Fight & Draw est un jeu web multijoueur de Pixel War. Les joueurs choisissent un
 
 Le jeu proposera plusieurs fresques :
 
-- **Fresque principale** : grande, persistante et destinée à rester ouverte longtemps (peut-être un an ou plus ; durée à décider).
-- **Fresques événementielles** : plus petites, ouvertes pour une période définie, puis clôturées et conservées en archive.
+- **Fresque principale** : grille de 4000 × 4000, prévue pour durer un mois.
+- **Fresques événementielles** : plus petites que la fresque principale et prévues pour durer une semaine. La consultation après la fin reste à confirmer.
 
 ### Objectifs de conception
 
@@ -23,7 +23,7 @@ Le jeu proposera plusieurs fresques :
 
 ### Hors périmètre du premier prototype
 
-Comptes, classement, équipes, récompenses, chat, boutique et outils complexes de modération peuvent être ajoutés plus tard si le jeu de base le justifie.
+Classement, équipes, récompenses, chat, boutique et outils complexes de modération peuvent être ajoutés plus tard si le jeu de base le justifie. Les comptes sont nécessaires pour conserver le stock de pixels et identifier les auteurs.
 
 ## 2. Les décisions à prendre avant de figer les règles
 
@@ -31,14 +31,14 @@ Les réponses peuvent rester provisoires. Notez la date et la raison de chaque d
 
 | Sujet | Proposition de départ | Statut |
 |---|---|---|
-| Taille de la fresque principale | Grande grille, dimensions choisies après un prototype de performance | 4000 x 4000 |
+| Taille de la fresque principale | Grande grille, dimensions choisies après un prototype de performance | 4000 × 4000 |
 | Durée de la fresque principale | Continue jusqu’à décision de l’équipe ; durée potentielle d’un an ou plus | 1 mois |
 | Durée des événements | Événement créé avec une date de début et de fin | 1 semaine |
 | Taille des événements | Plus petite que la fresque principale | Décidé comme intention, dimensions à décider |
-| Délai entre deux poses | Un délai commun, affiché au joueur | Un stock de X pixels à récupérer chaque minute, donc on peut faire une pause autant qu'on veut. |
-| Palette | Palette limitée et identique pour tous sur une fresque | Une palette avec beaucoup de couleurs (3 bleus, 3 jaunes, 3 rouges, etc.). |
-| Comptes | Prototype jouable sans compte ; revoir en cas d’abus ou de besoin de fonctions liées au joueur | Compte nécessaire pour stack les jetons/pixels à poser, sinon faut save en session mais chiant si le gars refresh et peut pas stack sur le long terme, donc compte nécessaire + possibilité d'identifier qui a posé le px avec le curseur par-dessus. |
-| Fin d’un événement | Bloquer les poses et garder la fresque consultable en archive | Proposition |
+| Stock de pixels | Un stock qui se recharge à un rythme commun et visible | Chaque joueur a un stock de X pixels qui se recharge chaque minute. Il peut faire une pause et retrouver son stock à son retour. La capacité maximale et le nombre de pixels récupérés par minute restent à fixer. |
+| Palette | Palette limitée et identique pour tous sur une fresque | Beaucoup de couleurs, avec plusieurs nuances par couleur (par exemple trois bleus, trois jaunes et trois rouges). Le nombre exact reste à fixer. |
+| Comptes | Prototype jouable sans compte ; revoir en cas d’abus ou de besoin de fonctions liées au joueur | Un compte est nécessaire pour conserver le stock de pixels et associer les pixels posés à leur auteur. On pourra voir l’auteur en survolant un pixel. |
+| Fin d’un événement | Bloquer les poses et garder la fresque consultable en archive | Proposition à confirmer |
 | Sauvegarde | Stockage serveur, avec une méthode de sauvegarde adaptée à la taille choisie | À concevoir |
 
 ## 3. Parcours du joueur
@@ -55,7 +55,7 @@ flowchart TD
     H --> I[Confirmer la pose]
     I --> J{Pose autorisée ?}
     J -->|Oui| K[Enregistrer et diffuser le pixel]
-    J -->|Non| L[Expliquer le délai ou la règle]
+    J -->|Non| L[Expliquer le manque de stock ou la règle]
     K --> D
     L --> D
 ```
@@ -65,7 +65,7 @@ flowchart TD
 1. **Accueil** : expliquer le jeu en quelques lignes et distinguer fresque principale, événements à venir et événements terminés.
 2. **Page d’une fresque** : grille, palette, zoom et déplacement, case sélectionnée, état de connexion et temps avant la prochaine pose.
 3. **Page d’information / règles** : fonctionnement, règles de participation et contact ou procédure de signalement si l’équipe en met une en place.
-4. **Archive d’événement** : grille consultable et dates de l’événement. Les interactions disponibles après la fin restent à décider.
+4. **Archive d’événement** : si la proposition est confirmée, garder la grille consultable avec les dates de l’événement.
 
 ## 4. Organisation des fresques
 
@@ -109,10 +109,10 @@ Chaque étape se termine par un résultat vérifiable. Ne passez à la suivante 
 
 ### Étape 1 — Valider les règles du jeu
 
-- Choisir les dimensions provisoires et le délai entre poses.
+- Fixer la capacité maximale du stock et le nombre de pixels récupérés par minute.
 - Définir la palette initiale.
 - Décrire ce qui arrive quand une fresque événementielle commence et se termine.
-- Décider si une pose nécessite un compte et comment limiter les abus dans la première version.
+- Définir les informations nécessaires pour créer un compte et afficher l’auteur d’un pixel.
 - Écrire les règles en langage joueur, sans détail technique.
 
 **Livrable :** une page de règles et le tableau de décisions rempli pour les règles indispensables au prototype.
@@ -130,14 +130,14 @@ Chaque étape se termine par un résultat vérifiable. Ne passez à la suivante 
 
 - Afficher une grille de taille limitée.
 - Permettre de zoomer, déplacer la vue, choisir une couleur et poser un pixel.
-- Rendre le délai visible et empêcher une deuxième pose avant son expiration.
+- Afficher le stock restant et sa recharge, puis empêcher une pose quand le stock est vide.
 - Vérifier le fonctionnement à la souris et au tactile.
 
-**Livrable :** une personne peut jouer sur un seul navigateur, sans compte et sans connexion en direct.
+**Livrable :** on peut essayer les interactions sur un navigateur. Le prototype peut simuler un compte et le stock ; le jeu connecté devra sauvegarder ces données sur le serveur.
 
 ### Étape 4 — Ajouter le serveur et plusieurs fresques
 
-- Faire vérifier chaque pose par le serveur : fresque existante et ouverte, coordonnées valides, couleur permise, délai écoulé.
+- Faire vérifier chaque pose par le serveur : compte connecté, fresque existante et ouverte, coordonnées valides, couleur permise et stock suffisant.
 - Enregistrer le pixel côté serveur pour qu’il ne dépende pas de la mémoire du navigateur.
 - Créer la fresque principale et au moins une fresque événementielle de test.
 - Séparer les données de chaque fresque.
@@ -204,13 +204,16 @@ Règle de conception : le navigateur peut afficher et demander une action, mais 
 
 - **Fresque** : identifiant, nom, type (principale ou événement), largeur, hauteur, palette, dates, état.
 - **Pixel** : fresque, coordonnées, couleur, date de pose.
-- **Délai de pose** : information nécessaire pour faire respecter la règle choisie. Le choix d’un identifiant de joueur ou d’une autre méthode dépendra de la décision sur les comptes.
+- **Compte joueur** : identifiant permettant de conserver le stock et de retrouver l’auteur d’un pixel.
+- **Stock de pixels** : quantité disponible, limite maximale et recharge par minute ; les deux dernières valeurs restent à choisir.
 
 Les noms exacts, le format de stockage et les index sont des choix d’implémentation à faire une fois les règles et volumes estimés.
 
 ## 7. Critères d’acceptation du premier jeu jouable
 
 - Un nouveau joueur trouve une fresque ouverte et comprend comment poser un pixel.
+- Un joueur connecté conserve son stock après avoir quitté puis retrouvé le site.
+- L’auteur d’un pixel peut être identifié en le survolant.
 - La pose est visible sur un autre navigateur sans rechargement manuel.
 - Une pose interdite est refusée par le serveur et expliquée clairement.
 - Les pixels restent présents après un redémarrage du serveur.
