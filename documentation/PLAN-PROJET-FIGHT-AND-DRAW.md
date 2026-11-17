@@ -35,7 +35,7 @@ Les réponses peuvent rester provisoires. Notez la date et la raison de chaque d
 | Durée de la fresque principale | Continue jusqu’à décision de l’équipe ; durée potentielle d’un an ou plus | 1 mois |
 | Durée des événements | Événement créé avec une date de début et de fin | 1 semaine |
 | Taille des événements | Plus petite que la fresque principale | Décidé comme intention, dimensions à décider |
-| Stock de pixels | Un stock qui se recharge à un rythme commun et visible | Chaque joueur a un stock de X pixels qui se recharge chaque minute. Il peut faire une pause et retrouver son stock à son retour. La capacité maximale et le nombre de pixels récupérés par minute restent à fixer. |
+| Stock de pixels | Un stock qui se recharge à un rythme commun et visible | Valeurs par défaut : 50 pixels au départ, +10 pixels par minute, maximum 50. Une pose consomme 1 pixel. Les réglages du stock pourront varier selon la fresque. |
 | Palette | Palette limitée et identique pour tous sur une fresque | Beaucoup de couleurs, avec plusieurs nuances par couleur (par exemple trois bleus, trois jaunes et trois rouges). Le nombre exact reste à fixer. |
 | Comptes | Prototype jouable sans compte ; revoir en cas d’abus ou de besoin de fonctions liées au joueur | Un compte est nécessaire pour conserver le stock de pixels et associer les pixels posés à leur auteur. On pourra voir l’auteur en survolant un pixel. |
 | Fin d’un événement | Bloquer les poses et garder la fresque consultable en archive | Proposition à confirmer |
@@ -109,7 +109,7 @@ Chaque étape se termine par un résultat vérifiable. Ne passez à la suivante 
 
 ### Étape 1 — Valider les règles du jeu
 
-- Fixer la capacité maximale du stock et le nombre de pixels récupérés par minute.
+- Définir les valeurs par défaut du stock et confirmer les réglages qui pourront varier selon la fresque.
 - Définir la palette initiale.
 - Décrire ce qui arrive quand une fresque événementielle commence et se termine.
 - Définir les informations nécessaires pour créer un compte et afficher l’auteur d’un pixel.
@@ -205,7 +205,7 @@ Règle de conception : le navigateur peut afficher et demander une action, mais 
 - **Fresque** : identifiant, nom, type (principale ou événement), largeur, hauteur, palette, dates, état.
 - **Pixel** : fresque, coordonnées, couleur, date de pose.
 - **Compte joueur** : identifiant permettant de conserver le stock et de retrouver l’auteur d’un pixel.
-- **Stock de pixels** : quantité disponible, limite maximale et recharge par minute ; les deux dernières valeurs restent à choisir.
+- **Stock de pixels** : quantité disponible, limite maximale et recharge par minute. Par défaut : départ à 50, recharge de 10 par minute, limite à 50 ; les réglages peuvent varier selon la fresque.
 
 Les noms exacts, le format de stockage et les index sont des choix d’implémentation à faire une fois les règles et volumes estimés.
 

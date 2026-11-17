@@ -1,0 +1,23 @@
+{
+  "name": "fight-and-draw",
+  "version": "1.0.0",
+  "description": "Fight & Draw est un jeu web multijoueur inspiré des Pixel War. Les joueurs posent des pixels pour construire ensemble des fresques. Plusieurs événements seront disponibles au fil du temps.",
+  "keywords": [
+    "pixelwar"
+  ],
+  "homepage": "https://github.com/KryptoWard/projet-libre#readme",
+  "bugs": {
+    "url": "https://github.com/KryptoWard/projet-libre/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KryptoWard/projet-libre.git"
+  },
+  "license": "ISC",
+  "author": "KryptoWard, Popaul0246, Vivelepain16",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  }
+}
