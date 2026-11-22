@@ -3,60 +3,45 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fight &amp; Draw</title>
+    <title>Fight &amp; Draw — Fresque principale</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
     <link rel="stylesheet" href="public/css/style.css">
 </head>
 <body>
-    <!-- L'en-tête reste visible au-dessus de la fresque. -->
     <header class="topbar">
-        <nav aria-label="Navigation principale">
-            <a class="back-link" href="accueil.html">← Accueil</a>
-        </nav>
-        <h1 class="brand">
-            <img class="nav-logo" src="public/assets/logo.svg" alt="Fight &amp; Draw">
-            Fresque principale
-        </h1>
-        <ul>
-            <li>
-                <a href="connection.html"><span>Connection/ Inscription</span></a>
-            </li>
-            <li>
-                <a href="parametres.html"><span>Paramètres</span></a>
-            </li>
-        </ul>
+        <a href="accueil.html" class="back-link">&larr; Accueil</a>
+
+        <div class="brand">
+            <img class="nav-logo" src="public/assets/logo.svg" alt="Logo Fight &amp; Draw">
+            <h1>Fresque principale</h1>
+        </div>
+
         <p class="status">Ouverte</p>
     </header>
 
     <main class="layout">
-        <section class="board-panel" aria-labelledby="board-title">
-            <header class="panel-heading">
-                <section>
-                    <h2 id="board-title">La fresque</h2>
-                    <p>Choisis une case, puis une couleur.</p>
-                </section>
-                <p class="board-size">100 × 100</p>
-            </header>
-
-            <!-- JavaScript ajoute ici une petite grille de démonstration. -->
-            <ol id="pixel-board" class="pixel-board" aria-label="Grille de pixels"></ol>
+        <section class="board-panel" aria-label="Fresque principale">
+            <div class="panel-heading">
+                <h2>Grille</h2>
+                <p class="board-size">16 &times; 16</p>
+            </div>
+            <ul id="pixel-board" class="pixel-board"></ul>
         </section>
 
-        <aside class="controls" aria-label="Commandes de la fresque">
-            <h2>Poser un pixel</h2>
-            <p id="selection-message" class="hint">Sélectionne une case dans la grille.</p>
+        <aside class="controls" aria-label="Commandes">
+            <h2>Commandes</h2>
+            <p id="selection-message" class="hint">Sélectionne une case dans la fresque.</p>
 
             <fieldset id="palette" class="palette">
-                <legend>Couleur</legend>
+                <legend>Couleur du pixel</legend>
             </fieldset>
 
-            <button id="place-pixel" class="place-button" type="button" disabled>
-                Poser le pixel
-            </button>
+            <button id="place-pixel" class="place-button" type="button" disabled>Poser le pixel</button>
+            <p class="prototype-note">Aperçu local — la sauvegarde serveur arrivera plus tard.</p>
         </aside>
     </main>
 
-    <footer>
+    <footer class="site-footer">
         <p>&copy; 2026 Fight &amp; Draw</p>
     </footer>
 

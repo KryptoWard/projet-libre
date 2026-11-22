@@ -1,22 +1,514 @@
-/*
-   Les couleurs reprennent la maquette drawio fond gris bleuté, zones claires,
-   et barre foncée. La police reste simple pour garder le texte lisible. À l'avenir on déssinera peut-être
-   certaines parties.
-*/
 :root {
-    font-family: Arial, sans-serif;
-    color: #111;
-    background: #8795a3;
+    --bg-page: #1e2733;
+    --bg-topbar: #0e1319;
+    --bg-surface: #151c24;
+    --bg-surface-alt: #1a232e;
+    --bg-surface-hover: #212c3a;
+
+    --text-main: #fff3d6;
+    --text-muted: #9aa7b8;
+    --text-dark: #151c24;
+
+    --accent: #ff6b4a;
+    --accent-hover: #ff8266;
+    --gold: #f5d328;
+    --green: #4caf50;
+
+    --border-subtle: #324052;
+    --border-strong: #fff3d6;
+    --shadow-hard: #090d12;
+
+    --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-pixel: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
 }
 
 /* Inclut bordures et marges internes dans la largeur déclarée des blocs. */
 * {
     box-sizing: border-box;
+    border-radius: 0;
 }
 
 /* Le navigateur ajoute une marge par défaut ; on la retire pour maîtriser la page. */
+html,
 body {
     margin: 0;
+    padding: 0;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    font-family: var(--font-ui);
+    color: var(--text-main);
+    background-color: var(--bg-page);
+    background-image:
+        linear-gradient(to right, rgba(255, 243, 214, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 243, 214, 0.04) 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+
+h1,
+h2,
+h3,
+h4 {
+    margin-top: 0;
+    font-family: var(--font-pixel);
+    letter-spacing: 0.03em;
+}
+
+p {
+    margin-top: 0;
+}
+
+a {
+    color: inherit;
+}
+
+/* Le contour rouge apparaît à la navigation clavier pour repérer le contrôle actif. */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* Barre de navigation */
+.site-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 64px;
+    padding: 0 20px;
+    background: var(--bg-topbar);
+    border-bottom: 2px solid var(--border-strong);
+}
+
+.brand-home {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    font-family: var(--font-pixel);
+    font-weight: bold;
+    font-size: 18px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.brand-home:hover {
+    color: var(--accent);
+}
+
+.nav-logo {
+    width: 38px;
+    height: 38px;
+    display: block;
+    image-rendering: pixelated;
+}
+
+.topbar-menus {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 1;
+    gap: 16px;
+}
+
+.main-nav {
+    margin: 0 auto;
+}
+
+.site-topbar ul {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.site-topbar nav a {
+    display: inline-block;
+    padding: 8px 12px;
+    font-family: var(--font-pixel);
+    font-size: 14px;
+    text-decoration: none;
+    border: 2px solid transparent;
+    transition: background-color 0.1s ease, border-color 0.1s ease, color 0.1s ease;
+}
+
+.site-topbar nav a:hover {
+    background: var(--bg-surface-hover);
+    border-color: var(--border-subtle);
+}
+
+.site-topbar nav a.is-active {
+    background: var(--accent);
+    color: var(--text-dark);
+    font-weight: bold;
+    border-color: var(--border-strong);
+}
+
+.nav-cta {
+    border-color: var(--border-subtle) !important;
+    background: var(--bg-surface);
+}
+
+.nav-cta:hover {
+    border-color: var(--accent) !important;
+}
+
+.nav-toggle {
+    display: none;
+    padding: 8px 12px;
+    font-family: var(--font-pixel);
+    font-size: 14px;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: var(--text-main);
+    background: var(--bg-surface);
+    border: 2px solid var(--border-strong);
+    cursor: pointer;
+}
+
+.nav-toggle:hover {
+    background: var(--accent);
+    color: var(--text-dark);
+}
+
+/* Footer sombre */
+.site-footer,
+footer {
+    margin-top: auto;
+    padding: 16px 20px;
+    text-align: center;
+    font-family: var(--font-pixel);
+    font-size: 13px;
+    color: var(--text-muted);
+    background: var(--bg-topbar);
+    border-top: 2px solid var(--border-subtle);
+}
+
+.site-footer p,
+footer p {
+    margin: 0;
+}
+
+/* Style des cartes sombres */
+.card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 16px;
+    background: var(--bg-surface);
+    color: var(--text-main);
+    border: 2px solid var(--border-subtle);
+    box-shadow: 4px 4px 0 var(--shadow-hard);
+    text-decoration: none;
+    transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.08s ease, background-color 0.08s ease;
+}
+
+.card:hover {
+    background: var(--bg-surface-hover);
+    border-color: var(--accent);
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--shadow-hard);
+}
+
+.card:active {
+    transform: translate(4px, 4px);
+    box-shadow: 0 0 0 var(--shadow-hard);
+}
+
+.card h2,
+.card h3,
+.card p {
+    margin: 4px 0;
+}
+
+.tag-badge {
+    display: inline-block;
+    padding: 3px 8px;
+    font-family: var(--font-pixel);
+    font-size: 12px;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: var(--text-dark);
+    background: var(--accent);
+}
+
+/* Page accueil */
+.home-wrapper {
+    flex: 1;
+    width: 100%;
+    max-width: 1280px;
+    margin: 24px auto;
+    padding: 0 20px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 150px;
+    gap: 20px;
+    align-items: start;
+}
+
+/* Colonne Centrale */
+.home-center {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.banner-news {
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    text-align: left;
+    border-color: var(--border-strong);
+    overflow: hidden;
+}
+
+.ticker-window {
+    flex: 1;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.ticker-text {
+    display: inline-block;
+    padding-left: 100%;
+    margin: 0;
+    font-family: var(--font-pixel);
+    font-size: 14px;
+    animation: news-scroll 18s linear infinite;
+}
+
+.banner-news:hover .ticker-text {
+    animation-play-state: paused;
+}
+
+@keyframes news-scroll {
+    0% {
+        transform: translateX(0);
+    }
+    100% {
+        transform: translateX(-100%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ticker-text {
+        padding-left: 0;
+        animation: none;
+    }
+}
+
+.player-strip {
+    flex-direction: row;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 16px;
+    font-family: var(--font-pixel);
+    font-size: 14px;
+    text-align: left;
+}
+
+.player-strip .player-tag {
+    color: var(--accent);
+}
+
+.player-strip .meta-label {
+    color: var(--text-muted);
+}
+
+/* Grille du milieu : fresque principale et évènements */
+.middle-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 16px;
+    min-height: 360px;
+}
+
+.canvas-card {
+    position: relative;
+    padding: 24px;
+    border-color: var(--border-strong);
+    /* Permet de ressembler à la fresque */
+    background-color: var(--bg-surface);
+    background-image:
+        linear-gradient(to right, rgba(255, 243, 214, 0.07) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 243, 214, 0.07) 1px, transparent 1px);
+    background-size: 20px 20px;
+}
+
+.canvas-card h2 {
+    font-size: 24px;
+    text-transform: uppercase;
+}
+
+.canvas-card .canvas-sub {
+    font-family: var(--font-pixel);
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.canvas-card .play-cta {
+    margin-top: 14px;
+    padding: 8px 16px;
+    font-family: var(--font-pixel);
+    font-size: 14px;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: var(--text-dark);
+    background: var(--accent);
+    border: 2px solid var(--border-strong);
+}
+
+.events-column {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.card-upcoming {
+    padding: 12px 16px;
+    background: var(--bg-surface-alt);
+}
+
+.card-upcoming h3 {
+    font-size: 14px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.card-event {
+    flex: 1;
+    min-height: 120px;
+}
+
+.card-event h3 {
+    font-size: 16px;
+    text-transform: uppercase;
+}
+
+/* ligne du bas : 4 boutons et archives */
+.bottom-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 16px;
+}
+
+.quick-modes {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+}
+
+.mode {
+    padding: 14px 8px;
+    font-family: var(--font-pixel);
+    font-size: 13px;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.archives {
+    font-family: var(--font-pixel);
+    font-size: 15px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    background: var(--bg-surface-alt);
+    border-color: var(--gold);
+    color: var(--gold);
+}
+
+.archives:hover {
+    background: var(--gold);
+    color: var(--text-dark);
+    border-color: var(--border-strong);
+}
+
+/* Colonne droite : monnaie */
+.home-sidebar-right {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.currency-box {
+    margin: 0;
+    padding: 16px 12px;
+    background: var(--bg-surface);
+    border: 2px solid var(--gold);
+    box-shadow: 4px 4px 0 var(--shadow-hard);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+}
+
+.currency-box .amount {
+    font-family: var(--font-pixel);
+    font-size: 24px;
+    font-weight: bold;
+    color: var(--gold);
+}
+
+.currency-box .label {
+    font-family: var(--font-pixel);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+}
+
+.page-shell {
+    flex: 1;
+    width: 100%;
+    max-width: 1200px;
+    margin: 24px auto;
+    padding: 0 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 18px 20px;
+    background: var(--bg-surface);
+    border: 2px solid var(--border-strong);
+    box-shadow: 4px 4px 0 var(--shadow-hard);
+}
+
+.page-header h1 {
+    margin: 0;
+    font-size: 22px;
+    text-transform: uppercase;
+}
+
+.page-content {
+    flex: 1;
+    min-height: 320px;
+    padding: 20px;
+    background: var(--bg-surface);
+    border: 2px solid var(--border-subtle);
+    box-shadow: 4px 4px 0 var(--shadow-hard);
 }
 
 /* La barre reste horizontale, retour à l'accueil, titre, puis état de la fresque. */
@@ -27,9 +519,9 @@ body {
     gap: 12px;
     min-height: 64px;
     padding: 0 20px;
-    color: white;
-    background: #111;
-    border-bottom: 2px solid white;
+    color: var(--text-main);
+    background: var(--bg-topbar);
+    border-bottom: 2px solid var(--border-strong);
 }
 
 .brand {
@@ -41,51 +533,61 @@ body {
     white-space: nowrap;
 }
 
-.nav-logo {
-    width: 42px;
-    height: 42px;
-}
-
 .topbar h1 {
     margin: 0;
     font-size: 20px;
-    font-weight: normal;
+    font-weight: bold;
+    text-transform: uppercase;
 }
 
 .back-link {
-    color: white;
+    justify-self: start;
+    padding: 6px 12px;
+    font-family: var(--font-pixel);
+    font-size: 14px;
+    color: var(--text-main);
     text-decoration: none;
+    border: 2px solid var(--border-subtle);
+    background: var(--bg-surface-alt);
 }
 
-.status {
-    justify-self: end;
+.back-link:hover {
+    border-color: var(--accent);
+    color: var(--accent);
 }
 
 /* Un contour indique l'état sans ajouter un badge très décoré. */
 .status {
+    justify-self: end;
     margin: 0;
     padding: 6px 10px;
-    border: 1px solid white;
-    color: white;
+    font-family: var(--font-pixel);
+    font-size: 13px;
+    border: 2px solid var(--green);
+    color: var(--text-main);
+    background: var(--bg-surface);
 }
 
 /* Sur ordinateur, la fresque occupe le grand espace et les commandes gardent
    une largeur fixe pour rester faciles à trouver. */
 .layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 280px;
-    gap: 14px;
+    flex: 1;
+    width: 100%;
     max-width: 1300px;
     margin: 24px auto;
     padding: 0 18px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 290px;
+    gap: 16px;
+    align-items: start;
 }
 
-/* Un fond clair sépare ces deux zones du fond général, avec une bordure simple. */
 .board-panel,
 .controls {
     padding: 18px;
-    border: 1px solid #222;
-    background: #f2f2f2;
+    background: var(--bg-surface);
+    border: 2px solid var(--border-subtle);
+    box-shadow: 4px 4px 0 var(--shadow-hard);
 }
 
 /* Titre à gauche, taille de grille à droite. */
@@ -96,16 +598,11 @@ body {
     margin-bottom: 16px;
 }
 
-h2,
-h3,
-p {
-    margin-top: 0;
-}
-
 .panel-heading p,
 .hint,
-.board-size {
-    color: #444;
+.board-size,
+.prototype-note {
+    color: var(--text-muted);
 }
 
 /* Grille temporaire de 16 cases par côté. La taille carrée permet de la réduire
@@ -117,8 +614,8 @@ p {
     aspect-ratio: 1;
     margin: 0 auto;
     padding: 0;
-    border: 1px solid #111;
-    background: white;
+    border: 2px solid var(--border-strong);
+    background: #ffffff;
 }
 
 .pixel-board li {
@@ -134,13 +631,13 @@ p {
     min-width: 0;
     padding: 0;
     border: 1px solid #d0d0d0;
-    background: white;
+    background: #ffffff;
     cursor: pointer;
 }
 
 /* Le contour montre la case choisie sans modifier sa taille ni déplacer les voisines. */
 .pixel.is-selected {
-    outline: 3px solid #111;
+    outline: 3px solid #111111;
     outline-offset: -3px;
 }
 
@@ -158,44 +655,47 @@ p {
 .palette legend {
     grid-column: 1 / -1;
     margin-bottom: 12px;
+    font-family: var(--font-pixel);
     font-weight: bold;
+    text-transform: uppercase;
 }
 
 .color-choice {
     width: 100%;
     aspect-ratio: 1;
-    border: 1px solid #555;
+    border: 2px solid var(--bg-topbar);
     cursor: pointer;
 }
 
-/* Le contour noir indique la couleur active, quelle que soit la couleur elle-même. */
 .color-choice.is-selected {
-    outline: 3px solid #111;
+    outline: 3px solid var(--border-strong);
     outline-offset: 2px;
 }
 
-/* Le contour rouge apparaît à la navigation clavier pour repérer le contrôle actif. */
-button:focus-visible,
-a:focus-visible {
-    outline: 3px solid #e51400;
-    outline-offset: 2px;
-}
-
-/* Le bouton principal est sombre et rectangulaire, comme dans la maquette. */
 .place-button {
     width: 100%;
     padding: 12px;
-    border: 1px solid #111;
-    color: white;
-    background: #222;
-    font-size: 16px;
+    font-family: var(--font-pixel);
+    font-size: 15px;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: var(--text-dark);
+    background: var(--accent);
+    border: 2px solid var(--border-strong);
+    box-shadow: 3px 3px 0 var(--shadow-hard);
     cursor: pointer;
+}
+
+.place-button:hover:not(:disabled) {
+    background: var(--accent-hover);
 }
 
 /* Une pose est impossible tant qu'aucune case n'est sélectionnée. */
 .place-button:disabled {
-    color: #444;
-    background: #ccc;
+    color: var(--text-muted);
+    background: var(--bg-surface-alt);
+    border-color: var(--border-subtle);
+    box-shadow: none;
     cursor: not-allowed;
 }
 
@@ -204,19 +704,82 @@ a:focus-visible {
     font-size: 13px;
 }
 
-footer {
-    padding: 14px;
-    color: #222;
-    text-align: center;
+/* Adaptation mobile/tablette */
+@media (max-width: 960px) {
+    .home-wrapper {
+        grid-template-columns: 1fr;
+    }
+
+    .home-sidebar-right {
+        order: -1;
+    }
+
+    .currency-box {
+        flex-direction: row;
+        justify-content: space-between;
+        padding: 10px 16px;
+    }
+
+    .currency-box .amount {
+        font-size: 18px;
+    }
 }
 
-footer p {
-    margin: 0;
+@media (max-width: 860px) {
+    .site-topbar {
+        flex-wrap: wrap;
+        padding: 10px 14px;
+    }
+
+    .nav-toggle {
+        display: inline-block;
+    }
+
+    .topbar-menus {
+        display: none;
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 12px 0 6px;
+        border-top: 2px solid var(--border-subtle);
+    }
+
+    .topbar-menus.is-open {
+        display: flex;
+    }
+
+    .main-nav {
+        margin: 0;
+    }
+
+    .site-topbar ul {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .site-topbar nav a {
+        display: block;
+        text-align: center;
+    }
 }
 
 /* Sous 700 px, deux colonnes seraient trop étroites : on empile les panneaux.
    Le seuil est un réglage de départ, qu'on pourra ajuster en regardant la page. */
 @media (max-width: 700px) {
+    .middle-grid,
+    .bottom-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .canvas-card {
+        min-height: 220px;
+    }
+
+    .quick-modes {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
     .topbar {
         grid-template-columns: auto 1fr auto;
         min-height: 56px;
@@ -224,280 +787,23 @@ footer p {
     }
 
     .topbar h1 {
-        font-size: 16px;
+        font-size: 15px;
     }
 
     .nav-logo {
-        width: 34px;
-        height: 34px;
-    }
-
-    .brand {
-        gap: 6px;
+        width: 32px;
+        height: 32px;
     }
 
     .layout {
         grid-template-columns: 1fr;
-        gap: 10px;
-        margin: 12px auto;
-        padding: 0 10px;
+        gap: 12px;
+        margin: 14px auto;
+        padding: 0 12px;
     }
 
     .board-panel,
     .controls {
         padding: 12px;
-    }
-}
-
-@media (max-width: 430px) {
-    .topbar {
-        gap: 7px;
-        padding: 0 7px;
-    }
-
-    .topbar h1 {
-        font-size: 14px;
-    }
-
-    .nav-logo {
-        width: 28px;
-        height: 28px;
-    }
-
-    .status {
-        padding: 4px 6px;
-        font-size: 13px;
-    }
-}
-
-/* Page accueil */
-.home-page {
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
-}
-
-/* Barre de navigation */
-.home-topbar {
-    grid-template-columns: auto 1fr auto;
-    gap: 20px;
-}
-
-.brand-home {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    color: white;
-    font-weight: bold;
-    font-size: 18px;
-}
-
-.home-topbar ul {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 0;
-    list-style: none;
-}
-
-.main-nav {
-    justify-self: center;
-}
-
-.home-topbar a {
-    color: white;
-    text-decoration: none;
-    padding: 6px 10px;
-    border-radius: 4px;
-    transition: background 0.1s;
-}
-
-.main-nav a:hover,
-.user-nav a:hover {
-    background: #2c2c2c;
-}
-
-/* Style des cartes sombres */
-.card {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    background: #141414;
-    color: white;
-    border: 1px solid #ffffff;
-    border-radius: 10px;
-    padding: 16px;
-    text-decoration: none;
-    transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
-}
-
-.card:hover {
-    background: #1f1f1f;
-    border-color: #f16113;
-}
-
-.card h2, .card h3, .card p {
-    margin: 4px 0;
-}
-
-/* Colonne Centrale */
-.home-center {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-}
-
-.banner-news {
-    border-radius: 14px;
-    padding: 14px 20px;
-}
-
-.player-strip {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 12px;
-    border-radius: 4px;
-    padding: 12px 14px;
-    font-size: 14px;
-}
-
-/* Grille du milieu : fresque principale et évènements */
-.middle-grid {
-    display: grid;
-    grid-template-columns: 1.4fr 1fr;
-    gap: 14px;
-    min-height: 360px;
-}
-
-.canvas-card {
-    border-radius: 4px;
-    /* Permet de ressembler à la fresque */
-    background-color: #141414;
-    background-image: radial-gradient(#333 1px, transparent 2px);
-    background-size: 16px 16px;
-    position: relative;
-}
-
-.events-column {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.card-event {
-    flex: 1;
-    border-radius: 18px;
-}
-
-/* ligne du bas : 4 boutons et archives */
-.bottom-grid {
-    display: grid;
-    grid-template-columns: 1.4fr 1fr;
-    gap: 14px;
-}
-
-.quick-modes {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
-}
-
-.mode {
-    border-radius: 4px;
-    padding: 14px 8px;
-    font-size: 14px;
-    font-weight: bold;
-}
-
-.archives {
-    background: #645a64;
-    color: #111;
-    border: 1px solid #111;
-    border-radius: 4px;
-    font-weight: bold;
-    letter-spacing: 1px;
-}
-
-.archives:hover {
-    background: #463c4f;
-    color: #111;
-    border-color: #111;
-}
-
-/* Colonne droite : monnaie */
-.home-sidebar-right {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 16px;
-}
-
-.currency-circle {
-    width: 100px;
-    height: 100px;
-    border-radius: 50%;
-    background: #141414;
-    color: white;
-    border: 2px solid white;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-}
-
-.amount {
-    font-size: 20px;
-    font-weight: bold;
-    color: #f5d328;
-}
-
-.label {
-    font-size: 10px;
-    color: #ccc;
-}
-
-.right-widget:hover {
-    background: #9c89b8;
-    transform: none;
-    border-color: #111;
-}
-
-/*Footer sombre */
-.home-footer {
-    background: #111;
-    color: white;
-    border-top: 2px solid white;
-    padding: 16px;
-    text-align: center;
-}
-
-/* Adaptation mobile/tablette */
-@media (max-width: 1050px) {
-    .home-wrapper {
-        grid-template-columns: 1fr;
-    }
-    .home-sidebar-left, .home-sidebar-right {
-        display: none; /* On masque les barres latérales sur petit écran */
-    }
-}
-
-@media (max-width: 700px) {
-    .home-topbar {
-        grid-template-columns: 1fr;
-        text-align: center;
-        padding: 10px;
-    }
-    .home-topbar ul {
-        justify-content: center;
-        flex-wrap: wrap;
-    }
-    .middle-grid, .bottom-grid {
-        grid-template-columns: 1fr;
-    }
-    .quick-modes {
-        grid-template-columns: repeat(2, 1fr);
     }
 }

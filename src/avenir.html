@@ -3,22 +3,55 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fight &amp; Draw</title>
+    <title>Fight &amp; Draw — Prochainement</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
     <link rel="stylesheet" href="public/css/style.css">
 </head>
 <body>
-    <nav>
-        <h1>Prochainement</h1>
-            <ul>
-                <li><a href="accueil.html"><span>Accueil</span></a></li>
-            </ul>
-        </nav>
-    <main>
+    <header class="site-topbar">
+        <a href="accueil.html" class="brand-home">
+            <img class="nav-logo" src="public/assets/logo.svg" alt="Logo Fight &amp; Draw">
+            <span>Fight &amp; Draw</span>
+        </a>
+
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="topbar-menus">
+            Menu
+        </button>
+
+        <div class="topbar-menus" id="topbar-menus">
+            <nav class="main-nav" aria-label="Navigation principale">
+                <ul>
+                    <li><a href="index.html">Jouer</a></li>
+                    <li><a href="store.html">Boutique</a></li>
+                    <li><a href="inventory.html">Inventaire</a></li>
+                    <li><a href="ranking.html">Classement</a></li>
+                    <li><a href="equipe.html">Clans</a></li>
+                </ul>
+            </nav>
+
+            <nav class="user-nav" aria-label="Compte et paramètres">
+                <ul>
+                    <li><a href="connection.html" class="nav-cta">Se connecter</a></li>
+                    <li><a href="parametres.html">Paramètres</a></li>
+                    <li><a href="#notifications" aria-label="Notifications">Notifs</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main class="page-shell">
+        <div class="page-header">
+            <h1>Prochainement</h1>
+            <a href="accueil.html" class="back-link">Retour à l'accueil</a>
+        </div>
+
+        <section class="page-content" aria-label="Prochainement"></section>
     </main>
-    <footer>
+
+    <footer class="site-footer">
         <p>&copy; 2026 Fight &amp; Draw</p>
     </footer>
+
     <script src="public/js/main.js"></script>
 </body>
 </html>
