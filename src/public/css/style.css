@@ -269,3 +269,235 @@ footer p {
         font-size: 13px;
     }
 }
+
+/* Page accueil */
+.home-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+/* Barre de navigation */
+.home-topbar {
+    grid-template-columns: auto 1fr auto;
+    gap: 20px;
+}
+
+.brand-home {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: white;
+    font-weight: bold;
+    font-size: 18px;
+}
+
+.home-topbar ul {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0;
+    list-style: none;
+}
+
+.main-nav {
+    justify-self: center;
+}
+
+.home-topbar a {
+    color: white;
+    text-decoration: none;
+    padding: 6px 10px;
+    border-radius: 4px;
+    transition: background 0.1s;
+}
+
+.main-nav a:hover,
+.user-nav a:hover {
+    background: #2c2c2c;
+}
+
+/* Style des cartes sombres */
+.card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    background: #141414;
+    color: white;
+    border: 1px solid #ffffff;
+    border-radius: 10px;
+    padding: 16px;
+    text-decoration: none;
+    transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.card:hover {
+    background: #1f1f1f;
+    border-color: #f16113;
+}
+
+.card h2, .card h3, .card p {
+    margin: 4px 0;
+}
+
+/* Colonne Centrale */
+.home-center {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.banner-news {
+    border-radius: 14px;
+    padding: 14px 20px;
+}
+
+.player-strip {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 12px;
+    border-radius: 4px;
+    padding: 12px 14px;
+    font-size: 14px;
+}
+
+/* Grille du milieu : fresque principale et évènements */
+.middle-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 14px;
+    min-height: 360px;
+}
+
+.canvas-card {
+    border-radius: 4px;
+    /* Permet de ressembler à la fresque */
+    background-color: #141414;
+    background-image: radial-gradient(#333 1px, transparent 2px);
+    background-size: 16px 16px;
+    position: relative;
+}
+
+.events-column {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.card-event {
+    flex: 1;
+    border-radius: 18px;
+}
+
+/* ligne du bas : 4 boutons et archives */
+.bottom-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 14px;
+}
+
+.quick-modes {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+}
+
+.mode {
+    border-radius: 4px;
+    padding: 14px 8px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.archives {
+    background: #645a64;
+    color: #111;
+    border: 1px solid #111;
+    border-radius: 4px;
+    font-weight: bold;
+    letter-spacing: 1px;
+}
+
+.archives:hover {
+    background: #463c4f;
+    color: #111;
+    border-color: #111;
+}
+
+/* Colonne droite : monnaie */
+.home-sidebar-right {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+}
+
+.currency-circle {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background: #141414;
+    color: white;
+    border: 2px solid white;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+}
+
+.amount {
+    font-size: 20px;
+    font-weight: bold;
+    color: #f5d328;
+}
+
+.label {
+    font-size: 10px;
+    color: #ccc;
+}
+
+.right-widget:hover {
+    background: #9c89b8;
+    transform: none;
+    border-color: #111;
+}
+
+/*Footer sombre */
+.home-footer {
+    background: #111;
+    color: white;
+    border-top: 2px solid white;
+    padding: 16px;
+    text-align: center;
+}
+
+/* Adaptation mobile/tablette */
+@media (max-width: 1050px) {
+    .home-wrapper {
+        grid-template-columns: 1fr;
+    }
+    .home-sidebar-left, .home-sidebar-right {
+        display: none; /* On masque les barres latérales sur petit écran */
+    }
+}
+
+@media (max-width: 700px) {
+    .home-topbar {
+        grid-template-columns: 1fr;
+        text-align: center;
+        padding: 10px;
+    }
+    .home-topbar ul {
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+    .middle-grid, .bottom-grid {
+        grid-template-columns: 1fr;
+    }
+    .quick-modes {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}

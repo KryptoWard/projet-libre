@@ -3,44 +3,94 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fight &amp; Draw</title>
+    <title>Fight &amp; Draw - Accueil</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
     <link rel="stylesheet" href="public/css/style.css">
-    <title>Accueil</title>
 </head>
-<body>
-    <header>
-        <nav>
-            <h1>Accueil</h1>
+<body class="home-page">
+    <!-- Barre de navigation supérieure -->
+    <header class="topbar home-topbar">
+        <a href="accueil.html" class="brand-home">
+            <img class="nav-logo" src="public/assets/logo.svg" alt="Logo Fight &amp; Draw">
+            <span>Fight &amp; Draw</span>
+        </a>
+        <nav class="main-nav" aria-label="Navigation principale">
             <ul>
-                <li><a href="index.html"><span>Jouer</span></a></li>
-                <li><a href="store.html"><span>Boutique</span></a></li>
-                <li><a href="inventory.html"><span>Inventaire</span></a></li>
-                <li><a href="ranking.html"><span>Classement</span></a></li>
-                <li><a href="equipe.html"><span>Équipe</span></a></li>
+                <li><a href="index.html">Jouer</a></li>
+                <li><a href="store.html">Boutique</a></li>
+                <li><a href="inventory.html">Inventaire</a></li>
+                <li><a href="ranking.html">Classement</a></li>
+                <li><a href="equipe.html">Clans</a></li>
             </ul>
+        </nav>
+        <nav class="user-nav" aria-label="Compte et paramètres">
             <ul>
-                <li><a href="connection.html"><span>Connection/ Inscription</span></a></li>
-                <li><a href="parametres.html"><span>Paramètres</span></a></li>
+                <li><a href="connection.html">Se connecter</a></li>
+                <li><a href="parametres.html">Paramètres</a></li>
                 <li><a href="#notifications" title="Notifications">🔔</a></li>
             </ul>
         </nav>
     </header>
-    <main>
-        <ul>
-            <li><a href="news.html"><span>Nouveautés et annonces</span></a></li>
-            <li><a href="equipe.html"><span>Équipe et pseudo</span></a></li>
-            <li><a href="index.html"><span>Fresque principale</span></a></li>
-            <li><a href="avenir.html"><span>Prochainement</span></a></li>
-            <li><a href="solo.html"><span>Fresque en solo</span></a></li>
-            <li><a href="tuto.html"><span>Tutoriel</span></a></li>
-            <li><a href="createroom.html"><span>Créer un salon</span></a></li>
-            <li><a href="joinroom.html"><span>Rejoindre un salon</span></a></li>
-            <li><a href="archives.html"><span>Archives</span></a></li>
-        </ul>
-    </main>
-    <footer>
-        <p>&copy; 2026 Fight &amp; Draw</p>
+
+    <!-- Grille principale -->
+    <section>
+        <!-- Colonne centrale -->
+        <main class="home-center">
+            <!-- Nouveautés -->
+            <a href="news.html" class="card banner-news">
+                <h2>📢 Nouveautés et annonces</h2>
+                <p>La saison 1 va débuter !</p>
+            </a>
+            <!-- Barre Profil Joueur -->
+            <a href="equipe.html" class="card player-strip">
+                <span><strong>[TAG]</strong> Pseudo</span>
+                <span>Équipe :</span>
+                <span>Grade :</span>
+            </a>
+            <!-- Grille du milieu : Fresque principale à gauche + Évènements à droite -->
+            <div class="middle-grid">
+                <!-- Grande carte fresque principale -->
+                <a href="index.html" class="card canvas-card">
+                        <h2>Fresque principale</h2>
+                </a>
+                <!-- Colonne des évènements à droite de la fresque -->
+                <div class="events-column">
+                    <a href="avenir.html" class="card">
+                        <h3>⏳ À venir / Prochainement</h3>
+                    </a>
+                    <a href="event.html" class="card card-event">
+                        <h3>Fresque évènement</h3>
+                    </a>
+                    <a href="event.html" class="card card-event">
+                        <h3>Autre fresque évènement</h3>
+                    </a>
+                </div>
+            </div>
+            <!-- Ligne du bas : 4 boutons à gauche + Archives à droite -->
+            <div class="bottom-grid">
+                <div class="quick-modes">
+                    <a href="solo.html" class="card mode">Solo</a>
+                    <a href="tuto.html" class="card mode">Tutoriel</a>
+                    <a href="createroom.html" class="card mode">Créer un salon</a>
+                    <a href="joinroom.html" class="card mode">Rejoindre un salon</a>
+                </div>
+
+                <a href="archives.html" class="card archives">
+                    📦 ARCHIVES
+                </a>
+            </div>
+        </main>
+        <!-- colonne droite : monnaie virtuelle -->
+        <aside class="home-sidebar-right">
+            <p class="currency-circle" title="Votre monnaie virtuelle">
+                <span class="amount">?</span>
+                <span class="label">Pièces</span>
+            </p>
+        </aside>
+    </section>
+
+    <footer class="home-footer">
+        <p>&copy; 2026 Fight &amp; Draw — Projet Web</p>
     </footer>
     <script src="public/js/main.js"></script>
 </body>
