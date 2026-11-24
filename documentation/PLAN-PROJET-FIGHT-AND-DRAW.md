@@ -242,3 +242,8 @@ Pour chaque tâche, inscrivez un responsable, une personne qui relit si possible
 | Date | Décision | Raison | Personnes concernées |
 |---|---|---|---|
 | À compléter | | | |
+
+## 10. Documentation utile
+
+- [Node.js](https://nodejs.org/en/)
+- [Captcha Cloudflare](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)
