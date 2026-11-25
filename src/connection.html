@@ -45,7 +45,28 @@
             <a href="accueil.html" class="back-link">Retour à l'accueil</a>
         </div>
 
-        <section class="page-content" aria-label="Connexion et inscription"></section>
+        <section class="page-content auth-content" aria-labelledby="signup-title">
+            <h2 id="signup-title">Créer un compte</h2>
+            <p>Le compte sera activé après confirmation de l’adresse e-mail.</p>
+
+            <form id="signup-form" class="auth-form">
+                <label for="signup-username">Pseudo</label>
+                <input id="signup-username" name="username" type="text" minlength="3" maxlength="24" autocomplete="username" required>
+
+                <label for="signup-email">Adresse e-mail</label>
+                <input id="signup-email" name="email" type="email" maxlength="254" autocomplete="email" required>
+
+                <label for="signup-password">Mot de passe</label>
+                <input id="signup-password" name="password" type="password" minlength="10" autocomplete="new-password" required>
+
+                <label for="signup-password-confirm">Confirmer le mot de passe</label>
+                <input id="signup-password-confirm" name="password-confirm" type="password" minlength="10" autocomplete="new-password" required>
+
+                <div id="turnstile-widget" aria-label="Vérification anti-robot"></div>
+                <p id="signup-message" class="form-message" role="status" aria-live="polite" hidden></p>
+                <button class="auth-submit" type="submit">Créer mon compte</button>
+            </form>
+        </section>
     </main>
 
     <footer class="site-footer">
@@ -53,5 +74,6 @@
     </footer>
 
     <script src="public/js/main.js"></script>
+    <script src="public/js/connection.js" defer></script>
 </body>
 </html>

@@ -1,0 +1,78 @@
+const formInscription = document.querySelector("#signup-form");
+const messageInscription = document.querySelector("#signup-message");
+const boutonInscription = formInscription?.querySelector('button[type="submit"]');
+
+let jetonCaptcha = "";
+let widgetCaptcha;
+
+function afficherMessage(element, texte, erreur = false) {
+	element.textContent = texte;
+	element.classList.toggle("form-message-error", erreur);
+	element.hidden = false;
+}
+
+async function chargerCaptcha() {
+	const configuration = await fetch("/api/config").then((reponse) => reponse.json());
+	if (!configuration.turnstileSiteKey) {
+		afficherMessage(messageInscription, "Le CAPTCHA n’est pas encore configuré sur le serveur.", true);
+		return;
+	}
+
+	const script = document.createElement("script");
+	script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+	script.async = true;
+	script.defer = true;
+	script.onload = () => {
+		widgetCaptcha = window.turnstile.render("#turnstile-widget", {
+			sitekey: configuration.turnstileSiteKey,
+			callback: (token) => { jetonCaptcha = token; },
+			"expired-callback": () => { jetonCaptcha = ""; },
+			"error-callback": () => { jetonCaptcha = ""; },
+		});
+	};
+	script.onerror = () => afficherMessage(messageInscription, "Le CAPTCHA n’a pas pu se charger. Réessaie.", true);
+	document.head.append(script);
+}
+
+if (formInscription && messageInscription && boutonInscription) {
+	chargerCaptcha().catch(() => afficherMessage(messageInscription, "Le CAPTCHA n’a pas pu se charger. Réessaie.", true));
+
+	formInscription.addEventListener("submit", async (event) => {
+		event.preventDefault();
+		messageInscription.hidden = true;
+
+		const donnees = new FormData(formInscription);
+		const motDePasse = donnees.get("password");
+		if (motDePasse !== donnees.get("password-confirm")) {
+			afficherMessage(messageInscription, "Les deux mots de passe ne correspondent pas.", true);
+			return;
+		}
+		if (!jetonCaptcha) {
+			afficherMessage(messageInscription, "Termine la vérification anti-robot avant de continuer.", true);
+			return;
+		}
+
+		boutonInscription.disabled = true;
+		try {
+			const reponse = await fetch("/api/auth/register", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({
+					username: donnees.get("username"),
+					email: donnees.get("email"),
+					password: motDePasse,
+					captchaToken: jetonCaptcha,
+				}),
+			});
+			const resultat = await reponse.json();
+			afficherMessage(messageInscription, resultat.message, !reponse.ok);
+			if (reponse.ok) formInscription.reset();
+		} catch (_error) {
+			afficherMessage(messageInscription, "Le serveur ne répond pas. Réessaie dans un instant.", true);
+		} finally {
+			jetonCaptcha = "";
+			if (widgetCaptcha) window.turnstile.reset(widgetCaptcha);
+			boutonInscription.disabled = false;
+		}
+	});
+}

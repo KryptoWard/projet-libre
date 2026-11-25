@@ -1,0 +1,21 @@
+[Unit]
+Description=Fight & Draw web application
+After=network.target mariadb.service
+Wants=mariadb.service
+
+[Service]
+Type=simple
+User=fnd
+Group=fnd
+WorkingDirectory=/opt/fight-and-draw
+EnvironmentFile=/etc/fight-and-draw.env
+ExecStart=/usr/bin/node server/server.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

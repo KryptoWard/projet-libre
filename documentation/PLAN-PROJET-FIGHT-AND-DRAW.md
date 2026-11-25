@@ -1,8 +1,6 @@
 # Plan de conception et de réalisation — Fight & Draw
 
-> Document de travail à compléter avec l’équipe. Les éléments marqués **À décider** ne sont pas des règles déjà validées. Le but est de pouvoir avancer en suivant les étapes, même sans assistance extérieure.
-
-Les graphismes ont été conçu par moi-même sur mermaid, le reste, c'est l'IA qui l'a mis en forme.
+Les éléments marqués **À décider** restent à confirmer par l’équipe.
 
 ## 1. Vision du projet
 
@@ -190,7 +188,7 @@ Chaque étape se termine par un résultat vérifiable. Ne passez à la suivante 
 
 ## 6. Vue technique indicative
 
-Le README mentionne Node.js et Socket.IO. Ils peuvent servir pour un serveur web et la diffusion des pixels en direct, sous réserve des contraintes du cours. Il faut choisir le stockage après avoir fixé les dimensions et estimé le volume : une grille événementielle et une fresque très grande n’ont pas nécessairement les mêmes besoins.
+Le site utilise Node.js et Express pour le serveur, avec MariaDB pour les comptes et la confirmation des adresses. Socket.IO pourra servir à diffuser les pixels en direct. Le stockage de la fresque reste à choisir après avoir estimé le volume.
 
 ```mermaid
 flowchart LR

@@ -16,32 +16,46 @@ Fight & Draw est un jeu web multijoueur inspiré des Pixel War. Les joueurs pose
 
 ## Le projet
 
-Le jeu prévoit une grande fresque principale durable et des fresques événementielles plus petites, ouvertes pour une durée limitée. Les événements terminés resteront consultables en archive. Nous prévoyons également la mise en place de trophée, d'une boutique et bien plus encore.
+Le jeu prévoit une fresque principale durable et des fresques événementielles plus petites, ouvertes pendant une durée limitée. Une boutique et des trophées sont envisagés. L’archive des événements reste à confirmer.
 
 ## Documentation
 
 - [Plan du projet](documentation/PLAN-PROJET-FIGHT-AND-DRAW.md)
+- [Analyse de Pixel War](documentation/analyse-pixelwar.md)
+- [Installation et déploiement](documentation/DEPLOIEMENT-VPS.md)
+- [État du site et mise à jour](documentation/MISE-A-JOUR-VPS.md)
 - [Maquette de l’accueil](documentation/schema_accueil.drawio)
 - [Maquette de la fresque sur téléphone](documentation/schema_jeu_mobile.drawio)
 - [Maquette de la fresque sur ordinateur](documentation/schema_jeu_pc.drawio)
 
 Les fichiers Draw.io peuvent être ouverts et modifiés avec [diagrams.net](https://app.diagrams.net/).
 
-## Technologies envisagées
+## Technologies
 
-Node.js et Socket.IO sont prévus pour le serveur et les échanges en temps réel.
+Les pages sont réalisées en HTML, CSS et JavaScript. Le serveur Node.js utilise Express et MariaDB pour l’inscription et la confirmation des adresses e-mail. Nodemailer envoie les courriels et Cloudflare Turnstile vérifie les inscriptions. Socket.IO est prévu pour les échanges de pixels en direct.
+
+À l’inscription, le serveur vérifie le captcha, enregistre le compte et envoie un lien de confirmation. Le jeton est stocké sous forme de hash et sert à activer le compte depuis la page de vérification.
 
 ## Arborescence
 
 ```text
 projet-libre/
+├── .env.example
+├── database/
+│   └── schema.sql
+├── deploy/
+│   ├── fight-and-draw.service
+│   └── nginx.conf
 ├── documentation/
-│   ├── PLAN-PROJET-FIGHT-AND-DRAW.md
-│   ├── schema_accueil.drawio
-│   ├── schema_jeu_mobile.drawio
-│   └── schema_jeu_pc.drawio
+├── server/
+│   ├── auth.js
+│   ├── db.js
+│   ├── mail.js
+│   └── turnstile.js
+├── package.json
+├── package-lock.json
 └── src/
-    ├── index.html
+    ├── *.html
     └── public/
         ├── assets/
         ├── css/

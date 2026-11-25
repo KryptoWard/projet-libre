@@ -80,7 +80,7 @@ if (board && palette && placeButton && message) {
         palette.append(choice);
     });
 
-    // La pose ne change que la page. Le serveur viendra plus tard.
+    // La pose reste locale et n'est pas encore envoyée au serveur.
     placeButton.addEventListener("click", () => {
         if (!selectedPixel) return;
 
