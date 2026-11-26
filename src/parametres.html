@@ -13,11 +13,9 @@
             <img class="nav-logo" src="public/assets/logo.svg" alt="Logo Fight &amp; Draw">
             <span>Fight &amp; Draw</span>
         </a>
-
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="topbar-menus">
             Menu
         </button>
-
         <div class="topbar-menus" id="topbar-menus">
             <nav class="main-nav" aria-label="Navigation principale">
                 <ul>
@@ -28,7 +26,6 @@
                     <li><a href="equipe.html">Clans</a></li>
                 </ul>
             </nav>
-
             <nav class="user-nav" aria-label="Compte et paramètres">
                 <ul>
                     <li><a href="connection.html" class="nav-cta">Se connecter</a></li>
@@ -44,14 +41,59 @@
             <h1>Paramètres</h1>
             <a href="accueil.html" class="back-link">Retour à l'accueil</a>
         </div>
+        <div class="settings-grid">
+            <!-- Préférences de jeu -->
+            <section class="page-content settings-card" aria-labelledby="prefs-title">
+                <h2 id="prefs-title">Préférences de jeu</h2>
 
-        <section class="page-content" aria-label="Paramètres"></section>
+                <form id="prefs-form" class="settings-list">
+                    <label class="toggle-row">
+                        <span>Effets sonores</span>
+                        <input id="pref-sound" type="checkbox" checked>
+                    </label>
+
+                    <!-- Ajouter d'autres préférences -->
+
+                    <p id="prefs-message" class="form-message" role="status" aria-live="polite" hidden></p>
+                    <button class="auth-submit" type="submit">Enregistrer les préférences</button>
+                </form>
+            </section>
+
+            <!-- Sécurité du compte -->
+            <section class="page-content settings-card" aria-labelledby="security-title">
+                <h2 id="security-title">Sécurité du compte</h2>
+                <p class="settings-desc">Modifie ton mot de passe (10 caractères minimum).</p>
+
+                <form id="password-form" class="auth-form">
+                    <label for="current-password">Mot de passe actuel</label>
+                    <input id="current-password" name="currentPassword" type="password" autocomplete="current-password" required>
+
+                    <label for="new-password">Nouveau mot de passe</label>
+                    <input id="new-password" name="newPassword" type="password" minlength="10" autocomplete="new-password" required>
+
+                    <p id="password-message" class="form-message" role="status" aria-live="polite" hidden></p>
+                    <button class="auth-submit" type="submit">Mettre à jour</button>
+                </form>
+            </section>
+
+            <!-- session & déconnexion -->
+            <section class="page-content settings-card settings-danger" aria-labelledby="session-title">
+                <h2 id="session-title">Session</h2>
+                <p class="settings-desc">Tu es actuellement connecté en tant que <strong id="current-username">Invité</strong>.</p>
+                <div class="session-actions">
+                    <button id="logout-button" class="logout-button" type="button">
+                        Se déconnecter
+                    </button>
+                </div>
+                <p id="logout-message" class="form-message" role="status" aria-live="polite" hidden></p>
+            </section>
+        </div>
     </main>
-
     <footer class="site-footer">
         <p>&copy; 2026 Fight &amp; Draw</p>
     </footer>
 
     <script src="public/js/main.js"></script>
+    <script src="public/js/parametres.js" defer></script>
 </body>
 </html>

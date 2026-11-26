@@ -858,3 +858,71 @@ footer p {
         padding: 12px;
     }
 }
+
+/* Page parametres.html */
+.settings-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+    align-items: start;
+}
+
+.settings-card {
+    min-height: auto;
+}
+
+.settings-list {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 14px;
+    background: var(--bg-surface-alt);
+    border: 2px solid var(--border-subtle);
+    cursor: pointer;
+    transition: border-color 0.1s ease, background-color 0.1s ease;
+}
+
+.toggle-row:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-surface-hover);
+}
+
+.toggle-row input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.session-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.logout-button {
+    min-height: 42px;
+    padding: 10px 18px;
+    font-family: var(--font-pixel);
+    font-size: 15px;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: var(--text-main);
+    background: #9b1717;
+    border: 2px solid var(--border-strong);
+    box-shadow: 3px 3px 0 var(--shadow-hard);
+    cursor: pointer;
+    transition: background-color 0.1s ease, transform 0.08s ease;
+}
+
+.logout-button:hover {
+    background: #c02020;
+}
