@@ -57,14 +57,28 @@
                 <input id="signup-email" name="email" type="email" maxlength="254" autocomplete="email" required>
 
                 <label for="signup-password">Mot de passe</label>
-                <input id="signup-password" name="password" type="password" minlength="10" autocomplete="new-password" required>
+                <input id="signup-password" name="password" type="password" minlength="10" autocomplete="current-password" required>
 
                 <label for="signup-password-confirm">Confirmer le mot de passe</label>
-                <input id="signup-password-confirm" name="password-confirm" type="password" minlength="10" autocomplete="new-password" required>
+                <input id="signup-password-confirm" name="password-confirm" type="password" minlength="10" autocomplete="current-password" required>
 
                 <div id="turnstile-widget" aria-label="Vérification anti-robot"></div>
                 <p id="signup-message" class="form-message" role="status" aria-live="polite" hidden></p>
                 <button class="auth-submit" type="submit">Créer mon compte</button>
+            </form>
+        </section>
+        <section class="page-content auth-content" aria-labelledby="login-title">
+            <h2 id="login-title">Se connecter</h2>
+
+            <form id="signup-form" class="auth-form">
+                <label for="login-email">Adresse e-mail</label>
+                <input id="login-email" name="email" type="email" maxlength="254" autocomplete="email" required>
+
+                <label for="login-password">Mot de passe</label>
+                <input id="login-password" name="password" type="password" minlength="10" autocomplete="new-password" required>
+
+                <p id="login-message" class="form-message" role="status" aria-live="polite" hidden></p>
+                <button class="auth-submit" type="submit">Me connecter</button>
             </form>
         </section>
     </main>

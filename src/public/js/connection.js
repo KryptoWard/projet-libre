@@ -1,6 +1,9 @@
 const formInscription = document.querySelector("#signup-form");
 const messageInscription = document.querySelector("#signup-message");
 const boutonInscription = formInscription?.querySelector('button[type="submit"]');
+const formConnexion = document.querySelector("#login-form");
+const messageConnexion = document.querySelector("#login-message");
+const boutonConnexion = formConnexion?.querySelector('button[type="submit"]');
 
 let jetonCaptcha = "";
 let widgetCaptcha;
@@ -73,6 +76,37 @@ if (formInscription && messageInscription && boutonInscription) {
 			jetonCaptcha = "";
 			if (widgetCaptcha) window.turnstile.reset(widgetCaptcha);
 			boutonInscription.disabled = false;
+		}
+	});
+}
+
+if (formConnexion && messageConnexion && boutonConnexion) {
+	formConnexion.addEventListener("submit", async (event) => {
+		event.preventDefault();
+		messageConnexion.hidden = true;
+
+		const donnees = new FormData(formConnexion);
+		boutonConnexion.disabled = true;
+
+		try {
+			const reponse = await fetch("/api/auth/login", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({
+					email: donnees.get("email"),
+					password: donnees.get("password"),
+				}),
+			});
+			const resultat = await reponse.json();
+			afficherMessage(messageConnexion, resultat.message, !reponse.ok);
+
+			if (reponse.ok) {
+				window.location.href = "accueil.html";
+			}
+		} catch (_error) {
+			afficherMessage(messageConnexion, "Le serveur ne répond pas. Réessaie dans un instant.", true);
+		} finally {
+			boutonConnexion.disabled = false;
 		}
 	});
 }
