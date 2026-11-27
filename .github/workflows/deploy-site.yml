@@ -36,24 +36,31 @@ jobs:
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
           chmod 600 "$HOME/.ssh/id_ed25519" "$HOME/.ssh/known_hosts"
 
+      - name: Vérifier la clé de déploiement
+        shell: bash
+        run: |
+          expected='SHA256:XI+NEQDkdEvTcuN4Un4rsLrmqYpbBFzFFeDxGDjurEU'
+          actual="$(ssh-keygen -y -f "$HOME/.ssh/id_ed25519" | ssh-keygen -lf /dev/stdin | awk '{print $2}')"
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::FND_DEPLOY_SSH_KEY ne correspond pas à la clé autorisée pour fnd-deploy (empreinte reçue : $actual)."
+            exit 1
+          fi
+
       - name: Copier les pages sur le VPS
         shell: bash
         env:
           DEPLOY_HOST: ${{ secrets.FND_DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.FND_DEPLOY_USER }}
         run: |
           test -n "$DEPLOY_HOST"
-          test -n "$DEPLOY_USER"
           scp -r -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
             -i "$HOME/.ssh/id_ed25519" src \
-            "$DEPLOY_USER@$DEPLOY_HOST:/var/www/fight-and-draw/"
+            "fnd-deploy@$DEPLOY_HOST:/var/www/fight-and-draw/"
 
       - name: Garder les fichiers accessibles par Nginx
         shell: bash
         env:
           DEPLOY_HOST: ${{ secrets.FND_DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.FND_DEPLOY_USER }}
         run: |
           ssh -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
-            -i "$HOME/.ssh/id_ed25519" "$DEPLOY_USER@$DEPLOY_HOST" \
+            -i "$HOME/.ssh/id_ed25519" "fnd-deploy@$DEPLOY_HOST" \
             'find /var/www/fight-and-draw/src -type d -exec chmod 755 {} + && find /var/www/fight-and-draw/src -type f -exec chmod 644 {} +'
