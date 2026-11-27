@@ -66,7 +66,7 @@ projet-libre/
 
 ### Accueil — ordinateur
 
-![Maquette de l’accueil sur ordinateur](documentation/schema_accueil-Vue-Ordinateur.drawio.png)
+![Maquette de l’accueil sur ordinateur](documentation/schema_accueil-Vue-ordinateur.drawio.png)
 
 ### Accueil — téléphone
 

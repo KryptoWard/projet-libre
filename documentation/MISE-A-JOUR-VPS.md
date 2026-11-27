@@ -4,6 +4,8 @@ Le site public sert les pages de `src/`. Nginx, HTTPS, l’API Node, MySQL, SMTP
 
 Le workflow `.github/workflows/deploy-site.yml` publie `src/` après un push sur `main`, une fois ces secrets ajoutés dans **Settings > Secrets and variables > Actions** : `FND_DEPLOY_HOST`, `FND_DEPLOY_SSH_KEY` et `FND_DEPLOY_KNOWN_HOSTS`. Le compte `fnd-deploy` est limité à l’écriture des fichiers du site. L’API, la base de données et la configuration du serveur ne sont pas publiées par ce workflow.
 
+Le changement de mot de passe dans les paramètres et la réinitialisation demandent la mise à jour de `server/auth.js` et la migration `database/migrations/20261126_create_password_reset_tokens.sql`. La réinitialisation demande aussi `server/mail.js`.
+
 ## Déploiement manuel
 
 Depuis un terminal ouvert à la racine du dépôt, lancer :

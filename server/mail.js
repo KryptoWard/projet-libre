@@ -29,4 +29,18 @@ async function envoyerLienConfirmation(email, token) {
 	});
 }
 
-module.exports = { envoyerLienConfirmation };
+async function envoyerLienReinitialisation(email, token) {
+	const lien = new URL("reset-password.html", `${process.env.PUBLIC_URL}/`);
+	// le fragment reste dans le navigateur et ne part pas dans les requêtes de page.
+	lien.hash = new URLSearchParams({ token }).toString();
+
+	await transport.sendMail({
+		from: process.env.SMTP_FROM,
+		to: email,
+		subject: "Réinitialise ton mot de passe — Fight & Draw",
+		text: `Pour choisir un nouveau mot de passe, ouvre ce lien :\n\n${lien.toString()}\n\nCe lien expire dans 30 minutes. Si tu n’as pas demandé de changement, ignore ce message.`,
+		html: `<p>Une demande de changement de mot de passe a été faite pour ton compte.</p><p><a href="${lien.toString()}">Choisir un nouveau mot de passe</a></p><p>Ce lien expire dans 30 minutes. Si tu n’as pas demandé de changement, ignore ce message.</p>`,
+	});
+}
+
+module.exports = { envoyerLienConfirmation, envoyerLienReinitialisation };

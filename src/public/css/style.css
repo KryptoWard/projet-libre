@@ -649,6 +649,40 @@ footer p {
     display: none;
 }
 
+/* le lien d'aide reste discret et le formulaire apparaît seulement à la demande. */
+.forgot-password {
+    max-width: 480px;
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-subtle);
+}
+
+.forgot-password summary {
+    width: fit-content;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.forgot-password summary:hover {
+    color: var(--accent-hover);
+}
+
+.forgot-password summary:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.forgot-password > p {
+    margin: 14px 0 0;
+    color: var(--text-muted);
+    line-height: 1.55;
+}
+
+.forgot-password .auth-form {
+    max-width: none;
+    margin-top: 14px;
+}
+
 .verification-shell {
     max-width: 900px;
 }

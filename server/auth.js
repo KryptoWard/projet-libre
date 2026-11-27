@@ -4,7 +4,7 @@ const express = require("express");
 const rateLimit = require("express-rate-limit");
 const db = require("./db");
 const verifierTurnstile = require("./turnstile");
-const { envoyerLienConfirmation } = require("./mail");
+const { envoyerLienConfirmation, envoyerLienReinitialisation } = require("./mail");
 
 const router = express.Router();
 const dureeSessionSecondes = 7 * 24 * 60 * 60;
@@ -19,6 +19,28 @@ const inscriptionLimitee = rateLimit({
 const connexionLimitee = rateLimit({
 	windowMs: 15 * 60 * 1000,
 	limit: 10,
+	standardHeaders: "draft-7",
+	legacyHeaders: false,
+	handler: (_req, res) => res.status(429).json({ message: "Trop d’essais. Réessaie dans quelques minutes." }),
+});
+// ces limites empêchent les demandes répétées de surcharger le service.
+const demandeReinitialisationLimitee = rateLimit({
+	windowMs: 15 * 60 * 1000,
+	limit: 5,
+	standardHeaders: "draft-7",
+	legacyHeaders: false,
+	handler: (_req, res) => res.status(429).json({ message: "Trop de demandes. Réessaie dans quelques minutes." }),
+});
+const reinitialisationLimitee = rateLimit({
+	windowMs: 15 * 60 * 1000,
+	limit: 10,
+	standardHeaders: "draft-7",
+	legacyHeaders: false,
+	handler: (_req, res) => res.status(429).json({ message: "Trop d’essais. Réessaie dans quelques minutes." }),
+});
+const changementMotDePasseLimite = rateLimit({
+	windowMs: 15 * 60 * 1000,
+	limit: 5,
 	standardHeaders: "draft-7",
 	legacyHeaders: false,
 	handler: (_req, res) => res.status(429).json({ message: "Trop d’essais. Réessaie dans quelques minutes." }),
@@ -157,6 +179,180 @@ router.post("/login", connexionLimitee, async (req, res) => {
 	} catch (error) {
 		console.error("Connexion impossible :", error.code || "erreur base de données");
 		return res.status(500).json({ message: "La connexion n’a pas pu être terminée. Réessaie plus tard." });
+	}
+});
+
+// la même réponse évite de révéler si l’adresse correspond à un compte actif.
+router.post("/forgot-password", demandeReinitialisationLimitee, async (req, res) => {
+	const adresse = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+	const message = "Si un compte validé correspond à cette adresse, un lien de réinitialisation vient d’être envoyé.";
+	res.set("Cache-Control", "no-store");
+	if (adresse.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adresse)) {
+		return res.status(202).json({ message });
+	}
+
+	let connexion;
+	let jeton;
+	let transactionOuverte = false;
+	try {
+		connexion = await db.getConnection();
+		await connexion.beginTransaction();
+		transactionOuverte = true;
+		const [utilisateurs] = await connexion.execute(
+			"SELECT id FROM users WHERE email = ? AND email_verified_at IS NOT NULL FOR UPDATE",
+			[adresse],
+		);
+		const utilisateur = utilisateurs[0];
+		if (utilisateur) {
+			await connexion.execute("DELETE FROM password_reset_tokens WHERE user_id = ?", [utilisateur.id]);
+			jeton = crypto.randomBytes(32).toString("base64url");
+			// seul le hash reste en base, le jeton complet part dans le mail.
+			const empreinte = crypto.createHash("sha256").update(jeton).digest("hex");
+			await connexion.execute(
+				"INSERT INTO password_reset_tokens (user_id, token_hash, expires_at) VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 MINUTE))",
+				[utilisateur.id, empreinte],
+			);
+		}
+		await connexion.commit();
+		transactionOuverte = false;
+		if (utilisateur && jeton) {
+			// l'envoi du mail ne retarde pas la réponse affichée dans le formulaire.
+			setImmediate(() => {
+				envoyerLienReinitialisation(adresse, jeton).catch(() => {
+					console.error("Envoi du mail de réinitialisation impossible");
+				});
+			});
+		}
+		return res.status(202).json({ message });
+	} catch (error) {
+		if (connexion && transactionOuverte) await connexion.rollback().catch(() => {});
+		console.error("Demande de réinitialisation impossible :", error.code || "erreur base de données");
+		return res.status(500).json({ message: "La demande n’a pas pu être traitée. Réessaie plus tard." });
+	} finally {
+		if (connexion) connexion.release();
+	}
+});
+
+// le mot de passe change seulement avec un jeton valide et encore utilisable.
+router.post("/reset-password", reinitialisationLimitee, async (req, res) => {
+	res.set("Cache-Control", "no-store");
+	const jeton = typeof req.body?.token === "string" ? req.body.token : "";
+	const motDePasse = typeof req.body?.password === "string" ? req.body.password : "";
+	const longueurMotDePasse = Buffer.byteLength(motDePasse, "utf8");
+	if (!jeton || jeton.length > 100) {
+		return res.status(400).json({ message: "Ce lien de réinitialisation n’est pas valide ou a expiré." });
+	}
+	if (longueurMotDePasse < 10 || longueurMotDePasse > 72) {
+		return res.status(400).json({ message: "Le mot de passe doit faire entre 10 et 72 octets." });
+	}
+
+	const empreinte = crypto.createHash("sha256").update(jeton).digest("hex");
+	let connexion;
+	let transactionOuverte = false;
+	try {
+		connexion = await db.getConnection();
+		await connexion.beginTransaction();
+		transactionOuverte = true;
+		const [jetons] = await connexion.execute(
+			"SELECT id, user_id, used_at FROM password_reset_tokens WHERE token_hash = ? AND expires_at > UTC_TIMESTAMP() FOR UPDATE",
+			[empreinte],
+		);
+		const reinitialisation = jetons[0];
+		if (!reinitialisation || reinitialisation.used_at) {
+			await connexion.rollback();
+			transactionOuverte = false;
+			return res.status(400).json({ message: "Ce lien de réinitialisation n’est pas valide ou a expiré." });
+		}
+
+		const hash = await bcrypt.hash(motDePasse, 12);
+		await connexion.execute("UPDATE users SET password_hash = ? WHERE id = ?", [hash, reinitialisation.user_id]);
+		// toutes les sessions existantes doivent se reconnecter avec le nouveau mot de passe.
+		await connexion.execute("DELETE FROM user_sessions WHERE user_id = ?", [reinitialisation.user_id]);
+		await connexion.execute("UPDATE password_reset_tokens SET used_at = UTC_TIMESTAMP() WHERE id = ?", [reinitialisation.id]);
+		await connexion.execute(
+			"DELETE FROM password_reset_tokens WHERE user_id = ? AND id <> ?",
+			[reinitialisation.user_id, reinitialisation.id],
+		);
+		await connexion.commit();
+		transactionOuverte = false;
+		return res.json({ message: "Ton mot de passe a été modifié. Tu peux te connecter." });
+	} catch (error) {
+		if (connexion && transactionOuverte) await connexion.rollback().catch(() => {});
+		console.error("Réinitialisation du mot de passe impossible :", error.code || "erreur base de données");
+		return res.status(500).json({ message: "Le mot de passe n’a pas pu être modifié. Réessaie plus tard." });
+	} finally {
+		if (connexion) connexion.release();
+	}
+});
+
+// le mot de passe actuel vérifie la demande sans envoyer de lien par e-mail.
+router.post("/change-password", changementMotDePasseLimite, async (req, res) => {
+	res.set("Cache-Control", "no-store");
+	const motDePasseActuel = typeof req.body?.currentPassword === "string" ? req.body.currentPassword : "";
+	const nouveauMotDePasse = typeof req.body?.newPassword === "string" ? req.body.newPassword : "";
+	const longueurNouveauMotDePasse = Buffer.byteLength(nouveauMotDePasse, "utf8");
+
+	if (!motDePasseActuel || Buffer.byteLength(motDePasseActuel, "utf8") > 72) {
+		return res.status(400).json({ message: "Le mot de passe actuel n’est pas valide." });
+	}
+	if (longueurNouveauMotDePasse < 10 || longueurNouveauMotDePasse > 72) {
+		return res.status(400).json({ message: "Le nouveau mot de passe doit faire entre 10 et 72 octets." });
+	}
+
+	const jetonSession = lireCookie(req, cookieSession);
+	if (!jetonSession) {
+		return res.status(401).json({ message: "Connecte-toi pour modifier ton mot de passe." });
+	}
+
+	const empreinteSession = crypto.createHash("sha256").update(jetonSession).digest("hex");
+	let connexion;
+	let transactionOuverte = false;
+	try {
+		connexion = await db.getConnection();
+		await connexion.beginTransaction();
+		transactionOuverte = true;
+		const [comptes] = await connexion.execute(
+			"SELECT users.id, users.password_hash FROM user_sessions JOIN users ON users.id = user_sessions.user_id WHERE user_sessions.token_hash = ? AND user_sessions.expires_at > UTC_TIMESTAMP() LIMIT 1 FOR UPDATE",
+			[empreinteSession],
+		);
+		const compte = comptes[0];
+		if (!compte) {
+			await connexion.rollback();
+			transactionOuverte = false;
+			definirCookieSession(res, "", 0);
+			return res.status(401).json({ message: "Ta session a expiré. Reconnecte-toi." });
+		}
+
+		const motDePasseActuelValide = await bcrypt.compare(motDePasseActuel, compte.password_hash);
+		if (!motDePasseActuelValide) {
+			await connexion.rollback();
+			transactionOuverte = false;
+			return res.status(401).json({ message: "Le mot de passe actuel est incorrect." });
+		}
+		if (motDePasseActuel === nouveauMotDePasse) {
+			await connexion.rollback();
+			transactionOuverte = false;
+			return res.status(400).json({ message: "Choisis un nouveau mot de passe différent de l’actuel." });
+		}
+
+		const nouveauHash = await bcrypt.hash(nouveauMotDePasse, 12);
+		await connexion.execute("UPDATE users SET password_hash = ? WHERE id = ?", [nouveauHash, compte.id]);
+		// les autres appareils devront se reconnecter avec le nouveau mot de passe.
+		await connexion.execute(
+			"DELETE FROM user_sessions WHERE user_id = ? AND token_hash <> ?",
+			[compte.id, empreinteSession],
+		);
+		// une ancienne demande de réinitialisation ne doit plus remplacer ce mot de passe.
+		await connexion.execute("DELETE FROM password_reset_tokens WHERE user_id = ?", [compte.id]);
+		await connexion.commit();
+		transactionOuverte = false;
+		return res.json({ message: "Mot de passe modifié. Les autres sessions ont été déconnectées." });
+	} catch (error) {
+		if (connexion && transactionOuverte) await connexion.rollback().catch(() => {});
+		console.error("Modification du mot de passe impossible :", error.code || "erreur base de données");
+		return res.status(500).json({ message: "Le mot de passe n’a pas pu être modifié. Réessaie plus tard." });
+	} finally {
+		if (connexion) connexion.release();
 	}
 });
 

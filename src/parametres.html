@@ -62,7 +62,7 @@
             <!-- Sécurité du compte -->
             <section class="page-content settings-card" aria-labelledby="security-title">
                 <h2 id="security-title">Sécurité du compte</h2>
-                <p class="settings-desc">Modifie ton mot de passe (10 caractères minimum).</p>
+                <p class="settings-desc">Saisis ton mot de passe actuel et le nouveau. Aucun lien de confirmation ne sera envoyé.</p>
 
                 <form id="password-form" class="auth-form">
                     <label for="current-password">Mot de passe actuel</label>
@@ -70,6 +70,10 @@
 
                     <label for="new-password">Nouveau mot de passe</label>
                     <input id="new-password" name="newPassword" type="password" minlength="10" autocomplete="new-password" required>
+
+                    <!-- la confirmation évite de valider une faute de frappe dans le nouveau mot de passe. -->
+                    <label for="confirm-new-password">Confirmer le nouveau mot de passe</label>
+                    <input id="confirm-new-password" name="confirmNewPassword" type="password" minlength="10" autocomplete="new-password" required>
 
                     <p id="password-message" class="form-message" role="status" aria-live="polite" hidden></p>
                     <button class="auth-submit" type="submit">Mettre à jour</button>
@@ -94,6 +98,6 @@
     </footer>
 
     <script src="public/js/main.js?v=20261126c"></script>
-    <script src="public/js/parametres.js" defer></script>
+    <script src="public/js/parametres.js?v=20261126d" defer></script>
 </body>
 </html>

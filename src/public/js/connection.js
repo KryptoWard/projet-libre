@@ -5,6 +5,9 @@ const formConnexion = document.querySelector("#login-form");
 const messageConnexion = document.querySelector("#login-message");
 const boutonConnexion = formConnexion?.querySelector('button[type="submit"]');
 const lienContinuer = document.querySelector("#login-continue");
+const formMotDePasseOublie = document.querySelector("#forgot-password-form");
+const messageMotDePasseOublie = document.querySelector("#forgot-password-message");
+const boutonMotDePasseOublie = formMotDePasseOublie?.querySelector('button[type="submit"]');
 
 let jetonCaptcha = "";
 let widgetCaptcha;
@@ -122,6 +125,35 @@ if (formConnexion && messageConnexion && boutonConnexion) {
 			afficherMessage(messageConnexion, "Le serveur ne répond pas. Réessaie dans un instant.", true);
 		} finally {
 			boutonConnexion.disabled = connexionReussie;
+		}
+	});
+}
+
+// le serveur répond de la même façon, que l'adresse soit connue ou non.
+if (formMotDePasseOublie && messageMotDePasseOublie && boutonMotDePasseOublie) {
+	formMotDePasseOublie.addEventListener("submit", async (event) => {
+		event.preventDefault();
+		messageMotDePasseOublie.hidden = true;
+		boutonMotDePasseOublie.disabled = true;
+
+		const donnees = new FormData(formMotDePasseOublie);
+		try {
+			const reponse = await fetch("/api/auth/forgot-password", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ email: donnees.get("email") }),
+			});
+			const resultat = await reponse.json().catch(() => null);
+			if (!resultat || typeof resultat.message !== "string") {
+				afficherMessage(messageMotDePasseOublie, "Le serveur a renvoyé une réponse invalide. Réessaie plus tard.", true);
+				return;
+			}
+			afficherMessage(messageMotDePasseOublie, resultat.message, !reponse.ok);
+			if (reponse.ok) formMotDePasseOublie.reset();
+		} catch (_error) {
+			afficherMessage(messageMotDePasseOublie, "Le serveur ne répond pas. Réessaie dans un instant.", true);
+		} finally {
+			boutonMotDePasseOublie.disabled = false;
 		}
 	});
 }

@@ -1,31 +1,97 @@
 const prefsForm = document.querySelector("#prefs-form");
 const prefsMessage = document.querySelector("#prefs-message");
+const passwordForm = document.querySelector("#password-form");
+const passwordMessage = document.querySelector("#password-message");
 const logoutButton = document.querySelector("#logout-button");
 const logoutMessage = document.querySelector("#logout-message");
 
-const prefGrid = document.querySelector("#pref-grid");
 const prefSound = document.querySelector("#pref-sound");
-const prefAuthor = document.querySelector("#pref-author");
 
 // charger les préférences sauvegardées dans le navigateur
-const savedPrefs = JSON.parse(localStorage.getItem("fd_preferences") || "{}");
-if (typeof savedPrefs.grid === "boolean") prefGrid.checked = savedPrefs.grid;
-if (typeof savedPrefs.sound === "boolean") prefSound.checked = savedPrefs.sound;
-if (typeof savedPrefs.author === "boolean") prefAuthor.checked = savedPrefs.author;
+let savedPrefs = {};
+try {
+	const preferences = JSON.parse(localStorage.getItem("fd_preferences") || "{}");
+	if (preferences && typeof preferences === "object" && !Array.isArray(preferences)) {
+		savedPrefs = preferences;
+	}
+} catch (_error) {
+	// une préférence illisible ne doit pas bloquer les actions du compte.
+}
 
-if (prefsForm && prefsMessage) {
+if (prefSound && typeof savedPrefs.sound === "boolean") prefSound.checked = savedPrefs.sound;
+
+if (prefsForm && prefsMessage && prefSound) {
     prefsForm.addEventListener("submit", (event) => {
         event.preventDefault();
 
         const preferences = {
-            grid: prefGrid.checked,
+            ...savedPrefs,
             sound: prefSound.checked,
-            author: prefAuthor.checked,
         };
 
-        localStorage.setItem("fd_preferences", JSON.stringify(preferences));
-        prefsMessage.textContent = "Préférences enregistrées";
+        try {
+            localStorage.setItem("fd_preferences", JSON.stringify(preferences));
+            prefsMessage.classList.remove("form-message-error");
+            prefsMessage.textContent = "Préférences enregistrées";
+        } catch (_error) {
+            prefsMessage.classList.add("form-message-error");
+            prefsMessage.textContent = "Le navigateur n'a pas pu enregistrer les préférences.";
+        }
         prefsMessage.hidden = false;
+    });
+}
+
+// le serveur vérifie la session et le mot de passe actuel avant la modification.
+if (passwordForm && passwordMessage) {
+    const passwordButton = passwordForm.querySelector('button[type="submit"]');
+    passwordForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        passwordMessage.hidden = true;
+        passwordMessage.classList.remove("form-message-error");
+
+        const formData = new FormData(passwordForm);
+        const currentPassword = formData.get("currentPassword");
+        const newPassword = formData.get("newPassword");
+        const confirmNewPassword = formData.get("confirmNewPassword");
+
+        if (newPassword !== confirmNewPassword) {
+            passwordMessage.textContent = "Les deux nouveaux mots de passe ne correspondent pas.";
+            passwordMessage.classList.add("form-message-error");
+            passwordMessage.hidden = false;
+            return;
+        }
+        const passwordLength = new TextEncoder().encode(newPassword).length;
+        if (passwordLength < 10 || passwordLength > 72) {
+            passwordMessage.textContent = "Le nouveau mot de passe doit faire entre 10 et 72 octets.";
+            passwordMessage.classList.add("form-message-error");
+            passwordMessage.hidden = false;
+            return;
+        }
+
+        if (passwordButton) passwordButton.disabled = true;
+        try {
+            const response = await fetch("/api/auth/change-password", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ currentPassword, newPassword }),
+            });
+            const result = await response.json().catch(() => null);
+            if (!result || typeof result.message !== "string") {
+                passwordMessage.textContent = "Le serveur a renvoyé une réponse invalide. Réessaie plus tard.";
+                passwordMessage.classList.add("form-message-error");
+            } else {
+                passwordMessage.textContent = result.message;
+                passwordMessage.classList.toggle("form-message-error", !response.ok);
+                if (response.ok) passwordForm.reset();
+            }
+        } catch (_error) {
+            passwordMessage.textContent = "Le serveur ne répond pas. Réessaie dans un instant.";
+            passwordMessage.classList.add("form-message-error");
+        } finally {
+            passwordMessage.hidden = false;
+            if (passwordButton) passwordButton.disabled = false;
+        }
     });
 }
 
@@ -35,7 +101,10 @@ if (logoutButton && logoutMessage) {
         logoutButton.disabled = true;
 
         try {
-            const response = await fetch("/api/auth/logout", { method: "POST" });
+            const response = await fetch("/api/auth/logout", {
+                method: "POST",
+                credentials: "same-origin",
+            });
             if (response.ok) {
                 window.location.href = "connection.html";
                 return;

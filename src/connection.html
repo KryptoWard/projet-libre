@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fight &amp; Draw — Connexion / Inscription</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css?v=20261126c">
+    <link rel="stylesheet" href="public/css/style.css?v=20261126d">
 </head>
 <body class="connection-page">
     <header class="site-topbar">
@@ -78,6 +78,17 @@
                 <p id="login-message" class="form-message" role="status" aria-live="polite" hidden></p>
                 <button class="auth-submit" type="submit">Me connecter</button>
             </form>
+            <!-- le formulaire reste fermé au départ pour garder la page de connexion simple. -->
+            <details class="forgot-password">
+                <summary>Mot de passe oublié ?</summary>
+                <p>Indique l’adresse e-mail de ton compte pour recevoir un lien de réinitialisation.</p>
+                <form id="forgot-password-form" class="auth-form">
+                    <label for="forgot-password-email">Adresse e-mail</label>
+                    <input id="forgot-password-email" name="email" type="email" maxlength="254" autocomplete="email" required>
+                    <p id="forgot-password-message" class="form-message" role="status" aria-live="polite" hidden></p>
+                    <button class="auth-submit" type="submit">Envoyer le lien</button>
+                </form>
+            </details>
             <a id="login-continue" class="auth-continue" href="accueil.html" hidden>Continuer vers l’accueil</a>
         </section>
     </main>
@@ -86,7 +97,7 @@
         <p>&copy; 2026 Fight &amp; Draw</p>
     </footer>
 
-    <script src="public/js/main.js?v=20261126c"></script>
-    <script src="public/js/connection.js?v=20261126c" defer></script>
+    <script src="public/js/main.js?v=20261126d"></script>
+    <script src="public/js/connection.js?v=20261126d" defer></script>
 </body>
 </html>
