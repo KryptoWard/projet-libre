@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fight &amp; Draw — Connexion / Inscription</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css">
+    <link rel="stylesheet" href="public/css/style.css?v=20261126c">
 </head>
-<body>
+<body class="connection-page">
     <header class="site-topbar">
         <a href="accueil.html" class="brand-home">
             <img class="nav-logo" src="public/assets/logo.svg" alt="Logo Fight &amp; Draw">
@@ -39,16 +39,15 @@
         </div>
     </header>
 
-    <main class="page-shell">
+    <main class="page-shell connection-shell">
         <div class="page-header">
-            <h1>Connexion / Inscription</h1>
+            <h1>Connexion ou inscription</h1>
             <a href="accueil.html" class="back-link">Retour à l'accueil</a>
         </div>
 
         <section class="page-content auth-content" aria-labelledby="signup-title">
             <h2 id="signup-title">Créer un compte</h2>
             <p>Le compte sera activé après confirmation de l’adresse e-mail.</p>
-
             <form id="signup-form" class="auth-form">
                 <label for="signup-username">Pseudo</label>
                 <input id="signup-username" name="username" type="text" minlength="3" maxlength="24" autocomplete="username" required>
@@ -57,10 +56,10 @@
                 <input id="signup-email" name="email" type="email" maxlength="254" autocomplete="email" required>
 
                 <label for="signup-password">Mot de passe</label>
-                <input id="signup-password" name="password" type="password" minlength="10" autocomplete="current-password" required>
+                <input id="signup-password" name="password" type="password" minlength="10" autocomplete="new-password" required>
 
                 <label for="signup-password-confirm">Confirmer le mot de passe</label>
-                <input id="signup-password-confirm" name="password-confirm" type="password" minlength="10" autocomplete="current-password" required>
+                <input id="signup-password-confirm" name="password-confirm" type="password" minlength="10" autocomplete="new-password" required>
 
                 <div id="turnstile-widget" aria-label="Vérification anti-robot"></div>
                 <p id="signup-message" class="form-message" role="status" aria-live="polite" hidden></p>
@@ -69,17 +68,17 @@
         </section>
         <section class="page-content auth-content" aria-labelledby="login-title">
             <h2 id="login-title">Se connecter</h2>
-
-            <form id="signup-form" class="auth-form">
+            <form id="login-form" class="auth-form">
                 <label for="login-email">Adresse e-mail</label>
                 <input id="login-email" name="email" type="email" maxlength="254" autocomplete="email" required>
 
                 <label for="login-password">Mot de passe</label>
-                <input id="login-password" name="password" type="password" minlength="10" autocomplete="new-password" required>
+                <input id="login-password" name="password" type="password" minlength="10" autocomplete="current-password" required>
 
                 <p id="login-message" class="form-message" role="status" aria-live="polite" hidden></p>
                 <button class="auth-submit" type="submit">Me connecter</button>
             </form>
+            <a id="login-continue" class="auth-continue" href="accueil.html" hidden>Continuer vers l’accueil</a>
         </section>
     </main>
 
@@ -87,7 +86,7 @@
         <p>&copy; 2026 Fight &amp; Draw</p>
     </footer>
 
-    <script src="public/js/main.js"></script>
-    <script src="public/js/connection.js" defer></script>
+    <script src="public/js/main.js?v=20261126c"></script>
+    <script src="public/js/connection.js?v=20261126c" defer></script>
 </body>
 </html>

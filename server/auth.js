@@ -7,12 +7,38 @@ const verifierTurnstile = require("./turnstile");
 const { envoyerLienConfirmation } = require("./mail");
 
 const router = express.Router();
+const dureeSessionSecondes = 7 * 24 * 60 * 60;
+const cookieSession = "fnd_session";
+const empreinteFactice = bcrypt.hashSync("FightAndDrawCompteInexistant", 12);
 const inscriptionLimitee = rateLimit({
 	windowMs: 15 * 60 * 1000,
 	limit: 5,
 	standardHeaders: "draft-7",
 	legacyHeaders: false,
 });
+const connexionLimitee = rateLimit({
+	windowMs: 15 * 60 * 1000,
+	limit: 10,
+	standardHeaders: "draft-7",
+	legacyHeaders: false,
+	handler: (_req, res) => res.status(429).json({ message: "Trop d’essais. Réessaie dans quelques minutes." }),
+});
+
+function lireCookie(req, nom) {
+	const cookie = req.headers.cookie
+		?.split(";")
+		.map((partie) => partie.trim())
+		.find((partie) => partie.startsWith(`${nom}=`));
+	return cookie ? cookie.slice(nom.length + 1) : "";
+}
+
+function definirCookieSession(res, jeton, maxAge = dureeSessionSecondes) {
+	const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+	res.set(
+		"Set-Cookie",
+		`${cookieSession}=${jeton}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`,
+	);
+}
 
 function reponseInscription(res) {
 	return res.json({
@@ -95,6 +121,81 @@ router.post("/register", inscriptionLimitee, async (req, res) => {
 	} catch (error) {
 		console.error("Envoi du mail de confirmation impossible");
 		return res.status(502).json({ message: "Le mail n’a pas pu être envoyé. Tu peux réessayer avec la même adresse." });
+	}
+});
+
+router.post("/login", connexionLimitee, async (req, res) => {
+	const adresse = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+	const motDePasse = typeof req.body?.password === "string" ? req.body.password : "";
+	if (adresse.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adresse) || !motDePasse || Buffer.byteLength(motDePasse, "utf8") > 72) {
+		return res.status(400).json({ message: "Adresse e-mail ou mot de passe invalide." });
+	}
+
+	res.set("Cache-Control", "no-store");
+	try {
+		const [utilisateurs] = await db.execute(
+			"SELECT id, username, email, password_hash, email_verified_at FROM users WHERE email = ? LIMIT 1",
+			[adresse],
+		);
+		const utilisateur = utilisateurs[0];
+		const motDePasseValide = await bcrypt.compare(motDePasse, utilisateur?.password_hash || empreinteFactice);
+		if (!utilisateur || !motDePasseValide) {
+			return res.status(401).json({ message: "Adresse e-mail ou mot de passe incorrect." });
+		}
+		if (!utilisateur.email_verified_at) {
+			return res.status(403).json({ message: "Confirme ton adresse e-mail avant de te connecter." });
+		}
+
+		const jeton = crypto.randomBytes(32).toString("base64url");
+		const empreinte = crypto.createHash("sha256").update(jeton).digest("hex");
+		await db.execute(
+			"INSERT INTO user_sessions (user_id, token_hash, expires_at) VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 DAY))",
+			[utilisateur.id, empreinte],
+		);
+		definirCookieSession(res, jeton);
+		return res.json({ message: "Connexion réussie.", user: { username: utilisateur.username } });
+	} catch (error) {
+		console.error("Connexion impossible :", error.code || "erreur base de données");
+		return res.status(500).json({ message: "La connexion n’a pas pu être terminée. Réessaie plus tard." });
+	}
+});
+
+router.get("/me", async (req, res) => {
+	res.set("Cache-Control", "no-store");
+	const jeton = lireCookie(req, cookieSession);
+	if (!jeton) return res.status(401).json({ message: "Aucune session active." });
+
+	const empreinte = crypto.createHash("sha256").update(jeton).digest("hex");
+	try {
+		const [utilisateurs] = await db.execute(
+			"SELECT users.id, users.username, users.email FROM user_sessions JOIN users ON users.id = user_sessions.user_id WHERE user_sessions.token_hash = ? AND user_sessions.expires_at > UTC_TIMESTAMP() LIMIT 1",
+			[empreinte],
+		);
+		if (!utilisateurs[0]) {
+			definirCookieSession(res, "", 0);
+			return res.status(401).json({ message: "Aucune session active." });
+		}
+		return res.json({ user: utilisateurs[0] });
+	} catch (error) {
+		console.error("Lecture de session impossible :", error.code || "erreur base de données");
+		return res.status(500).json({ message: "La session ne peut pas être vérifiée." });
+	}
+});
+
+router.post("/logout", async (req, res) => {
+	res.set("Cache-Control", "no-store");
+	const jeton = lireCookie(req, cookieSession);
+	try {
+		if (jeton) {
+			const empreinte = crypto.createHash("sha256").update(jeton).digest("hex");
+			await db.execute("DELETE FROM user_sessions WHERE token_hash = ?", [empreinte]);
+		}
+		definirCookieSession(res, "", 0);
+		return res.json({ message: "Déconnexion réussie." });
+	} catch (error) {
+		console.error("Déconnexion impossible :", error.code || "erreur base de données");
+		definirCookieSession(res, "", 0);
+		return res.status(500).json({ message: "La déconnexion n’a pas pu être terminée." });
 	}
 });
 

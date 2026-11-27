@@ -1,13 +1,16 @@
 # Site en ligne
 
-Le site public sert actuellement les pages de `src/`. Nginx et le certificat HTTPS sont configurés sur le VPS. L’API Node, sa base MySQL, l’envoi SMTP et les clés Turnstile sont configurés. L’inscription reste à valider avec un compte de test. Un `git push` ne met donc pas le site à jour automatiquement.
+Le site public sert les pages de `src/`. Nginx, HTTPS, l’API Node, MySQL, SMTP et Turnstile sont configurés. L’inscription et la confirmation par e-mail ont été validées. La connexion par session est en place et reste à confirmer avec un compte réel.
 
-## Mettre à jour les pages
+Le workflow `.github/workflows/deploy-site.yml` publie `src/` après un push sur `main`, une fois ces secrets ajoutés dans **Settings > Secrets and variables > Actions** : `FND_DEPLOY_HOST`, `FND_DEPLOY_USER`, `FND_DEPLOY_SSH_KEY` et `FND_DEPLOY_KNOWN_HOSTS`. Le compte `fnd-deploy` est limité à l’écriture des fichiers du site. L’API, la base de données et la configuration du serveur ne sont pas publiées par ce workflow.
 
-Après le commit et le push, depuis un terminal ouvert à la racine du dépôt, lancer :
+## Déploiement manuel
+
+Depuis un terminal ouvert à la racine du dépôt, lancer :
 
 ```sh
 scp -r src vps:/var/www/fight-and-draw/
+ssh vps 'find /var/www/fight-and-draw/src -type d -exec chmod 755 {} + && find /var/www/fight-and-draw/src -type f -exec chmod 644 {} +'
 ```
 
 La commande copie les pages, le CSS, le JavaScript et les images. `vps` est l’alias SSH configuré sur le poste de développement. Elle ne publie pas les changements de serveur, de base de données ou de configuration.

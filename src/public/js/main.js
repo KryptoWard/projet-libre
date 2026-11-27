@@ -17,6 +17,21 @@ document.querySelectorAll(".site-topbar nav a").forEach((link) => {
     }
 });
 
+const lienCompte = document.querySelector(".user-nav .nav-cta");
+if (lienCompte) {
+    fetch("/api/auth/me")
+        .then((reponse) => reponse.ok ? reponse.json() : null)
+        .then((resultat) => {
+            const pseudo = resultat?.user?.username;
+            if (!pseudo) return;
+
+            lienCompte.textContent = pseudo;
+            lienCompte.href = "parametres.html";
+            lienCompte.setAttribute("aria-label", `Compte de ${pseudo}`);
+        })
+        .catch(() => {});
+}
+
 // Réglages temporaires pour essayer l'interface avant de créer le serveur.
 const boardSize = 16;
 const colors = [

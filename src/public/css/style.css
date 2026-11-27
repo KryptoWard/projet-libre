@@ -48,6 +48,28 @@ body {
     background-size: 24px 24px;
 }
 
+html {
+    scrollbar-color: var(--border-subtle) var(--bg-page);
+    scrollbar-width: thin;
+}
+
+html::-webkit-scrollbar {
+    width: 10px;
+}
+
+html::-webkit-scrollbar-track {
+    background: var(--bg-page);
+}
+
+html::-webkit-scrollbar-thumb {
+    background: var(--border-subtle);
+    border: 2px solid var(--bg-page);
+}
+
+html::-webkit-scrollbar-thumb:hover {
+    background: var(--accent);
+}
+
 h1,
 h2,
 h3,
@@ -184,19 +206,35 @@ input:focus-visible {
 /* Footer sombre */
 .site-footer,
 footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     margin-top: auto;
-    padding: 16px 20px;
+    min-height: 68px;
+    padding: 18px 20px;
     text-align: center;
     font-family: var(--font-pixel);
     font-size: 13px;
     color: var(--text-muted);
     background: var(--bg-topbar);
-    border-top: 2px solid var(--border-subtle);
+    border-top: 2px solid var(--accent);
 }
 
 .site-footer p,
 footer p {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     margin: 0;
+}
+
+.site-footer p::before {
+    content: "";
+    display: block;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    background: url("../assets/logo.svg") center / contain no-repeat;
 }
 
 /* Style des cartes sombres */
@@ -518,11 +556,48 @@ footer p {
     margin: 24px auto;
 }
 
+/* Les deux parcours sont côte à côte sur grand écran et s'empilent sur mobile. */
+.connection-shell {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 18px;
+}
+
+.connection-shell > .page-header {
+    grid-column: 1 / -1;
+}
+
+.connection-shell .auth-content {
+    width: 100%;
+    max-width: none;
+    min-height: 0;
+    margin: 0;
+    padding: 24px;
+}
+
+.connection-shell .auth-content h2 {
+    margin-bottom: 12px;
+    font-size: clamp(18px, 2vw, 23px);
+    line-height: 1.45;
+}
+
+.connection-shell .auth-content > p:not(.form-message) {
+    color: var(--text-muted);
+    line-height: 1.55;
+}
+
 .auth-form {
     display: grid;
     gap: 10px;
     max-width: 480px;
     margin-top: 22px;
+}
+
+.connection-shell .auth-form {
+    max-width: none;
+    margin-top: 18px;
+    gap: 12px;
 }
 
 .auth-form input {
@@ -548,6 +623,129 @@ footer p {
 .auth-submit:disabled {
     cursor: wait;
     opacity: 0.65;
+}
+
+.auth-submit:hover:not(:disabled) {
+    background: var(--accent-hover);
+}
+
+.auth-continue {
+    display: inline-block;
+    margin-top: 14px;
+    padding: 9px 14px;
+    border: 2px solid var(--accent);
+    color: var(--text-main);
+    background: var(--bg-surface-alt);
+    font-family: var(--font-pixel);
+    text-decoration: none;
+}
+
+.auth-continue:hover {
+    color: var(--text-dark);
+    background: var(--accent);
+}
+
+.auth-continue[hidden] {
+    display: none;
+}
+
+.verification-shell {
+    max-width: 900px;
+}
+
+.verification-card {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+    min-height: 0;
+    margin: 12px auto 40px;
+    padding: clamp(26px, 5vw, 52px);
+}
+
+.verification-card::before {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 7px;
+    background: var(--accent);
+    content: "";
+}
+
+.verification-step {
+    margin: 0 0 18px;
+    color: var(--gold);
+    font-family: var(--font-pixel);
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.verification-card h2 {
+    max-width: 18ch;
+    margin-bottom: 16px;
+    font-size: clamp(22px, 3.4vw, 36px);
+    line-height: 1.4;
+}
+
+.verification-message {
+    max-width: 54ch;
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 16px;
+    line-height: 1.65;
+}
+
+.verification-form {
+    margin-top: 28px;
+}
+
+.verification-card .auth-submit {
+    min-height: 50px;
+    padding: 12px 20px;
+    color: var(--text-dark);
+    font-weight: 700;
+}
+
+.verification-login {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 10px 14px;
+    border: 2px solid var(--border-strong);
+    background: var(--bg-surface-alt);
+    color: var(--text-main);
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+}
+
+.verification-login:hover {
+    border-color: var(--accent);
+    color: var(--accent-hover);
+}
+
+.verification-login[hidden] {
+    display: none;
+}
+
+.verification-complete .verification-card {
+    border-color: var(--green);
+}
+
+.verification-complete .verification-card::before {
+    background: var(--green);
+}
+
+.verification-complete .verification-step {
+    color: var(--green);
+}
+
+.verification-error .verification-card {
+    border-color: var(--accent);
+}
+
+.verification-error .verification-step {
+    color: var(--accent-hover);
 }
 
 .form-message {
@@ -856,6 +1054,51 @@ footer p {
     .board-panel,
     .controls {
         padding: 12px;
+    }
+}
+
+@media (max-width: 760px) {
+    .connection-shell {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .connection-shell > .page-header {
+        grid-column: auto;
+    }
+
+    .connection-shell .auth-content {
+        padding: 18px;
+    }
+
+    .verification-shell {
+        margin: 14px auto;
+        padding: 0 12px;
+        gap: 14px;
+    }
+
+    .verification-card {
+        margin: 0;
+        padding: 26px 20px 24px 26px;
+    }
+
+    .verification-card::before {
+        width: 6px;
+    }
+
+    .verification-card h2 {
+        font-size: 24px;
+    }
+
+    .verification-card .auth-submit,
+    .verification-login {
+        display: block;
+        width: 100%;
+        text-align: center;
+    }
+
+    .verification-login[hidden] {
+        display: none;
     }
 }
 

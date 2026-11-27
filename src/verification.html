@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Confirmer l’adresse — Fight &amp; Draw</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css">
-    <script src="public/js/verification.js" defer></script>
+    <link rel="stylesheet" href="public/css/style.css?v=20261126c">
+    <script src="public/js/verification.js?v=20261126c" defer></script>
 </head>
-<body>
+<body class="verification-page">
     <header class="site-topbar">
         <a href="accueil.html" class="brand-home">
             <img class="nav-logo" src="public/assets/logo.svg" alt="Logo Fight &amp; Draw">
@@ -16,17 +16,19 @@
         </a>
     </header>
 
-    <main class="page-shell">
+    <main class="page-shell verification-shell">
         <header class="page-header">
-            <h1>Confirmer l’adresse e-mail</h1>
-            <a href="accueil.html" class="back-link">Retour à l’accueil</a>
+            <h1>Compte Fight &amp; Draw</h1>
+            <a href="connection.html" class="back-link">Connexion</a>
         </header>
-        <section class="page-content auth-content" aria-labelledby="verification-title">
-            <h2 id="verification-title">Presque terminé</h2>
-            <p id="verification-message" role="status">Clique sur le bouton pour confirmer ton adresse.</p>
-            <form id="verification-form">
-                <button class="auth-submit" type="submit">Confirmer mon adresse</button>
+        <section class="page-content auth-content verification-card" aria-labelledby="verification-title">
+            <p id="verification-step" class="verification-step">Activation du compte</p>
+            <h2 id="verification-title">Confirme ton adresse</h2>
+            <p id="verification-message" class="verification-message" role="status" aria-live="polite">Il ne reste qu’une étape pour activer ton compte.</p>
+            <form id="verification-form" class="verification-form">
+                <button class="auth-submit" type="submit">Activer mon compte</button>
             </form>
+            <a id="verification-login" class="verification-login" href="connection.html" hidden>Se connecter</a>
         </section>
     </main>
 

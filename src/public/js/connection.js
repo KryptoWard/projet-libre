@@ -4,6 +4,7 @@ const boutonInscription = formInscription?.querySelector('button[type="submit"]'
 const formConnexion = document.querySelector("#login-form");
 const messageConnexion = document.querySelector("#login-message");
 const boutonConnexion = formConnexion?.querySelector('button[type="submit"]');
+const lienContinuer = document.querySelector("#login-continue");
 
 let jetonCaptcha = "";
 let widgetCaptcha;
@@ -87,6 +88,7 @@ if (formConnexion && messageConnexion && boutonConnexion) {
 
 		const donnees = new FormData(formConnexion);
 		boutonConnexion.disabled = true;
+		let connexionReussie = false;
 
 		try {
 			const reponse = await fetch("/api/auth/login", {
@@ -97,16 +99,29 @@ if (formConnexion && messageConnexion && boutonConnexion) {
 					password: donnees.get("password"),
 				}),
 			});
-			const resultat = await reponse.json();
+			const resultat = await reponse.json().catch(() => null);
+			if (!resultat || typeof resultat.message !== "string") {
+				afficherMessage(messageConnexion, "Le serveur a renvoyé une réponse invalide. Réessaie plus tard.", true);
+				return;
+			}
 			afficherMessage(messageConnexion, resultat.message, !reponse.ok);
 
 			if (reponse.ok) {
-				window.location.href = "accueil.html";
+				connexionReussie = true;
+				boutonConnexion.textContent = "Connecté";
+				if (lienContinuer) lienContinuer.hidden = false;
+
+				const lienCompte = document.querySelector(".user-nav .nav-cta");
+				if (resultat.user?.username && lienCompte) {
+					lienCompte.textContent = resultat.user.username;
+					lienCompte.href = "parametres.html";
+					lienCompte.setAttribute("aria-label", `Compte de ${resultat.user.username}`);
+				}
 			}
 		} catch (_error) {
 			afficherMessage(messageConnexion, "Le serveur ne répond pas. Réessaie dans un instant.", true);
 		} finally {
-			boutonConnexion.disabled = false;
+			boutonConnexion.disabled = connexionReussie;
 		}
 	});
 }

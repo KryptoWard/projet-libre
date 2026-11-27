@@ -1,0 +1,59 @@
+name: Publier le site
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - ".github/workflows/deploy-site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Préparer SSH
+        shell: bash
+        env:
+          DEPLOY_KEY: ${{ secrets.FND_DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.FND_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          test -n "$DEPLOY_KEY"
+          test -n "$DEPLOY_KNOWN_HOSTS"
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_KEY" > "$HOME/.ssh/id_ed25519"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/id_ed25519" "$HOME/.ssh/known_hosts"
+
+      - name: Copier les pages sur le VPS
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ secrets.FND_DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.FND_DEPLOY_USER }}
+        run: |
+          test -n "$DEPLOY_HOST"
+          test -n "$DEPLOY_USER"
+          scp -r -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
+            -i "$HOME/.ssh/id_ed25519" src \
+            "$DEPLOY_USER@$DEPLOY_HOST:/var/www/fight-and-draw/"
+
+      - name: Garder les fichiers accessibles par Nginx
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ secrets.FND_DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.FND_DEPLOY_USER }}
+        run: |
+          ssh -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
+            -i "$HOME/.ssh/id_ed25519" "$DEPLOY_USER@$DEPLOY_HOST" \
+            'find /var/www/fight-and-draw/src -type d -exec chmod 755 {} + && find /var/www/fight-and-draw/src -type f -exec chmod 644 {} +'
