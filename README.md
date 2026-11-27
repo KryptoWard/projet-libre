@@ -32,7 +32,7 @@ Les fichiers Draw.io peuvent être ouverts et modifiés avec [diagrams.net](http
 
 ## Technologies
 
-Les pages sont réalisées en HTML, CSS et JavaScript. Le serveur Node.js utilise Express et MariaDB pour l’inscription et la confirmation des adresses e-mail. Nodemailer envoie les courriels et Cloudflare Turnstile vérifie les inscriptions. Socket.IO est prévu pour les échanges de pixels en direct.
+Les pages sont réalisées en HTML, CSS et JavaScript. Le serveur Node.js utilise Express et MySQL pour l’inscription et la confirmation des adresses e-mail. Nodemailer envoie les courriels et Cloudflare Turnstile vérifie les inscriptions. Socket.IO est prévu pour les échanges de pixels en direct.
 
 À l’inscription, le serveur vérifie le captcha, enregistre le compte et envoie un lien de confirmation. Le jeton est stocké sous forme de hash et sert à activer le compte depuis la page de vérification.
 

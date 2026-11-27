@@ -17,8 +17,15 @@ async function verifierTurnstile(token, ip) {
 		if (!response.ok) return false;
 
 		const result = await response.json();
-		const publicUrl = new URL(process.env.PUBLIC_URL);
-		return result.success === true && result.hostname === publicUrl.hostname;
+		const nomHotePrincipal = new URL(process.env.PUBLIC_URL).hostname.toLowerCase();
+		const nomsHotesAutorises = new Set([nomHotePrincipal]);
+		nomsHotesAutorises.add(
+			nomHotePrincipal.startsWith("www.")
+				? nomHotePrincipal.slice(4)
+				: `www.${nomHotePrincipal}`,
+		);
+
+		return result.success === true && nomsHotesAutorises.has(result.hostname?.toLowerCase());
 	} catch (error) {
 		console.error("Échec de la vérification Turnstile");
 		return false;

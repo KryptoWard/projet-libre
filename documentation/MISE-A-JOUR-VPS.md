@@ -1,6 +1,6 @@
 # Site en ligne
 
-Le site public sert actuellement les pages de `src/`. Nginx et le certificat HTTPS sont configurés sur le VPS. L’API Node, MariaDB, les inscriptions et l’envoi des e-mails ne sont pas encore déployés. Un `git push` ne met donc pas le site à jour automatiquement.
+Le site public sert actuellement les pages de `src/`. Nginx et le certificat HTTPS sont configurés sur le VPS. L’API Node, sa base MySQL, l’envoi SMTP et les clés Turnstile sont configurés. L’inscription reste à valider avec un compte de test. Un `git push` ne met donc pas le site à jour automatiquement.
 
 ## Mettre à jour les pages
 

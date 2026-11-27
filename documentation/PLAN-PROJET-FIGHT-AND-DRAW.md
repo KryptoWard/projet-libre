@@ -188,7 +188,7 @@ Chaque étape se termine par un résultat vérifiable. Ne passez à la suivante 
 
 ## 6. Vue technique indicative
 
-Le site utilise Node.js et Express pour le serveur, avec MariaDB pour les comptes et la confirmation des adresses. Socket.IO pourra servir à diffuser les pixels en direct. Le stockage de la fresque reste à choisir après avoir estimé le volume.
+Le site utilise Node.js et Express pour le serveur, avec MySQL pour les comptes et la confirmation des adresses. Socket.IO pourra servir à diffuser les pixels en direct. Le stockage de la fresque reste à choisir après avoir estimé le volume.
 
 ```mermaid
 flowchart LR

@@ -1,7 +1,7 @@
 [Unit]
 Description=Fight & Draw web application
-After=network.target mariadb.service
-Wants=mariadb.service
+After=network.target mysql.service
+Wants=mysql.service
 
 [Service]
 Type=simple

@@ -2,15 +2,15 @@
 
 ## Fonctionnement
 
-Nginx sert les pages depuis `/var/www/fight-and-draw/src` et transmet les requêtes `/api` à Express sur `127.0.0.1:3000`. MariaDB conserve les comptes et les jetons de confirmation. Les mails partent par le serveur SMTP défini dans la configuration.
+Nginx sert les pages depuis `/var/www/fight-and-draw/src` et transmet les requêtes `/api` à Express sur `127.0.0.1:3000`. MySQL conserve les comptes et les jetons de confirmation. Les mails partent par le serveur SMTP défini dans la configuration.
 
 ## Installation
 
-Le serveur utilise Debian 13, Node.js 20 ou plus récent, MariaDB et Nginx.
+Le VPS actuel utilise Ubuntu 24.04, Node.js 20 et MySQL 8.
 
 ```sh
 sudo apt update
-sudo apt install -y git nodejs npm mariadb-server nginx
+sudo apt install -y git mysql-server nginx
 sudo useradd --system --home-dir /opt/fight-and-draw --shell /usr/sbin/nologin fnd
 sudo install -d -o fnd -g fnd /opt/fight-and-draw
 sudo -u fnd git clone https://github.com/KryptoWard/projet-libre.git /opt/fight-and-draw
@@ -21,15 +21,15 @@ sudo cp -a /opt/fight-and-draw/src /var/www/fight-and-draw/
 
 ## Base de données
 
-Le schéma crée la base `fight_and_draw`, la table des comptes et celle des jetons de confirmation.
+Le schéma crée la base MySQL `fight_and_draw`, la table des comptes et celle des jetons de confirmation.
 
 ```sh
 cd /opt/fight-and-draw
-sudo mariadb < database/schema.sql
-sudo mariadb
+sudo mysql < database/schema.sql
+sudo mysql
 ```
 
-Dans MariaDB, créer le compte utilisé par l’application :
+Dans MySQL, créer le compte utilisé par l’application :
 
 ```sql
 CREATE USER 'fight_and_draw_app'@'127.0.0.1' IDENTIFIED BY 'mot-de-passe-à-remplacer';
@@ -41,8 +41,8 @@ EXIT;
 
 Le service lit `/etc/fight-and-draw.env`. Les noms des variables sont indiqués dans `.env.example`.
 
-- `DB_*` correspond à la base MariaDB.
-- `TURNSTILE_*` contient les clés du site Cloudflare Turnstile.
+- `DB_*` correspond à la base MySQL.
+- `TURNSTILE_*` contient les clés du site Cloudflare Turnstile. Le widget doit autoriser `fightanddraw.me` et `www.fightanddraw.me`.
 - `SMTP_*` contient les paramètres d’envoi des courriels.
 - `PUBLIC_URL` est l’adresse utilisée dans le lien de confirmation, par exemple `https://fightanddraw.me`.
 - `HOST` et `PORT` définissent l’adresse locale du serveur ; les valeurs par défaut sont `127.0.0.1` et `3000`.
