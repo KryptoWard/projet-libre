@@ -32,56 +32,117 @@ if (lienCompte) {
         .catch(() => {});
 }
 
-// Réglages temporaires pour essayer l'interface avant de créer le serveur.
-const boardSize = 16;
-const colors = [
-    "#ffffff", "#888888", "#222222", "#ff6b6b", "#e51400", "#DC143C", "#ffb347", "#ff8c00",
-    "#cc5500", "#fff380", "#f5d328", "#c29b0c", "#91c94d", "#4caf50", "#4d6c27", "#80deea",
-    "#56c6c6", "#00838f", "#64b5f6", "#1976d2", "#0d47a1", "#6610f2", "#7138a8", "#4a148c",
-    "#ff7ab6", "#e91e63", "#880e4f", "#8d5a3b", "#4e342e"
-];
+// Réglages temporaires pour essayer l'interface avant de créer le serveur
+const boardSize = 100;
+// Récupère les packs débloqués (temporairement en localStorage avant liaison BDD)
+const unlockedPacks = JSON.parse(localStorage.getItem("fd_unlocked_packs") || "[]");
+const colors = typeof BASE_COLORS !== "undefined" ? [...BASE_COLORS] : ["#ffffff", "#222222"];
 
-const board = document.querySelector("#pixel-board");
+if (typeof STORE_PACKS !== "undefined") {
+    STORE_PACKS.forEach((pack) => {
+        if (unlockedPacks.includes(pack.id)) {
+            colors.push(...pack.colors);
+        }
+    });
+}
+
+const canvas = document.querySelector("#pixel-board");
+const ctx = canvas?.getContext("2d");
 const palette = document.querySelector("#palette");
 const placeButton = document.querySelector("#place-pixel");
 const message = document.querySelector("#selection-message");
 
-if (board && palette && placeButton && message) {
-    let selectedPixel = null;
+if (canvas && ctx && palette && placeButton && message) {
+    const cellSize = 6;
+    canvas.width = boardSize * cellSize;
+    canvas.height = boardSize * cellSize;
+
+    const grid = Array.from({ length: boardSize }, () => Array(boardSize).fill("#ffffff"));
+    let selectedCoords = null;
     let selectedColor = colors[0];
 
-    // Crée les petits carrés de la grille.
-    for (let i = 0; i < boardSize * boardSize; i++) {
-        const cell = document.createElement("li");
-        const pixel = document.createElement("button");
-        pixel.className = "pixel";
-        pixel.type = "button";
-        pixel.setAttribute("aria-label", "Case " + (i + 1));
-        pixel.setAttribute("aria-pressed", "false");
+    // Fonction qui remplit une case (couleur unie OU dégradé métallisé)
+    function fillPixelCell(x, y, colorValue) {
+        const px = x * cellSize;
+        const py = y * cellSize;
 
-        pixel.addEventListener("click", () => {
-            if (selectedPixel) {
-                selectedPixel.classList.remove("is-selected");
-                selectedPixel.setAttribute("aria-pressed", "false");
-            }
-            selectedPixel = pixel;
-            selectedPixel.classList.add("is-selected");
-            selectedPixel.setAttribute("aria-pressed", "true");
-            placeButton.disabled = false;
-            message.textContent = "Case sélectionnée. Choisis une couleur.";
-        });
+        if (colorValue.startsWith("special:") && SPECIAL_STYLES[colorValue]) {
+            const stops = SPECIAL_STYLES[colorValue].stops;
+            const gradient = ctx.createLinearGradient(px, py, px + cellSize, py + cellSize);
+            stops.forEach((stopColor, i) => {
+                gradient.addColorStop(i / (stops.length - 1), stopColor);
+            });
+            ctx.fillStyle = gradient;
+        } else {
+            ctx.fillStyle = colorValue;
+        }
 
-        cell.append(pixel);
-        board.append(cell);
+        ctx.fillRect(px, py, cellSize, cellSize);
     }
 
-    // Crée un bouton par couleur et garde en mémoire la couleur choisie.
+    function drawBoard() {
+        for (let y = 0; y < boardSize; y++) {
+            for (let x = 0; x < boardSize; x++) {
+                fillPixelCell(x, y, grid[y][x]);
+            }
+        }
+
+        const savedPrefs = JSON.parse(localStorage.getItem("fd_preferences") || "{}");
+        if (savedPrefs.grid !== false) {
+            ctx.strokeStyle = "rgba(0, 0, 0, 0.15)";
+            ctx.lineWidth = 0.5;
+            ctx.beginPath();
+            for (let i = 0; i <= boardSize; i++) {
+                const pos = i * cellSize;
+                ctx.moveTo(pos, 0);
+                ctx.lineTo(pos, canvas.height);
+                ctx.moveTo(0, pos);
+                ctx.lineTo(canvas.width, pos);
+            }
+            ctx.stroke();
+        }
+
+        if (selectedCoords) {
+            ctx.strokeStyle = "#111111";
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(
+                selectedCoords.x * cellSize + 0.5,
+                selectedCoords.y * cellSize + 0.5,
+                cellSize - 1,
+                cellSize - 1
+            );
+        }
+    }
+
+    drawBoard();
+
+    canvas.addEventListener("click", (event) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = Math.floor(((event.clientX - rect.left) / rect.width) * boardSize);
+        const y = Math.floor(((event.clientY - rect.top) / rect.height) * boardSize);
+
+        if (x >= 0 && x < boardSize && y >= 0 && y < boardSize) {
+            selectedCoords = { x, y };
+            placeButton.disabled = false;
+            message.textContent = `Case (${x}, ${y}) sélectionnée. Choisis une couleur.`;
+            drawBoard();
+        }
+    });
+
+    // Création des boutons de la palette (gère aussi les dégradés CSS)
     colors.forEach((color, index) => {
         const choice = document.createElement("button");
         choice.className = "color-choice";
         choice.type = "button";
-        choice.style.backgroundColor = color;
-        choice.setAttribute("aria-label", "Couleur " + (index + 1));
+
+        if (color.startsWith("special:") && SPECIAL_STYLES[color]) {
+            choice.style.background = SPECIAL_STYLES[color].css;
+            choice.title = SPECIAL_STYLES[color].label;
+            choice.setAttribute("aria-label", SPECIAL_STYLES[color].label);
+        } else {
+            choice.style.backgroundColor = color;
+            choice.setAttribute("aria-label", "Couleur " + (index + 1));
+        }
 
         if (index === 0) choice.classList.add("is-selected");
 
@@ -95,15 +156,13 @@ if (board && palette && placeButton && message) {
         palette.append(choice);
     });
 
-    // La pose reste locale et n'est pas encore envoyée au serveur.
     placeButton.addEventListener("click", () => {
-        if (!selectedPixel) return;
+        if (!selectedCoords) return;
 
-        selectedPixel.style.backgroundColor = selectedColor;
-        selectedPixel.classList.remove("is-selected");
-        selectedPixel.setAttribute("aria-pressed", "false");
-        selectedPixel = null;
+        grid[selectedCoords.y][selectedCoords.x] = selectedColor;
+        selectedCoords = null;
         placeButton.disabled = true;
         message.textContent = "Pixel posé (aperçu local).";
+        drawBoard();
     });
 }

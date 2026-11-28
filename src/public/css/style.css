@@ -890,32 +890,21 @@ footer p {
 
 /* Grille temporaire de 16 cases par côté. La taille carrée permet de la réduire
    sur téléphone sans déformer les pixels. */
-.pixel-board {
-    display: grid; /* On privilégie la grille CSS pour que les cases restent carrées et alignées. */
-    grid-template-columns: repeat(16, 1fr);
+.canvas-wrapper {
     width: min(100%, 640px);
     aspect-ratio: 1;
     margin: 0 auto;
-    padding: 0;
     border: 2px solid var(--border-strong);
     background: #ffffff;
 }
 
-.pixel-board li {
-    min-width: 0;
-    min-height: 0;
-    list-style: none;
-}
-
-/* Chaque bouton représente une case et reste carré grâce à la grille parent. */
-.pixel {
+#pixel-board {
     width: 100%;
     height: 100%;
-    min-width: 0;
-    padding: 0;
-    border: 1px solid #d0d0d0;
-    background: #ffffff;
-    cursor: pointer;
+    display: block;
+    /* Indispensable pour que les pixels restent nets et carrés sans flou */
+    image-rendering: pixelated;
+    cursor: crosshair;
 }
 
 /* Le contour montre la sélection sans déplacer les cases voisines. */
@@ -1202,4 +1191,38 @@ footer p {
 
 .logout-button:hover {
     background: #c02020;
+}
+
+.store-balance {
+    margin: 0;
+    font-family: var(--font-pixel);
+    color: var(--gold);
+}
+
+
+/* Boutique */
+.store-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+}
+
+.store-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: auto;
+}
+
+.pack-swatches {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.swatch-dot {
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--border-strong);
+    box-shadow: 2px 2px 0 var(--shadow-hard);
 }

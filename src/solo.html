@@ -3,49 +3,42 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fight &amp; Draw — Mode Solo</title>
+    <title>Fight &amp; Draw — Fresque principale</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
     <link rel="stylesheet" href="public/css/style.css?v=20261126c">
 </head>
 <body>
-    <header class="site-topbar">
-        <a href="accueil.html" class="brand-home">
+    <header class="topbar">
+        <a href="accueil.html" class="back-link">&larr; Accueil</a>
+
+        <div class="brand">
             <img class="nav-logo" src="public/assets/logo.svg" alt="Logo Fight &amp; Draw">
-            <span>Fight &amp; Draw</span>
-        </a>
-
-        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="topbar-menus">
-            Menu
-        </button>
-
-        <div class="topbar-menus" id="topbar-menus">
-            <nav class="main-nav" aria-label="Navigation principale">
-                <ul>
-                    <li><a href="index.html">Jouer</a></li>
-                    <li><a href="store.html">Boutique</a></li>
-                    <li><a href="inventory.html">Inventaire</a></li>
-                    <li><a href="ranking.html">Classement</a></li>
-                    <li><a href="equipe.html">Clans</a></li>
-                </ul>
-            </nav>
-
-            <nav class="user-nav" aria-label="Compte et paramètres">
-                <ul>
-                    <li><a href="connection.html" class="nav-cta">Se connecter</a></li>
-                    <li><a href="parametres.html">Paramètres</a></li>
-                    <li><a href="#notifications" aria-label="Notifications">Notifs</a></li>
-                </ul>
-            </nav>
+            <h1>Mode Solo</h1>
         </div>
     </header>
 
-    <main class="page-shell">
-        <div class="page-header">
-            <h1>Mode Solo</h1>
-            <a href="accueil.html" class="back-link">Retour à l'accueil</a>
-        </div>
+    <main class="layout">
+        <section class="board-panel" aria-label="Fresque principale">
+            <div class="panel-heading">
+                <h2>Grille</h2>
+                <p class="board-size">100 &times; 100</p>
+            </div>
+            <div class="canvas-wrapper">
+                <canvas id="pixel-board" width="200" height="200" aria-label="Grille de pixels"></canvas>
+            </div>
+        </section>
 
-        <section class="page-content" aria-label="Mode Solo"></section>
+        <aside class="controls" aria-label="Commandes">
+            <h2>Commandes</h2>
+            <p id="selection-message" class="hint">Sélectionne une case dans la fresque.</p>
+
+            <fieldset id="palette" class="palette">
+                <legend>Couleur du pixel</legend>
+            </fieldset>
+
+            <button id="place-pixel" class="place-button" type="button" disabled>Poser le pixel</button>
+            <p class="prototype-note">Aperçu local — la sauvegarde serveur arrivera plus tard.</p>
+        </aside>
     </main>
 
     <footer class="site-footer">
@@ -55,3 +48,4 @@
     <script src="public/js/main.js?v=20261126c"></script>
 </body>
 </html>
+

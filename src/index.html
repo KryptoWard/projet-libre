@@ -23,9 +23,11 @@
         <section class="board-panel" aria-label="Fresque principale">
             <div class="panel-heading">
                 <h2>Grille</h2>
-                <p class="board-size">16 &times; 16</p>
+                <p class="board-size">100 &times; 100</p>
             </div>
-            <ul id="pixel-board" class="pixel-board"></ul>
+            <div class="canvas-wrapper">
+                <canvas id="pixel-board" width="200" height="200" aria-label="Grille de pixels"></canvas>
+            </div>
         </section>
 
         <aside class="controls" aria-label="Commandes">
@@ -44,7 +46,7 @@
     <footer class="site-footer">
         <p>&copy; 2026 Fight &amp; Draw</p>
     </footer>
-
+    <script src="public/js/catalog.js"></script>
     <script src="public/js/main.js?v=20261126c"></script>
 </body>
 </html>

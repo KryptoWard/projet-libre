@@ -18,6 +18,11 @@ try {
 	// une préférence illisible ne doit pas bloquer les actions du compte.
 }
 
+const navUser = document.querySelector(".user-nav .nav-cta")?.textContent.trim();
+if (navUser && navUser !== "Se connecter" && currentUsernameEl) {
+    currentUsernameEl.textContent = navUser;
+}
+
 if (prefSound && typeof savedPrefs.sound === "boolean") prefSound.checked = savedPrefs.sound;
 
 if (prefsForm && prefsMessage && prefSound) {

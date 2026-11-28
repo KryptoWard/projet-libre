@@ -40,18 +40,18 @@
     </header>
 
     <main class="page-shell">
-        <div class="page-header">
-            <h1>Boutique</h1>
-            <a href="accueil.html" class="back-link">Retour à l'accueil</a>
-        </div>
-        <!-- Ajouter couleur or, couleurs métalisées, avec dégradé... --> <!-- Packs de couleurs -->
-        <!-- Changer notre titre comme Bâtisseur ou noms de peintre comme Picasso, Van Gogh... -->
-        <!-- Ajouter fonctionnalités type bombe de peinture,  -->
-        <!-- Changer couleur du pseudo -->
+    <div class="page-header">
+        <h1>Boutique</h1>
+        <p class="store-balance">Tes pièces : <strong id="store-coins">100</strong> 🪙</p>
+        <a href="accueil.html" class="back-link">Retour à l'accueil</a>
+    </div>
 
-        <section class="page-content" aria-label="Boutique"></section>
+    <p id="store-message" class="form-message" role="status" aria-live="polite" hidden></p>
+    <section id="store-grid" class="store-grid" aria-label="Packs disponibles"></section>
     </main>
-
+    <script src="public/js/catalog.js"></script>
+    <script src="public/js/main.js"></script>
+    <script src="public/js/store.js" defer></script>
 
     <footer class="site-footer">
         <p>&copy; 2026 Fight &amp; Draw</p>
