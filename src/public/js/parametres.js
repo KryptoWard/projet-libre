@@ -4,26 +4,44 @@ const passwordForm = document.querySelector("#password-form");
 const passwordMessage = document.querySelector("#password-message");
 const logoutButton = document.querySelector("#logout-button");
 const logoutMessage = document.querySelector("#logout-message");
+const currentUsernameEl = document.querySelector("#current-username");
 
 const prefSound = document.querySelector("#pref-sound");
+const prefThemeLight = document.querySelector("#pref-theme-light");
 
 // charger les préférences sauvegardées dans le navigateur
 let savedPrefs = {};
 try {
-	const preferences = JSON.parse(localStorage.getItem("fd_preferences") || "{}");
-	if (preferences && typeof preferences === "object" && !Array.isArray(preferences)) {
-		savedPrefs = preferences;
-	}
+    const preferences = JSON.parse(localStorage.getItem("fd_preferences") || "{}");
+    if (preferences && typeof preferences === "object" && !Array.isArray(preferences)) {
+        savedPrefs = preferences;
+    }
 } catch (_error) {
-	// une préférence illisible ne doit pas bloquer les actions du compte.
+    // une préférence illisible ne doit pas bloquer les actions du compte.
 }
 
-const navUser = document.querySelector(".user-nav .nav-cta")?.textContent.trim();
-if (navUser && navUser !== "Se connecter" && currentUsernameEl) {
-    currentUsernameEl.textContent = navUser;
-}
+const authPromise = window.fdAuthReady || fetch("/api/auth/me", { credentials: "same-origin" })
+    .then((reponse) => reponse.ok ? reponse.json() : null)
+    .then((resultat) => resultat?.user || null)
+    .catch(() => null);
+
+authPromise.then((user) => {
+    if (user?.username && currentUsernameEl) {
+        currentUsernameEl.textContent = user.username;
+    }
+});
 
 if (prefSound && typeof savedPrefs.sound === "boolean") prefSound.checked = savedPrefs.sound;
+if (prefThemeLight) {
+    prefThemeLight.checked = savedPrefs.theme === "light";
+    prefThemeLight.addEventListener("change", () => {
+        if (prefThemeLight.checked) {
+            document.documentElement.dataset.theme = "light";
+        } else {
+            delete document.documentElement.dataset.theme;
+        }
+    });
+}
 
 if (prefsForm && prefsMessage && prefSound) {
     prefsForm.addEventListener("submit", (event) => {
@@ -32,10 +50,12 @@ if (prefsForm && prefsMessage && prefSound) {
         const preferences = {
             ...savedPrefs,
             sound: prefSound.checked,
+            theme: prefThemeLight && prefThemeLight.checked ? "light" : "dark",
         };
 
         try {
             localStorage.setItem("fd_preferences", JSON.stringify(preferences));
+            savedPrefs = preferences;
             prefsMessage.classList.remove("form-message-error");
             prefsMessage.textContent = "Préférences enregistrées";
         } catch (_error) {

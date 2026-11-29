@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fight &amp; Draw — Boutique</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css?v=20261126c">
+    <link rel="stylesheet" href="public/css/style.css?v=20261129">
 </head>
 <body>
     <header class="site-topbar">
@@ -40,23 +40,24 @@
     </header>
 
     <main class="page-shell">
-    <div class="page-header">
-        <h1>Boutique</h1>
-        <p class="store-balance">Tes pièces : <strong id="store-coins">100</strong> 🪙</p>
-        <a href="accueil.html" class="back-link">Retour à l'accueil</a>
-    </div>
+        <div class="page-header">
+            <h1>Boutique</h1>
+            <p id="store-balance" class="store-balance">
+                <a href="connection.html" class="store-login-link">Connectez-vous pour voir vos pièces</a>
+            </p>
+            <a href="accueil.html" class="back-link">Retour à l'accueil</a>
+        </div>
 
-    <p id="store-message" class="form-message" role="status" aria-live="polite" hidden></p>
-    <section id="store-grid" class="store-grid" aria-label="Packs disponibles"></section>
+        <p id="store-message" class="form-message" role="status" aria-live="polite" hidden></p>
+        <section id="store-grid" class="store-grid" aria-label="Packs disponibles"></section>
     </main>
-    <script src="public/js/catalog.js"></script>
-    <script src="public/js/main.js"></script>
-    <script src="public/js/store.js" defer></script>
 
     <footer class="site-footer">
         <p>&copy; 2026 Fight &amp; Draw</p>
     </footer>
 
-    <script src="public/js/main.js?v=20261126c"></script>
+    <script src="public/js/catalog.js"></script>
+    <script src="public/js/main.js?v=20261129"></script>
+    <script src="public/js/store.js?v=20261129" defer></script>
 </body>
 </html>

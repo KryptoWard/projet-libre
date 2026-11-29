@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fight &amp; Draw — Fresque principale</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css?v=20261126c">
+    <link rel="stylesheet" href="public/css/style.css?v=20261129">
 </head>
 <body>
     <header class="topbar">
@@ -25,20 +25,24 @@
                 <h2>Grille</h2>
                 <p class="board-size">100 &times; 100</p>
             </div>
-            <div class="canvas-wrapper">
+            <div class="canvas-wrapper is-locked">
                 <canvas id="pixel-board" width="200" height="200" aria-label="Grille de pixels"></canvas>
             </div>
         </section>
 
-        <aside class="controls" aria-label="Commandes">
+        <aside class="controls is-locked" aria-label="Commandes">
             <h2>Commandes</h2>
-            <p id="selection-message" class="hint">Sélectionne une case dans la fresque.</p>
+            <div id="auth-lock-notice" class="controls-lock-notice">
+                <p>Connectez-vous pour poser un pixel sur la fresque.</p>
+                <a href="connection.html" class="auth-continue">Se connecter</a>
+            </div>
+            <p id="selection-message" class="hint">Connecte-toi pour sélectionner une case et poser un pixel.</p>
 
             <fieldset id="palette" class="palette">
                 <legend>Couleur du pixel</legend>
             </fieldset>
 
-            <button id="place-pixel" class="place-button" type="button" disabled>Poser le pixel</button>
+            <button id="place-pixel" class="place-button" type="button" disabled>Connexion requise</button>
             <p class="prototype-note">Aperçu local — la sauvegarde serveur arrivera plus tard.</p>
         </aside>
     </main>
@@ -47,6 +51,6 @@
         <p>&copy; 2026 Fight &amp; Draw</p>
     </footer>
     <script src="public/js/catalog.js"></script>
-    <script src="public/js/main.js?v=20261126c"></script>
+    <script src="public/js/main.js?v=20261129"></script>
 </body>
 </html>

@@ -1,3 +1,10 @@
+try {
+    const savedPrefs = JSON.parse(localStorage.getItem("fd_preferences") || "{}");
+    if (savedPrefs && savedPrefs.theme === "light") {
+        document.documentElement.dataset.theme = "light";
+    }
+} catch (_error) {}
+
 const navToggle = document.querySelector(".nav-toggle");
 const topbarMenus = document.querySelector("#topbar-menus");
 
@@ -17,19 +24,23 @@ document.querySelectorAll(".site-topbar nav a").forEach((link) => {
     }
 });
 
+const authReady = fetch("/api/auth/me", { credentials: "same-origin" })
+    .then((reponse) => reponse.ok ? reponse.json() : null)
+    .then((resultat) => resultat?.user || null)
+    .catch(() => null);
+
+window.fdAuthReady = authReady;
+
 const lienCompte = document.querySelector(".user-nav .nav-cta");
 if (lienCompte) {
-    fetch("/api/auth/me")
-        .then((reponse) => reponse.ok ? reponse.json() : null)
-        .then((resultat) => {
-            const pseudo = resultat?.user?.username;
-            if (!pseudo) return;
+    authReady.then((user) => {
+        const pseudo = user?.username;
+        if (!pseudo) return;
 
-            lienCompte.textContent = pseudo;
-            lienCompte.href = "parametres.html";
-            lienCompte.setAttribute("aria-label", `Compte de ${pseudo}`);
-        })
-        .catch(() => {});
+        lienCompte.textContent = pseudo;
+        lienCompte.href = "parametres.html";
+        lienCompte.setAttribute("aria-label", `Compte de ${pseudo}`);
+    });
 }
 
 // Réglages temporaires pour essayer l'interface avant de créer le serveur
@@ -51,6 +62,9 @@ const ctx = canvas?.getContext("2d");
 const palette = document.querySelector("#palette");
 const placeButton = document.querySelector("#place-pixel");
 const message = document.querySelector("#selection-message");
+const controlsPanel = document.querySelector(".controls");
+const canvasWrapper = document.querySelector(".canvas-wrapper");
+const authLockNotice = document.querySelector("#auth-lock-notice");
 
 if (canvas && ctx && palette && placeButton && message) {
     const cellSize = 6;
@@ -60,6 +74,7 @@ if (canvas && ctx && palette && placeButton && message) {
     const grid = Array.from({ length: boardSize }, () => Array(boardSize).fill("#ffffff"));
     let selectedCoords = null;
     let selectedColor = colors[0];
+    let utilisateurConnecte = null;
 
     // Fonction qui remplit une case (couleur unie OU dégradé métallisé)
     function fillPixelCell(x, y, colorValue) {
@@ -114,9 +129,33 @@ if (canvas && ctx && palette && placeButton && message) {
         }
     }
 
+    function mettreAJourEtatConnexion(estConnecte) {
+        if (controlsPanel) controlsPanel.classList.toggle("is-locked", !estConnecte);
+        if (canvasWrapper) canvasWrapper.classList.toggle("is-locked", !estConnecte);
+        if (authLockNotice) authLockNotice.hidden = estConnecte;
+
+        palette.querySelectorAll(".color-choice").forEach((choice) => {
+            choice.disabled = !estConnecte;
+        });
+
+        if (!estConnecte) {
+            selectedCoords = null;
+            placeButton.disabled = true;
+            placeButton.textContent = "Connexion requise";
+            message.textContent = "Connecte-toi pour sélectionner une case et poser un pixel.";
+            drawBoard();
+        } else {
+            placeButton.textContent = "Poser le pixel";
+            placeButton.disabled = !selectedCoords;
+            message.textContent = "Sélectionne une case dans la fresque.";
+        }
+    }
+
     drawBoard();
 
     canvas.addEventListener("click", (event) => {
+        if (!utilisateurConnecte) return;
+
         const rect = canvas.getBoundingClientRect();
         const x = Math.floor(((event.clientX - rect.left) / rect.width) * boardSize);
         const y = Math.floor(((event.clientY - rect.top) / rect.height) * boardSize);
@@ -147,6 +186,8 @@ if (canvas && ctx && palette && placeButton && message) {
         if (index === 0) choice.classList.add("is-selected");
 
         choice.addEventListener("click", () => {
+            if (!utilisateurConnecte) return;
+
             const previousChoice = document.querySelector(".color-choice.is-selected");
             if (previousChoice) previousChoice.classList.remove("is-selected");
             choice.classList.add("is-selected");
@@ -156,8 +197,15 @@ if (canvas && ctx && palette && placeButton && message) {
         palette.append(choice);
     });
 
+    mettreAJourEtatConnexion(false);
+
+    authReady.then((user) => {
+        utilisateurConnecte = user;
+        mettreAJourEtatConnexion(Boolean(user));
+    });
+
     placeButton.addEventListener("click", () => {
-        if (!selectedCoords) return;
+        if (!utilisateurConnecte || !selectedCoords) return;
 
         grid[selectedCoords.y][selectedCoords.x] = selectedColor;
         selectedCoords = null;

@@ -18,8 +18,37 @@
     --border-strong: #fff3d6;
     --shadow-hard: #090d12;
 
+    --grid-line: rgba(255, 243, 214, 0.04);
+    --canvas-grid-line: rgba(255, 243, 214, 0.07);
+    --error-text: #ff8266;
+
     --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --font-pixel: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+}
+
+:root[data-theme="light"] {
+    --bg-page: #e8e0ce;
+    --bg-topbar: #dbd1bc;
+    --bg-surface: #f4edd9;
+    --bg-surface-alt: #e6decb;
+    --bg-surface-hover: #d8ceb7;
+
+    --text-main: #151c24;
+    --text-muted: #4b5665;
+    --text-dark: #151c24;
+
+    --accent: #e85d3c;
+    --accent-hover: #ff6b4a;
+    --gold: #9a6b00;
+    --green: #2e7d32;
+
+    --border-subtle: #b4a990;
+    --border-strong: #151c24;
+    --shadow-hard: #151c24;
+
+    --grid-line: rgba(21, 28, 36, 0.07);
+    --canvas-grid-line: rgba(21, 28, 36, 0.1);
+    --error-text: #9b1717;
 }
 
 /* La taille déclarée inclut le contenu, le padding et les bordures. */
@@ -43,8 +72,8 @@ body {
     color: var(--text-main);
     background-color: var(--bg-page);
     background-image:
-        linear-gradient(to right, rgba(255, 243, 214, 0.04) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 243, 214, 0.04) 1px, transparent 1px);
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
     background-size: 24px 24px;
 }
 
@@ -203,7 +232,7 @@ input:focus-visible {
     color: var(--text-dark);
 }
 
-/* Footer sombre */
+/* Footer */
 .site-footer,
 footer {
     display: flex;
@@ -237,7 +266,7 @@ footer p {
     background: url("../assets/logo.svg") center / contain no-repeat;
 }
 
-/* Style des cartes sombres */
+/* Style des cartes */
 .card {
     display: flex;
     flex-direction: column;
@@ -383,8 +412,8 @@ footer p {
     /* Le quadrillage rappelle les pixels de la fresque. */
     background-color: var(--bg-surface);
     background-image:
-        linear-gradient(to right, rgba(255, 243, 214, 0.07) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 243, 214, 0.07) 1px, transparent 1px);
+        linear-gradient(to right, var(--canvas-grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--canvas-grid-line) 1px, transparent 1px);
     background-size: 20px 20px;
 }
 
@@ -474,6 +503,10 @@ footer p {
     background: var(--gold);
     color: var(--text-dark);
     border-color: var(--border-strong);
+}
+
+:root[data-theme="light"] .archives:hover {
+    color: #fff3d6;
 }
 
 /* Colonne droite : monnaie */
@@ -568,12 +601,66 @@ footer p {
     grid-column: 1 / -1;
 }
 
+.auth-panels {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    padding: 6px 0 14px;
+}
+
 .connection-shell .auth-content {
-    width: 100%;
+    position: relative;
+    z-index: 1;
+    width: auto;
     max-width: none;
     min-height: 0;
     margin: 0;
-    padding: 24px;
+    padding: 26px 24px 24px;
+    transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, opacity 0.14s ease, background-color 0.14s ease;
+}
+
+.auth-panels .auth-content::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background: var(--border-subtle);
+    transition: background-color 0.14s ease;
+}
+
+.auth-panels .auth-content:first-child {
+    margin-right: -18px;
+    padding-right: 44px;
+}
+
+.auth-panels .auth-content:last-child {
+    margin-left: -18px;
+    padding-left: 44px;
+}
+
+.auth-panels .auth-content.is-focused {
+    z-index: 2;
+    background: var(--bg-surface);
+    border-color: var(--accent);
+    box-shadow: 8px 8px 0 var(--shadow-hard);
+    transform: translateY(-4px);
+    opacity: 1;
+}
+
+.auth-panels .auth-content.is-focused::before {
+    background: var(--accent);
+}
+
+.auth-panels .auth-content.is-dimmed {
+    z-index: 1;
+    background: var(--bg-surface-alt);
+    border-color: var(--border-subtle);
+    box-shadow: 2px 2px 0 var(--shadow-hard);
+    transform: translateY(10px);
+    opacity: 0.68;
 }
 
 .connection-shell .auth-content h2 {
@@ -787,7 +874,7 @@ footer p {
 }
 
 .form-message-error {
-    color: #9b1717;
+    color: var(--error-text);
 }
 
 #turnstile-widget {
@@ -873,6 +960,40 @@ footer p {
     box-shadow: 4px 4px 0 var(--shadow-hard);
 }
 
+.controls-lock-notice {
+    margin-bottom: 16px;
+    padding: 12px;
+    background: var(--bg-surface-alt);
+    border: 2px solid var(--accent);
+}
+
+.controls-lock-notice p {
+    margin: 0 0 10px;
+    font-family: var(--font-pixel);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-main);
+}
+
+.controls-lock-notice .auth-continue {
+    margin-top: 0;
+    font-size: 13px;
+}
+
+.controls-lock-notice[hidden] {
+    display: none;
+}
+
+.controls.is-locked .palette {
+    opacity: 0.4;
+    filter: grayscale(85%);
+    pointer-events: none;
+}
+
+.controls.is-locked .hint {
+    opacity: 0.6;
+}
+
 /* Titre à gauche, taille de grille à droite. */
 .panel-heading {
     display: flex;
@@ -888,8 +1009,6 @@ footer p {
     color: var(--text-muted);
 }
 
-/* Grille temporaire de 16 cases par côté. La taille carrée permet de la réduire
-   sur téléphone sans déformer les pixels. */
 .canvas-wrapper {
     width: min(100%, 640px);
     aspect-ratio: 1;
@@ -905,6 +1024,10 @@ footer p {
     /* Indispensable pour que les pixels restent nets et carrés sans flou */
     image-rendering: pixelated;
     cursor: crosshair;
+}
+
+.canvas-wrapper.is-locked #pixel-board {
+    cursor: not-allowed;
 }
 
 /* Le contour montre la sélection sans déplacer les cases voisines. */
@@ -937,6 +1060,10 @@ footer p {
     aspect-ratio: 1;
     border: 2px solid var(--bg-topbar);
     cursor: pointer;
+}
+
+:root[data-theme="light"] .color-choice {
+    border-color: var(--border-strong);
 }
 
 .color-choice.is-selected {
@@ -1086,12 +1213,27 @@ footer p {
         gap: 14px;
     }
 
-    .connection-shell > .page-header {
+    .connection-shell > .page-header,
+    .auth-panels {
         grid-column: auto;
     }
 
-    .connection-shell .auth-content {
-        padding: 18px;
+    .auth-panels {
+        grid-template-columns: 1fr;
+        gap: 14px;
+        padding: 0;
+    }
+
+    .auth-panels .auth-content:first-child,
+    .auth-panels .auth-content:last-child {
+        margin: 0;
+        padding: 22px 18px 18px;
+    }
+
+    .auth-panels .auth-content.is-focused,
+    .auth-panels .auth-content.is-dimmed {
+        transform: none;
+        opacity: 1;
     }
 
     .verification-shell {
@@ -1181,7 +1323,7 @@ footer p {
     font-size: 15px;
     font-weight: bold;
     text-transform: uppercase;
-    color: var(--text-main);
+    color: #fff3d6;
     background: #9b1717;
     border: 2px solid var(--border-strong);
     box-shadow: 3px 3px 0 var(--shadow-hard);
@@ -1199,6 +1341,15 @@ footer p {
     color: var(--gold);
 }
 
+.store-login-link {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.store-login-link:hover {
+    color: var(--accent-hover);
+}
 
 /* Boutique */
 .store-grid {
@@ -1212,6 +1363,19 @@ footer p {
     flex-direction: column;
     justify-content: space-between;
     min-height: auto;
+}
+
+.store-card .auth-submit {
+    width: 100%;
+    text-align: center;
+}
+
+.store-card .auth-submit:disabled {
+    cursor: not-allowed;
+    color: var(--text-muted);
+    background: var(--bg-surface-alt);
+    border-color: var(--border-subtle);
+    opacity: 1;
 }
 
 .pack-swatches {

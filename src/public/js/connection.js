@@ -9,6 +9,41 @@ const formMotDePasseOublie = document.querySelector("#forgot-password-form");
 const messageMotDePasseOublie = document.querySelector("#forgot-password-message");
 const boutonMotDePasseOublie = formMotDePasseOublie?.querySelector('button[type="submit"]');
 
+const authPanels = Array.from(document.querySelectorAll(".auth-panels .auth-content"));
+if (authPanels.length === 2) {
+	let panneauActif = authPanels[1];
+
+	function mettreEnAvant(cible) {
+		authPanels.forEach((panneau) => {
+			const estActif = panneau === cible;
+			panneau.classList.toggle("is-focused", estActif);
+			panneau.classList.toggle("is-dimmed", !estActif);
+		});
+	}
+
+	mettreEnAvant(panneauActif);
+
+	authPanels.forEach((panneau) => {
+		panneau.addEventListener("mouseenter", () => {
+			mettreEnAvant(panneau);
+		});
+
+		panneau.addEventListener("mouseleave", () => {
+			mettreEnAvant(panneauActif);
+		});
+
+		panneau.addEventListener("focusin", () => {
+			panneauActif = panneau;
+			mettreEnAvant(panneau);
+		});
+
+		panneau.addEventListener("pointerdown", () => {
+			panneauActif = panneau;
+			mettreEnAvant(panneau);
+		});
+	});
+}
+
 let jetonCaptcha = "";
 let widgetCaptcha;
 
