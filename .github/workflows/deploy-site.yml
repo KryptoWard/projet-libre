@@ -63,4 +63,4 @@ jobs:
         run: |
           ssh -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
             -i "$HOME/.ssh/id_ed25519" "fnd-deploy@$DEPLOY_HOST" \
-            'find /var/www/fight-and-draw/src -type d -exec chmod 755 {} + && find /var/www/fight-and-draw/src -type f -exec chmod 644 {} +'
+            'find /var/www/fight-and-draw/src -type d -exec chmod 2775 {} + && find /var/www/fight-and-draw/src -type f -exec chmod 664 {} +'
