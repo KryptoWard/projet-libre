@@ -1390,3 +1390,155 @@ footer p {
     border: 2px solid var(--border-strong);
     box-shadow: 2px 2px 0 var(--shadow-hard);
 }
+
+/* Plein écran pour la fresque principale */
+.canvas-fullscreen-page {
+    height: 100vh;
+    overflow: hidden;
+}
+
+.fullscreen-board {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    height: calc(100vh - 64px);
+    overflow: hidden;
+    background-color: var(--bg-page);
+}
+
+.canvas-viewport {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: none;
+}
+
+.canvas-viewport:active {
+    cursor: grabbing;
+}
+
+.fullscreen-board #pixel-board {
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    background: #ffffff;
+    border: 2px solid var(--border-strong);
+    box-shadow: 0 0 30px rgba(0, 0, 0, 0.65);
+    transform-origin: center center;
+    image-rendering: pixelated;
+    cursor: crosshair;
+}
+
+.canvas-viewport.is-locked #pixel-board {
+    cursor: not-allowed;
+}
+
+/* bouton pour masquer ou afficher la palette */
+.toggle-controls-btn {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 30;
+    padding: 8px 14px;
+    font-family: var(--font-pixel);
+    font-size: 13px;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: var(--text-main);
+    background: var(--bg-topbar);
+    border: 2px solid var(--border-strong);
+    box-shadow: 3px 3px 0 var(--shadow-hard);
+    cursor: pointer;
+}
+
+.toggle-controls-btn:hover {
+    background: var(--accent);
+    color: var(--text-dark);
+}
+
+/* Panneau de commandes flottant par-dessus la fresque */
+.floating-controls {
+    position: absolute;
+    top: 62px;
+    right: 16px;
+    z-index: 25;
+    width: 290px;
+    max-height: calc(100% - 78px);
+    overflow-y: auto;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.floating-controls.is-hidden {
+    transform: translateX(calc(100% + 24px));
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* contrôles de zoom en bas à gauche */
+.zoom-controls {
+    position: absolute;
+    bottom: 16px;
+    left: 16px;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    background: var(--bg-topbar);
+    border: 2px solid var(--border-strong);
+    box-shadow: 3px 3px 0 var(--shadow-hard);
+    font-family: var(--font-pixel);
+    font-size: 13px;
+}
+
+.zoom-controls button {
+    padding: 4px 10px;
+    font-family: var(--font-pixel);
+    font-weight: bold;
+    color: var(--text-main);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    cursor: pointer;
+}
+
+.zoom-controls button:hover {
+    background: var(--accent);
+    color: var(--text-dark);
+}
+
+#zoom-level {
+    min-width: 46px;
+    text-align: center;
+    color: var(--gold);
+}
+
+@media (max-width: 700px) {
+    .floating-controls {
+        top: auto;
+        bottom: 12px;
+        right: 12px;
+        left: 12px;
+        width: auto;
+        max-height: 48vh;
+    }
+
+    .floating-controls.is-hidden {
+        transform: translateY(calc(100% + 24px));
+    }
+
+    .zoom-controls {
+        top: 12px;
+        bottom: auto;
+        left: 12px;
+    }
+
+    .toggle-controls-btn {
+        top: 12px;
+        right: 12px;
+    }
+}

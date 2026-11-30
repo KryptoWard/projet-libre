@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fight &amp; Draw — Fresque principale</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css?v=20261129">
+    <link rel="stylesheet" href="public/css/style.css?v=20261130">
 </head>
-<body>
+<body class="canvas-fullscreen-page">
     <header class="topbar">
         <a href="accueil.html" class="back-link">&larr; Accueil</a>
 
@@ -16,21 +16,29 @@
             <h1>Fresque principale</h1>
         </div>
 
-        <p class="status">Ouverte</p>
+        <p class="status">Ouverte (250 &times; 120)</p>
     </header>
 
-    <main class="layout">
-        <section class="board-panel" aria-label="Fresque principale">
-            <div class="panel-heading">
-                <h2>Grille</h2>
-                <p class="board-size">100 &times; 100</p>
-            </div>
-            <div class="canvas-wrapper is-locked">
-                <canvas id="pixel-board" width="200" height="200" aria-label="Grille de pixels"></canvas>
-            </div>
-        </section>
+    <main class="fullscreen-board" aria-label="Fresque principale">
+        <div class="canvas-viewport is-locked">
+            <canvas id="pixel-board" aria-label="Grille de pixels"></canvas>
+        </div>
 
-        <aside class="controls is-locked" aria-label="Commandes">
+        <!-- Boutons de zoom en bas à gauche -->
+        <div class="zoom-controls" aria-label="Contrôles du zoom">
+            <button id="zoom-in" type="button" title="Zoomer (+)">+</button>
+            <span id="zoom-level">100%</span>
+            <button id="zoom-out" type="button" title="Dézoomer (-)">&minus;</button>
+            <button id="zoom-reset" type="button" title="Recentrer">Recentrer</button>
+        </div>
+
+        <!-- Bouton flottant pour réafficher les commandes quand elles sont masquées -->
+        <button id="toggle-controls-btn" class="toggle-controls-btn" type="button" aria-expanded="true">
+            Masquer la palette
+        </button>
+
+        <!-- Panneau flottant à droite -->
+        <aside id="controls-panel" class="controls floating-controls is-locked" aria-label="Commandes">
             <h2>Commandes</h2>
             <div id="auth-lock-notice" class="controls-lock-notice">
                 <p>Connectez-vous pour poser un pixel sur la fresque.</p>
@@ -43,14 +51,11 @@
             </fieldset>
 
             <button id="place-pixel" class="place-button" type="button" disabled>Connexion requise</button>
-            <p class="prototype-note">Aperçu local — la sauvegarde serveur arrivera plus tard.</p>
+            <p class="prototype-note">Molette pour zoomer • Clic droit ou glisser pour déplacer</p>
         </aside>
     </main>
 
-    <footer class="site-footer">
-        <p>&copy; 2026 Fight &amp; Draw</p>
-    </footer>
     <script src="public/js/catalog.js"></script>
-    <script src="public/js/main.js?v=20261129"></script>
+    <script src="public/js/main.js?v=20261130"></script>
 </body>
 </html>

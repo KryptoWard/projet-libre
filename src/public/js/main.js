@@ -43,9 +43,39 @@ if (lienCompte) {
     });
 }
 
-// Réglages temporaires pour essayer l'interface avant de créer le serveur
-const boardSize = 100;
-// Récupère les packs débloqués (temporairement en localStorage avant liaison BDD)
+const homeCurrencyAmount = document.querySelector(".currency-box .amount");
+const homePlayerStrip = document.querySelector(".player-strip");
+
+authReady.then((user) => {
+    const pseudo = user?.username;
+
+    if (pseudo && lienCompte) {
+        lienCompte.textContent = pseudo;
+        lienCompte.href = "parametres.html";
+        lienCompte.setAttribute("aria-label", `Compte de ${pseudo}`);
+    }
+
+    // Mise à jour des pièces et du pseudo sur accueil.html
+    if (homeCurrencyAmount) {
+        if (user) {
+            const coins = Number(localStorage.getItem("fd_coins") ?? 1000);
+            homeCurrencyAmount.textContent = coins;
+        } else {
+            homeCurrencyAmount.textContent = "?";
+        }
+    }
+
+    if (homePlayerStrip && pseudo) {
+        const pseudoSpan = homePlayerStrip.querySelector("span:first-child");
+        if (pseudoSpan) {
+            pseudoSpan.innerHTML = `<strong class="player-tag">[JOUEUR]</strong> ${pseudo}`;
+        }
+    }
+});
+
+const boardWidth = 250;
+const boardHeight = 120;
+
 const unlockedPacks = JSON.parse(localStorage.getItem("fd_unlocked_packs") || "[]");
 const colors = typeof BASE_COLORS !== "undefined" ? [...BASE_COLORS] : ["#ffffff", "#222222"];
 
@@ -59,29 +89,111 @@ if (typeof STORE_PACKS !== "undefined") {
 
 const canvas = document.querySelector("#pixel-board");
 const ctx = canvas?.getContext("2d");
+const viewport = document.querySelector(".canvas-viewport");
 const palette = document.querySelector("#palette");
 const placeButton = document.querySelector("#place-pixel");
 const message = document.querySelector("#selection-message");
-const controlsPanel = document.querySelector(".controls");
-const canvasWrapper = document.querySelector(".canvas-wrapper");
+const controlsPanel = document.querySelector("#controls-panel");
+const toggleControlsBtn = document.querySelector("#toggle-controls-btn");
 const authLockNotice = document.querySelector("#auth-lock-notice");
 
-if (canvas && ctx && palette && placeButton && message) {
-    const cellSize = 6;
-    canvas.width = boardSize * cellSize;
-    canvas.height = boardSize * cellSize;
+const zoomInBtn = document.querySelector("#zoom-in");
+const zoomOutBtn = document.querySelector("#zoom-out");
+const zoomResetBtn = document.querySelector("#zoom-reset");
+const zoomLevelLabel = document.querySelector("#zoom-level");
 
-    const grid = Array.from({ length: boardSize }, () => Array(boardSize).fill("#ffffff"));
+// bouton pour masquer / réafficher la palette
+if (toggleControlsBtn && controlsPanel) {
+    toggleControlsBtn.addEventListener("click", () => {
+        const isHidden = controlsPanel.classList.toggle("is-hidden");
+        toggleControlsBtn.textContent = isHidden ? "Afficher la palette" : "Masquer la palette";
+        toggleControlsBtn.setAttribute("aria-expanded", String(!isHidden));
+    });
+}
+
+if (canvas && ctx && viewport && palette && placeButton && message) {
+    const cellSize = 12;
+    canvas.width = boardWidth * cellSize;   // 1200 px
+    canvas.height = boardHeight * cellSize; // 720 px
+
+    const grid = Array.from({ length: boardHeight }, () => Array(boardWidth).fill("#ffffff"));
     let selectedCoords = null;
     let selectedColor = colors[0];
     let utilisateurConnecte = null;
 
-    // Fonction qui remplit une case (couleur unie OU dégradé métallisé)
+    // Variables de Zoom & Déplacement
+    let scale = 1;
+    let panX = 0;
+    let panY = 0;
+    let isDragging = false;
+    let dragMoved = false;
+    let startX = 0;
+    let startY = 0;
+
+    function updateTransform() {
+        // On redimensionne réellement le canvas au lieu de l'étirer avec scale()
+        const baseWidth = 900; // Largeur d'affichage à 100%
+        const baseHeight = baseWidth * (boardHeight / boardWidth);
+
+        canvas.style.width = `${baseWidth * scale}px`;
+        canvas.style.height = `${baseHeight * scale}px`;
+        canvas.style.transform = `translate(${panX}px, ${panY}px)`;
+
+        if (zoomLevelLabel) {
+            zoomLevelLabel.textContent = `${Math.round(scale * 100)}%`;
+        }
+    }
+
+    function setZoom(newScale) {
+        scale = Math.min(Math.max(newScale, 0.5), 8); // Zoom entre 50% et 800%
+        updateTransform();
+    }
+
+    // Zoom à la molette
+    viewport.addEventListener("wheel", (event) => {
+        event.preventDefault();
+        const factor = event.deltaY < 0 ? 1.15 : 0.85;
+        setZoom(scale * factor);
+    }, { passive: false });
+
+    zoomInBtn?.addEventListener("click", () => setZoom(scale * 1.25));
+    zoomOutBtn?.addEventListener("click", () => setZoom(scale * 0.8));
+    zoomResetBtn?.addEventListener("click", () => {
+        scale = 1;
+        panX = 0;
+        panY = 0;
+        updateTransform();
+    });
+
+    // Déplacement de la fresque par glisser-déposer
+    viewport.addEventListener("pointerdown", (event) => {
+        isDragging = true;
+        dragMoved = false;
+        startX = event.clientX - panX;
+        startY = event.clientY - panY;
+    });
+
+    window.addEventListener("pointermove", (event) => {
+        if (!isDragging) return;
+        const dx = event.clientX - startX;
+        const dy = event.clientY - startY;
+        if (Math.abs(dx - panX) > 4 || Math.abs(dy - panY) > 4) {
+            dragMoved = true;
+        }
+        panX = dx;
+        panY = dy;
+        updateTransform();
+    });
+
+    window.addEventListener("pointerup", () => {
+        isDragging = false;
+    });
+
     function fillPixelCell(x, y, colorValue) {
         const px = x * cellSize;
         const py = y * cellSize;
 
-        if (colorValue.startsWith("special:") && SPECIAL_STYLES[colorValue]) {
+        if (colorValue.startsWith("special:") && typeof SPECIAL_STYLES !== "undefined" && SPECIAL_STYLES[colorValue]) {
             const stops = SPECIAL_STYLES[colorValue].stops;
             const gradient = ctx.createLinearGradient(px, py, px + cellSize, py + cellSize);
             stops.forEach((stopColor, i) => {
@@ -96,8 +208,8 @@ if (canvas && ctx && palette && placeButton && message) {
     }
 
     function drawBoard() {
-        for (let y = 0; y < boardSize; y++) {
-            for (let x = 0; x < boardSize; x++) {
+        for (let y = 0; y < boardHeight; y++) {
+            for (let x = 0; x < boardWidth; x++) {
                 fillPixelCell(x, y, grid[y][x]);
             }
         }
@@ -107,12 +219,13 @@ if (canvas && ctx && palette && placeButton && message) {
             ctx.strokeStyle = "rgba(0, 0, 0, 0.15)";
             ctx.lineWidth = 0.5;
             ctx.beginPath();
-            for (let i = 0; i <= boardSize; i++) {
-                const pos = i * cellSize;
-                ctx.moveTo(pos, 0);
-                ctx.lineTo(pos, canvas.height);
-                ctx.moveTo(0, pos);
-                ctx.lineTo(canvas.width, pos);
+            for (let x = 0; x <= boardWidth; x++) {
+                ctx.moveTo(x * cellSize, 0);
+                ctx.lineTo(x * cellSize, canvas.height);
+            }
+            for (let y = 0; y <= boardHeight; y++) {
+                ctx.moveTo(0, y * cellSize);
+                ctx.lineTo(canvas.width, y * cellSize);
             }
             ctx.stroke();
         }
@@ -131,7 +244,7 @@ if (canvas && ctx && palette && placeButton && message) {
 
     function mettreAJourEtatConnexion(estConnecte) {
         if (controlsPanel) controlsPanel.classList.toggle("is-locked", !estConnecte);
-        if (canvasWrapper) canvasWrapper.classList.toggle("is-locked", !estConnecte);
+        if (viewport) viewport.classList.toggle("is-locked", !estConnecte);
         if (authLockNotice) authLockNotice.hidden = estConnecte;
 
         palette.querySelectorAll(".color-choice").forEach((choice) => {
@@ -153,14 +266,15 @@ if (canvas && ctx && palette && placeButton && message) {
 
     drawBoard();
 
+    // Sélection d'un pixel (uniquement si l'utilisateur n'était pas en train de déplacer la toile)
     canvas.addEventListener("click", (event) => {
-        if (!utilisateurConnecte) return;
+        if (!utilisateurConnecte || dragMoved) return;
 
         const rect = canvas.getBoundingClientRect();
-        const x = Math.floor(((event.clientX - rect.left) / rect.width) * boardSize);
-        const y = Math.floor(((event.clientY - rect.top) / rect.height) * boardSize);
+        const x = Math.floor(((event.clientX - rect.left) / rect.width) * boardWidth);
+        const y = Math.floor(((event.clientY - rect.top) / rect.height) * boardHeight);
 
-        if (x >= 0 && x < boardSize && y >= 0 && y < boardSize) {
+        if (x >= 0 && x < boardWidth && y >= 0 && y < boardHeight) {
             selectedCoords = { x, y };
             placeButton.disabled = false;
             message.textContent = `Case (${x}, ${y}) sélectionnée. Choisis une couleur.`;
@@ -168,13 +282,13 @@ if (canvas && ctx && palette && placeButton && message) {
         }
     });
 
-    // Création des boutons de la palette (gère aussi les dégradés CSS)
+    // Génération de la palette
     colors.forEach((color, index) => {
         const choice = document.createElement("button");
         choice.className = "color-choice";
         choice.type = "button";
 
-        if (color.startsWith("special:") && SPECIAL_STYLES[color]) {
+        if (color.startsWith("special:") && typeof SPECIAL_STYLES !== "undefined" && SPECIAL_STYLES[color]) {
             choice.style.background = SPECIAL_STYLES[color].css;
             choice.title = SPECIAL_STYLES[color].label;
             choice.setAttribute("aria-label", SPECIAL_STYLES[color].label);
