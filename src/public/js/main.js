@@ -123,6 +123,64 @@ if (canvas && ctx && viewport && palette && placeButton && message) {
     canvas.width = boardWidth * cellSize;   // 1200 px
     canvas.height = boardHeight * cellSize; // 720 px
 
+    const stockBox = document.querySelector("#pixel-stock-box");
+    const stockCountEl = document.querySelector("#pixel-stock");
+    const stockTimerEl = document.querySelector("#stock-timer");
+
+    const MAX_PIXELS = 10;          // capacité max de la réserve
+    const RECHARGE_SECONDS = 10;    // 1 pixel gagné toutes les 10 secondes
+
+    // charge la réserve sauvegardée (5 pixels au départ)
+    let pixelStock = Number(localStorage.getItem("fd_pixel_stock") ?? 5);
+    let secondsLeft = RECHARGE_SECONDS;
+    let rechargeInterval = null;
+
+    function updateStockUI() {
+        if (!stockBox || !stockCountEl || !stockTimerEl) return;
+
+        stockCountEl.textContent = pixelStock;
+
+        if (pixelStock >= MAX_PIXELS) {
+        stockTimerEl.textContent = "Réserve pleine !";
+        } else {
+            stockTimerEl.textContent = `Prochain pixel dans ${secondsLeft}s`;
+        }
+
+        // Met à jour l'état du bouton Poser le pixel
+        if (utilisateurConnecte) {
+            if (pixelStock <= 0) {
+                placeButton.disabled = true;
+                placeButton.textContent = "Aucun pixel en réserve";
+            } else {
+                placeButton.textContent = "Poser le pixel";
+                placeButton.disabled = !selectedCoords;
+            }
+        }
+    }
+
+    function startPixelRecharge() {
+        if (rechargeInterval) return; // évite de lancer deux timers en même temps
+
+        rechargeInterval = setInterval(() => {
+            // Sécurité : ne recharge que si connecté et onglet actif
+            if (!utilisateurConnecte || document.hidden) return;
+
+            if (pixelStock < MAX_PIXELS) {
+                secondsLeft--;
+
+                if (secondsLeft <= 0) {
+                    pixelStock++;
+                    localStorage.setItem("fd_pixel_stock", String(pixelStock));
+                    secondsLeft = RECHARGE_SECONDS;
+                }
+            } else {
+                secondsLeft = RECHARGE_SECONDS;
+            }
+
+            updateStockUI();
+        }, 1000);
+    }
+
     const grid = Array.from({ length: boardHeight }, () => Array(boardWidth).fill("#ffffff"));
     let selectedCoords = null;
     let selectedColor = colors[0];
@@ -259,6 +317,13 @@ if (canvas && ctx && viewport && palette && placeButton && message) {
         if (controlsPanel) controlsPanel.classList.toggle("is-locked", !estConnecte);
         if (viewport) viewport.classList.toggle("is-locked", !estConnecte);
         if (authLockNotice) authLockNotice.hidden = estConnecte;
+
+        if (stockBox) stockBox.hidden = !estConnecte;
+
+        if (estConnecte) {
+        updateStockUI();
+        startPixelRecharge();
+        }
 
         palette.querySelectorAll(".color-choice").forEach((choice) => {
             choice.disabled = !estConnecte || !fresqueChargee || enregistrementEnCours;
@@ -511,6 +576,7 @@ if (canvas && ctx && viewport && palette && placeButton && message) {
     });
 
     function ouvrirConfirmationPose() {
+        if (!utilisateurConnecte || !selectedCoords || pixelStock <= 0) return;
         if (!utilisateurConnecte || !fresqueChargee || !selectedCoords || enregistrementEnCours) return;
 
         // le dialogue montre la case et sa couleur avant toute écriture dans la base.
@@ -523,6 +589,7 @@ if (canvas && ctx && viewport && palette && placeButton && message) {
     }
 
     async function enregistrerPixel() {
+        if (!utilisateurConnecte || !selectedCoords || pixelStock <= 0) return;
         if (!utilisateurConnecte || !fresqueChargee || !selectedCoords || enregistrementEnCours) return;
 
         // le pixel ne change dans la grille qu'après la confirmation du serveur.
@@ -571,6 +638,9 @@ if (canvas && ctx && viewport && palette && placeButton && message) {
                 placeButton.disabled = !selectedCoords || !fresqueChargee;
             }
         }
+        pixelStock--;
+        localStorage.setItem("fd_pixel_stock", String(pixelStock));
+        updateStockUI();
     }
 
     placeButton.addEventListener("click", ouvrirConfirmationPose);
