@@ -1174,6 +1174,20 @@ footer p {
     background: var(--accent-hover);
 }
 
+.live-status {
+    margin: 0 0 12px;
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.live-status.is-connected {
+    color: var(--green);
+}
+
+.live-status.is-error {
+    color: var(--error-text);
+}
+
 .prototype-note {
     margin: 12px 0 0;
     font-size: 13px;

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fight &amp; Draw — Fresque principale</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css?v=20261130b">
+    <link rel="stylesheet" href="public/css/style.css?v=20261130c">
 </head>
 <body class="canvas-fullscreen-page">
     <header class="topbar">
@@ -45,6 +45,7 @@
                 <a href="connection.html" class="auth-continue">Se connecter</a>
             </div>
             <p id="selection-message" class="hint" aria-live="polite">Connecte-toi pour sélectionner une case et poser un pixel.</p>
+            <p id="live-status" class="live-status" role="status" aria-live="polite">Connexion en direct…</p>
 
             <fieldset id="palette" class="palette">
                 <legend>Couleur du pixel</legend>
@@ -68,7 +69,8 @@
         </div>
     </dialog>
 
+    <script src="/api/socket.io/socket.io.js?v=20261130c"></script>
     <script src="public/js/catalog.js"></script>
-    <script src="public/js/main.js?v=20261130b"></script>
+    <script src="public/js/main.js?v=20261130c"></script>
 </body>
 </html>

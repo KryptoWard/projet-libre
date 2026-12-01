@@ -107,6 +107,7 @@ const confirmationColorPreview = document.querySelector("#confirmation-color-pre
 const confirmationColorLabel = document.querySelector("#confirmation-color-label");
 const cancelPlacementButton = document.querySelector("#cancel-pixel-placement");
 const confirmPlacementButton = document.querySelector("#confirm-pixel-placement");
+const liveStatus = document.querySelector("#live-status");
 
 // bouton pour masquer / réafficher la palette
 if (toggleControlsBtn && controlsPanel) {
@@ -129,6 +130,9 @@ if (canvas && ctx && viewport && palette && placeButton && message) {
     let fresqueChargee = false;
     let erreurChargementFresque = false;
     let enregistrementEnCours = false;
+    let socketFresque = null;
+    let synchronisationEnCours = false;
+    let pixelsRecusPendantSynchronisation = [];
 
     // Variables de Zoom & Déplacement
     let scale = 1;
@@ -295,6 +299,10 @@ if (canvas && ctx && viewport && palette && placeButton && message) {
                 throw new Error("Les dimensions de la fresque ne correspondent pas à cette page.");
             }
 
+            for (let y = 0; y < boardHeight; y++) {
+                grid[y].fill("#ffffff");
+            }
+
             resultat.pixels.forEach((pixel) => {
                 if (pixel.x >= 0 && pixel.x < boardWidth && pixel.y >= 0 && pixel.y < boardHeight) {
                     grid[pixel.y][pixel.x] = pixel.color;
@@ -302,16 +310,110 @@ if (canvas && ctx && viewport && palette && placeButton && message) {
             });
 
             fresqueChargee = true;
+            erreurChargementFresque = false;
             drawBoard();
+            return true;
         } catch (erreur) {
             erreurChargementFresque = true;
             console.error("Chargement de la fresque impossible :", erreur.message);
+            return false;
+        } finally {
+            mettreAJourEtatConnexion(Boolean(utilisateurConnecte));
         }
-
-        mettreAJourEtatConnexion(Boolean(utilisateurConnecte));
     }
 
-    chargerFresque();
+    // le serveur diffuse les poses après leur enregistrement, sans recharger toute la grille.
+    function appliquerPixelRecu(pixel) {
+        if (!pixel || !Number.isInteger(pixel.x) || !Number.isInteger(pixel.y)) return;
+        if (pixel.x < 0 || pixel.x >= boardWidth || pixel.y < 0 || pixel.y >= boardHeight) return;
+        const couleurSimpleValide = typeof pixel.color === "string" && /^#[0-9a-f]{6}$/i.test(pixel.color);
+        const couleurSpecialeValide = typeof pixel.color === "string"
+            && /^special:(gold|silver|bronze|sunset|ocean|galaxy)$/.test(pixel.color);
+        if (!couleurSimpleValide && !couleurSpecialeValide) return;
+
+        grid[pixel.y][pixel.x] = pixel.color;
+        drawBoard();
+    }
+
+    // une reconnexion rejoint la fresque puis relit son état pour récupérer les poses manquées.
+    function connecterFresqueEnDirect() {
+        if (typeof window.io !== "function") {
+            if (liveStatus) {
+                liveStatus.textContent = "Les mises à jour en direct sont indisponibles.";
+                liveStatus.classList.add("is-error");
+            }
+            return;
+        }
+
+        socketFresque = window.io({ path: "/api/socket.io/" });
+        socketFresque.on("connect", () => {
+            synchronisationEnCours = true;
+            pixelsRecusPendantSynchronisation = [];
+            if (liveStatus) {
+                liveStatus.textContent = "Synchronisation de la fresque…";
+                liveStatus.classList.remove("is-connected", "is-error");
+            }
+
+            // l'abonnement démarre avant cette lecture, les poses reçues entre-temps sont mises en attente.
+            socketFresque.timeout(5000).emit("mural:join", "main", async (erreur, resultat) => {
+                if (erreur || !resultat?.ok) {
+                    synchronisationEnCours = false;
+                    pixelsRecusPendantSynchronisation = [];
+                    if (liveStatus) {
+                        liveStatus.textContent = "La fresque n'a pas pu rejoindre le direct.";
+                        liveStatus.classList.remove("is-connected");
+                        liveStatus.classList.add("is-error");
+                    }
+                    return;
+                }
+
+                const fresqueActualisee = await chargerFresque();
+                pixelsRecusPendantSynchronisation.forEach(appliquerPixelRecu);
+                pixelsRecusPendantSynchronisation = [];
+                synchronisationEnCours = false;
+
+                if (!liveStatus) return;
+                if (!fresqueActualisee) {
+                    liveStatus.textContent = "La fresque est affichée, mais sa synchronisation a échoué.";
+                    liveStatus.classList.remove("is-connected");
+                    liveStatus.classList.add("is-error");
+                    return;
+                }
+
+                liveStatus.textContent = "Mises à jour en direct actives.";
+                liveStatus.classList.remove("is-error");
+                liveStatus.classList.add("is-connected");
+            });
+        });
+
+        socketFresque.on("pixel:placed", (pixel) => {
+            if (synchronisationEnCours) {
+                pixelsRecusPendantSynchronisation.push(pixel);
+            } else {
+                appliquerPixelRecu(pixel);
+            }
+        });
+
+        socketFresque.on("disconnect", () => {
+            synchronisationEnCours = true;
+            if (liveStatus) {
+                liveStatus.textContent = "Reconnexion aux mises à jour en direct…";
+                liveStatus.classList.remove("is-connected");
+            }
+        });
+
+        socketFresque.on("connect_error", () => {
+            if (liveStatus) {
+                liveStatus.textContent = "Les mises à jour en direct sont indisponibles.";
+                liveStatus.classList.remove("is-connected");
+                liveStatus.classList.add("is-error");
+            }
+        });
+    }
+
+    chargerFresque().then((chargementReussi) => {
+        if (chargementReussi) connecterFresqueEnDirect();
+    });
 
     // le clic place d'abord le curseur, puis le clavier peut le déplacer case par case.
     canvas.addEventListener("click", (event) => {

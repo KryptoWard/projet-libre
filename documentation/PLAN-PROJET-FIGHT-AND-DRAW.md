@@ -188,7 +188,7 @@ Chaque étape se termine par un résultat vérifiable. Ne passez à la suivante 
 
 ## 6. Vue technique indicative
 
-Le site utilise Node.js et Express pour le serveur, avec MySQL pour les comptes et les pixels posés. Socket.IO pourra servir à diffuser les pixels en direct.
+Le site utilise Node.js et Express pour le serveur, avec MySQL pour les comptes et les pixels posés. Socket.IO diffuse les poses aux autres joueurs de la même fresque.
 
 ```mermaid
 flowchart LR
