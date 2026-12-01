@@ -12,11 +12,11 @@
 
 # Fight & Draw
 
-Fight & Draw est un jeu web multijoueur inspiré des Pixel War. Les joueurs posent des pixels pour construire ensemble des fresques. Plusieurs événements seront disponibles au fil du temps.
+Fight & Draw est un jeu web multijoueur inspiré des Pixel War. Les joueurs posent des pixels pour construire ensemble des fresques. Plusieurs évènements seront disponibles au fil du temps.
 
 ## Le projet
 
-Le jeu prévoit une fresque principale durable et des fresques événementielles plus petites, ouvertes pendant une durée limitée. Une boutique et des trophées sont envisagés. L’archive des événements reste à confirmer.
+Le jeu prévoit une fresque principale durable et des fresques évènementielles plus petites, ouvertes pendant une durée limitée. Une boutique, des trophées et un tutoriel vont être ajoutés. L’archive des évènements, les clans et le classement restent à confirmer.
 
 ## Documentation
 
@@ -51,15 +51,44 @@ projet-libre/
 │   ├── auth.js
 │   ├── db.js
 │   ├── mail.js
+|   ├── server.js
+|   ├── murals.js
 │   └── turnstile.js
 ├── package.json
 ├── package-lock.json
 └── src/
-    ├── *.html
-    └── public/
-        ├── assets/
-        ├── css/
-        └── js/
+|   ├── index.html
+|   ├── accueil.html
+|   ├── achievement.html
+|   ├── archives.html
+|   ├── avenir.html
+|   ├── connection.html
+|   ├── createroom.html
+|   ├── equipe.html
+|   ├── event.html
+|   ├── inventory.html
+|   ├── joinroom.html
+|   ├── mentions-legales.html
+|   ├── news.html
+|   ├── parametres.html
+|   ├── profile.html
+|   ├── ranking.html
+|   ├── reset-password.html
+|   ├── store.html
+|   ├── tuto.html
+|   ├── verification.html
+|   └── public/
+|      ├── assets/
+|      ├── css/
+|          └── style.css
+|      └── js/
+│          ├── catalog.js
+│          ├── connection.js
+│          ├── main.js
+│          ├── parametres.js
+│          ├── reset-password.js
+│          ├── store.js
+│          └── verification.js
 ```
 
 ## Maquettes

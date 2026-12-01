@@ -1481,6 +1481,35 @@ footer p {
     box-shadow: 2px 2px 0 var(--shadow-hard);
 }
 
+/* Réserve de pixels */
+.pixel-stock-box {
+    margin-bottom: 14px;
+    padding: 10px 12px;
+    background: var(--bg-surface-alt);
+    border: 2px solid var(--gold);
+    font-family: var(--font-pixel);
+}
+
+.pixel-stock-box[hidden] {
+    display: none;
+}
+
+.stock-count {
+    margin: 0 0 4px;
+    font-size: 14px;
+    color: var(--text-main);
+}
+
+.stock-count strong {
+    color: var(--gold);
+}
+
+.stock-timer {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
 /* Plein écran pour la fresque principale */
 .canvas-fullscreen-page {
     height: 100vh;
