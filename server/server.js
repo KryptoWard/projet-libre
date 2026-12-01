@@ -5,6 +5,7 @@ const express = require("express");
 const helmet = require("helmet");
 const db = require("./db");
 const authRoutes = require("./auth");
+const muralRoutes = require("./murals");
 
 const app = express();
 const port = Number(process.env.PORT || 3000);
@@ -29,6 +30,7 @@ app.get("/api/config", (_req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/murals", muralRoutes);
 app.use(express.static(path.join(__dirname, "..", "src"), { index: "accueil.html" }));
 
 async function demarrer() {

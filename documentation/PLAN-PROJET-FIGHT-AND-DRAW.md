@@ -40,7 +40,7 @@ Les réponses peuvent rester provisoires. Notez la date et la raison de chaque d
 | Palette | Palette limitée et identique pour tous sur une fresque | Beaucoup de couleurs, avec plusieurs nuances par couleur (par exemple trois bleus, trois jaunes et trois rouges). Le nombre exact reste à fixer. |
 | Comptes | Prototype jouable sans compte ; revoir en cas d’abus ou de besoin de fonctions liées au joueur | Un compte est nécessaire pour conserver le stock de pixels et associer les pixels posés à leur auteur. On pourra voir l’auteur en survolant un pixel. |
 | Fin d’un événement | Bloquer les poses et garder la fresque consultable en archive | Proposition à confirmer |
-| Sauvegarde | Stockage serveur, avec une méthode de sauvegarde adaptée à la taille choisie | À concevoir |
+| Sauvegarde | Stockage serveur, avec une méthode de sauvegarde adaptée à la taille choisie | MySQL conserve la couleur, l'auteur et la date de dernière modification des cases posées sur la fresque principale du prototype (250 × 120). |
 
 ## 3. Parcours du joueur
 
@@ -188,7 +188,7 @@ Chaque étape se termine par un résultat vérifiable. Ne passez à la suivante 
 
 ## 6. Vue technique indicative
 
-Le site utilise Node.js et Express pour le serveur, avec MySQL pour les comptes et la confirmation des adresses. Socket.IO pourra servir à diffuser les pixels en direct. Le stockage de la fresque reste à choisir après avoir estimé le volume.
+Le site utilise Node.js et Express pour le serveur, avec MySQL pour les comptes et les pixels posés. Socket.IO pourra servir à diffuser les pixels en direct.
 
 ```mermaid
 flowchart LR

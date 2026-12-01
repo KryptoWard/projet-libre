@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fight &amp; Draw — Fresque principale</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css?v=20261130">
+    <link rel="stylesheet" href="public/css/style.css?v=20261130b">
 </head>
 <body class="canvas-fullscreen-page">
     <header class="topbar">
@@ -21,7 +21,7 @@
 
     <main class="fullscreen-board" aria-label="Fresque principale">
         <div class="canvas-viewport is-locked">
-            <canvas id="pixel-board" aria-label="Grille de pixels"></canvas>
+            <canvas id="pixel-board" tabindex="0" aria-label="Grille de pixels" aria-describedby="selection-message" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Enter"></canvas>
         </div>
 
         <!-- Boutons de zoom en bas à gauche -->
@@ -44,18 +44,31 @@
                 <p>Connectez-vous pour poser un pixel sur la fresque.</p>
                 <a href="connection.html" class="auth-continue">Se connecter</a>
             </div>
-            <p id="selection-message" class="hint">Connecte-toi pour sélectionner une case et poser un pixel.</p>
+            <p id="selection-message" class="hint" aria-live="polite">Connecte-toi pour sélectionner une case et poser un pixel.</p>
 
             <fieldset id="palette" class="palette">
                 <legend>Couleur du pixel</legend>
             </fieldset>
 
             <button id="place-pixel" class="place-button" type="button" disabled>Connexion requise</button>
-            <p class="prototype-note">Molette pour zoomer • Clic droit ou glisser pour déplacer</p>
+            <p class="prototype-note">Flèches : déplacer la case • Entrée : poser après confirmation • Molette : zoomer • Glisser : déplacer la fresque</p>
         </aside>
     </main>
 
+    <dialog id="pixel-confirmation" class="pixel-confirmation" aria-labelledby="pixel-confirmation-title" aria-describedby="pixel-confirmation-description confirmation-color-label">
+        <h2 id="pixel-confirmation-title">Confirmer la pose</h2>
+        <p id="pixel-confirmation-description">Confirme la couleur de la case sélectionnée.</p>
+        <p class="confirmation-color">
+            <span id="confirmation-color-preview" class="confirmation-color-preview" aria-hidden="true"></span>
+            <span id="confirmation-color-label"></span>
+        </p>
+        <div class="confirmation-actions">
+            <button id="cancel-pixel-placement" class="confirmation-cancel" type="button">Annuler</button>
+            <button id="confirm-pixel-placement" class="confirmation-submit" type="button" autofocus>Confirmer la pose</button>
+        </div>
+    </dialog>
+
     <script src="public/js/catalog.js"></script>
-    <script src="public/js/main.js?v=20261130"></script>
+    <script src="public/js/main.js?v=20261130b"></script>
 </body>
 </html>

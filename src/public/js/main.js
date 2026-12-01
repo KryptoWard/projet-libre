@@ -101,6 +101,12 @@ const zoomInBtn = document.querySelector("#zoom-in");
 const zoomOutBtn = document.querySelector("#zoom-out");
 const zoomResetBtn = document.querySelector("#zoom-reset");
 const zoomLevelLabel = document.querySelector("#zoom-level");
+const confirmationDialog = document.querySelector("#pixel-confirmation");
+const confirmationDescription = document.querySelector("#pixel-confirmation-description");
+const confirmationColorPreview = document.querySelector("#confirmation-color-preview");
+const confirmationColorLabel = document.querySelector("#confirmation-color-label");
+const cancelPlacementButton = document.querySelector("#cancel-pixel-placement");
+const confirmPlacementButton = document.querySelector("#confirm-pixel-placement");
 
 // bouton pour masquer / réafficher la palette
 if (toggleControlsBtn && controlsPanel) {
@@ -120,6 +126,9 @@ if (canvas && ctx && viewport && palette && placeButton && message) {
     let selectedCoords = null;
     let selectedColor = colors[0];
     let utilisateurConnecte = null;
+    let fresqueChargee = false;
+    let erreurChargementFresque = false;
+    let enregistrementEnCours = false;
 
     // Variables de Zoom & Déplacement
     let scale = 1;
@@ -248,7 +257,7 @@ if (canvas && ctx && viewport && palette && placeButton && message) {
         if (authLockNotice) authLockNotice.hidden = estConnecte;
 
         palette.querySelectorAll(".color-choice").forEach((choice) => {
-            choice.disabled = !estConnecte;
+            choice.disabled = !estConnecte || !fresqueChargee || enregistrementEnCours;
         });
 
         if (!estConnecte) {
@@ -259,16 +268,54 @@ if (canvas && ctx && viewport && palette && placeButton && message) {
             drawBoard();
         } else {
             placeButton.textContent = "Poser le pixel";
-            placeButton.disabled = !selectedCoords;
-            message.textContent = "Sélectionne une case dans la fresque.";
+            placeButton.disabled = !selectedCoords || !fresqueChargee || enregistrementEnCours;
+
+            if (erreurChargementFresque) {
+                message.textContent = "La fresque n'a pas pu être chargée. Recharge la page pour réessayer.";
+            } else if (!fresqueChargee) {
+                message.textContent = "Chargement de la fresque…";
+            } else {
+                message.textContent = "Sélectionne une case dans la fresque.";
+            }
         }
     }
 
     drawBoard();
 
-    // Sélection d'un pixel (uniquement si l'utilisateur n'était pas en train de déplacer la toile)
+    // le navigateur reçoit seulement les cases modifiées, les cases blanches restant implicites.
+    async function chargerFresque() {
+        try {
+            const reponse = await fetch("/api/murals/main/pixels", { credentials: "same-origin" });
+            const resultat = await reponse.json();
+
+            if (!reponse.ok) {
+                throw new Error(resultat.message || "La fresque n'a pas pu être chargée.");
+            }
+            if (resultat.mural.width !== boardWidth || resultat.mural.height !== boardHeight) {
+                throw new Error("Les dimensions de la fresque ne correspondent pas à cette page.");
+            }
+
+            resultat.pixels.forEach((pixel) => {
+                if (pixel.x >= 0 && pixel.x < boardWidth && pixel.y >= 0 && pixel.y < boardHeight) {
+                    grid[pixel.y][pixel.x] = pixel.color;
+                }
+            });
+
+            fresqueChargee = true;
+            drawBoard();
+        } catch (erreur) {
+            erreurChargementFresque = true;
+            console.error("Chargement de la fresque impossible :", erreur.message);
+        }
+
+        mettreAJourEtatConnexion(Boolean(utilisateurConnecte));
+    }
+
+    chargerFresque();
+
+    // le clic place d'abord le curseur, puis le clavier peut le déplacer case par case.
     canvas.addEventListener("click", (event) => {
-        if (!utilisateurConnecte || dragMoved) return;
+        if (!utilisateurConnecte || !fresqueChargee || enregistrementEnCours || dragMoved) return;
 
         const rect = canvas.getBoundingClientRect();
         const x = Math.floor(((event.clientX - rect.left) / rect.width) * boardWidth);
@@ -277,8 +324,47 @@ if (canvas && ctx && viewport && palette && placeButton && message) {
         if (x >= 0 && x < boardWidth && y >= 0 && y < boardHeight) {
             selectedCoords = { x, y };
             placeButton.disabled = false;
-            message.textContent = `Case (${x}, ${y}) sélectionnée. Choisis une couleur.`;
+            message.textContent = `Case (${x}, ${y}) sélectionnée. Déplace-la avec les flèches ou appuie sur Entrée pour demander la pose.`;
+            canvas.focus({ preventScroll: true });
             drawBoard();
+        }
+    });
+
+    // la sélection reste dans les limites de la fresque lorsque le joueur utilise les flèches.
+    canvas.addEventListener("keydown", (event) => {
+        if (!utilisateurConnecte || !fresqueChargee || enregistrementEnCours) return;
+
+        const mouvements = {
+            ArrowUp: { x: 0, y: -1 },
+            ArrowDown: { x: 0, y: 1 },
+            ArrowLeft: { x: -1, y: 0 },
+            ArrowRight: { x: 1, y: 0 },
+        };
+        const mouvement = mouvements[event.key];
+
+        if (mouvement) {
+            event.preventDefault();
+
+            if (!selectedCoords) {
+                selectedCoords = {
+                    x: Math.floor(boardWidth / 2),
+                    y: Math.floor(boardHeight / 2),
+                };
+            }
+
+            selectedCoords = {
+                x: Math.min(boardWidth - 1, Math.max(0, selectedCoords.x + mouvement.x)),
+                y: Math.min(boardHeight - 1, Math.max(0, selectedCoords.y + mouvement.y)),
+            };
+            placeButton.disabled = false;
+            message.textContent = `Case (${selectedCoords.x}, ${selectedCoords.y}) sélectionnée. Appuie sur Entrée pour demander la pose.`;
+            drawBoard();
+            return;
+        }
+
+        if (event.key === "Enter") {
+            event.preventDefault();
+            if (selectedCoords) ouvrirConfirmationPose();
         }
     });
 
@@ -300,12 +386,16 @@ if (canvas && ctx && viewport && palette && placeButton && message) {
         if (index === 0) choice.classList.add("is-selected");
 
         choice.addEventListener("click", () => {
-            if (!utilisateurConnecte) return;
+            if (!utilisateurConnecte || !fresqueChargee || enregistrementEnCours) return;
 
             const previousChoice = document.querySelector(".color-choice.is-selected");
             if (previousChoice) previousChoice.classList.remove("is-selected");
             choice.classList.add("is-selected");
             selectedColor = color;
+            message.textContent = selectedCoords
+                ? `Case (${selectedCoords.x}, ${selectedCoords.y}) sélectionnée. Appuie sur Entrée pour demander la pose.`
+                : "Couleur choisie. Clique une case ou utilise une flèche pour placer le curseur.";
+            canvas.focus({ preventScroll: true });
         });
 
         palette.append(choice);
@@ -318,13 +408,76 @@ if (canvas && ctx && viewport && palette && placeButton && message) {
         mettreAJourEtatConnexion(Boolean(user));
     });
 
-    placeButton.addEventListener("click", () => {
-        if (!utilisateurConnecte || !selectedCoords) return;
+    function ouvrirConfirmationPose() {
+        if (!utilisateurConnecte || !fresqueChargee || !selectedCoords || enregistrementEnCours) return;
 
-        grid[selectedCoords.y][selectedCoords.x] = selectedColor;
-        selectedCoords = null;
+        // le dialogue montre la case et sa couleur avant toute écriture dans la base.
+        const couleurSpeciale = typeof SPECIAL_STYLES !== "undefined" ? SPECIAL_STYLES[selectedColor] : null;
+        confirmationDescription.textContent = `Tu vas modifier la case (${selectedCoords.x}, ${selectedCoords.y}) avec cette couleur :`;
+        confirmationColorPreview.style.background = couleurSpeciale ? couleurSpeciale.css : selectedColor;
+        confirmationColorLabel.textContent = couleurSpeciale ? couleurSpeciale.label : selectedColor.toUpperCase();
+        confirmationDialog.showModal();
+        confirmPlacementButton.focus();
+    }
+
+    async function enregistrerPixel() {
+        if (!utilisateurConnecte || !fresqueChargee || !selectedCoords || enregistrementEnCours) return;
+
+        // le pixel ne change dans la grille qu'après la confirmation du serveur.
+        const caseChoisie = { ...selectedCoords };
+        const couleurChoisie = selectedColor;
+        enregistrementEnCours = true;
         placeButton.disabled = true;
-        message.textContent = "Pixel posé (aperçu local).";
-        drawBoard();
+        palette.querySelectorAll(".color-choice").forEach((choice) => {
+            choice.disabled = true;
+        });
+        message.textContent = "Enregistrement du pixel…";
+
+        try {
+            const reponse = await fetch("/api/murals/main/pixels", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ x: caseChoisie.x, y: caseChoisie.y, color: couleurChoisie }),
+            });
+            const resultat = await reponse.json();
+
+            if (!reponse.ok) {
+                if (reponse.status === 401) {
+                    utilisateurConnecte = null;
+                    selectedCoords = null;
+                }
+                message.textContent = resultat.message || "Le pixel n'a pas pu être enregistré.";
+                return;
+            }
+
+            grid[caseChoisie.y][caseChoisie.x] = resultat.pixel.color;
+            message.textContent = `Pixel enregistré en (${caseChoisie.x}, ${caseChoisie.y}). Déplace la case pour continuer.`;
+            drawBoard();
+            canvas.focus({ preventScroll: true });
+        } catch (_erreur) {
+            message.textContent = "Le pixel n'a pas pu être enregistré. Vérifie ta connexion et réessaie.";
+        } finally {
+            enregistrementEnCours = false;
+
+            if (!utilisateurConnecte) {
+                mettreAJourEtatConnexion(false);
+            } else {
+                palette.querySelectorAll(".color-choice").forEach((choice) => {
+                    choice.disabled = !fresqueChargee;
+                });
+                placeButton.disabled = !selectedCoords || !fresqueChargee;
+            }
+        }
+    }
+
+    placeButton.addEventListener("click", ouvrirConfirmationPose);
+    confirmationDialog.addEventListener("close", () => {
+        if (utilisateurConnecte) canvas.focus({ preventScroll: true });
+    });
+    cancelPlacementButton.addEventListener("click", () => confirmationDialog.close("cancel"));
+    confirmPlacementButton.addEventListener("click", () => {
+        confirmationDialog.close("confirm");
+        enregistrerPixel();
     });
 }
