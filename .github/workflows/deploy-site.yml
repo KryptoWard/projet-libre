@@ -53,14 +53,5 @@ jobs:
         run: |
           test -n "$DEPLOY_HOST"
           scp -r -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
-            -i "$HOME/.ssh/id_ed25519" src \
-            "fnd-deploy@$DEPLOY_HOST:/var/www/fight-and-draw/"
-
-      - name: Garder les fichiers accessibles par Nginx
-        shell: bash
-        env:
-          DEPLOY_HOST: ${{ secrets.FND_DEPLOY_HOST }}
-        run: |
-          ssh -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
-            -i "$HOME/.ssh/id_ed25519" "fnd-deploy@$DEPLOY_HOST" \
-            'find /var/www/fight-and-draw/src -type d -exec chmod 2775 {} + && find /var/www/fight-and-draw/src -type f -exec chmod 664 {} +'
+            -i "$HOME/.ssh/id_ed25519" src/* \
+            "fnd-deploy@$DEPLOY_HOST:/src/"
