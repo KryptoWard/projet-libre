@@ -51,8 +51,9 @@ projet-libre/
 │   ├── auth.js
 │   ├── db.js
 │   ├── mail.js
-|   ├── server.js
-|   ├── murals.js
+│   ├── murals.js
+│   ├── progression.js
+│   ├── server.js
 │   └── turnstile.js
 ├── package.json
 ├── package-lock.json
@@ -83,6 +84,7 @@ projet-libre/
 |      └── js/
 │          ├── catalog.js
 │          ├── connection.js
+│          ├── inventory.js
 │          ├── main.js
 │          ├── parametres.js
 │          ├── reset-password.js

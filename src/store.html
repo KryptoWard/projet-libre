@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fight &amp; Draw — Boutique</title>
+    <title>Fight &amp; Draw | Boutique</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css?v=20261201">
+    <link rel="stylesheet" href="public/css/style.css?v=20261201c">
 </head>
 <body>
     <header class="site-topbar">
@@ -42,23 +42,38 @@
 
     <main class="page-shell">
         <div class="page-header">
-            <h1>Boutique</h1>
-            <p id="store-balance" class="store-balance">
-                <a href="connection.html" class="store-login-link">Connectez-vous pour voir vos pièces</a>
-            </p>
-            <a href="accueil.html" class="back-link">Retour à l'accueil</a>
+            <div>
+                <h1>Boutique</h1>
+                <p id="store-reward-hint" class="store-reward-hint">Gagne 100 pièces tous les 500 pixels posés sur la fresque.</p>
+            </div>
+            <div class="store-header-right">
+                <p id="store-balance" class="store-balance">
+                    <a href="connection.html" class="store-login-link">Connectez-vous pour voir vos pièces</a>
+                </p>
+                <a href="inventory.html" class="back-link">Mon inventaire</a>
+            </div>
         </div>
 
-        <p id="store-message" class="form-message" role="status" aria-live="polite" hidden></p>
-        <section id="store-grid" class="store-grid" aria-label="Packs disponibles"></section>
+        <nav class="store-tabs" aria-label="Catégories de la boutique">
+            <button type="button" class="store-tab is-active" data-category="all">Tout</button>
+            <button type="button" class="store-tab" data-category="upgrades">Améliorations</button>
+            <button type="button" class="store-tab" data-category="packs">Packs fresque</button>
+            <button type="button" class="store-tab" data-category="identity">Emblèmes, Tags et Pseudos</button>
+            <button type="button" class="store-tab" data-category="cursors">Curseurs</button>
+            <button type="button" class="store-tab" data-category="quotes">Citations</button>
+        </nav>
+
+        <p id="store-message" class="form-message store-feedback" role="status" aria-live="polite" hidden></p>
+
+        <div id="store-sections" class="store-sections"></div>
     </main>
 
     <footer class="site-footer">
         <p>&copy; 2026 Fight &amp; Draw — <a href="mentions-legales.html">Mentions légales</a></p>
     </footer>
 
-    <script src="public/js/catalog.js"></script>
-    <script src="public/js/main.js?v=20261201"></script>
-    <script src="public/js/store.js?v=20261129" defer></script>
+    <script src="public/js/catalog.js?v=20261201c"></script>
+    <script src="public/js/main.js?v=20261201c"></script>
+    <script src="public/js/store.js?v=20261201c" defer></script>
 </body>
 </html>

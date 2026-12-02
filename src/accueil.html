@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fight &amp; Draw — Accueil</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css?v=20261201">
+    <link rel="stylesheet" href="public/css/style.css?v=20261201c">
 </head>
 <body class="home-page">
     <!-- Barre de navigation supérieure -->
@@ -54,10 +54,10 @@
             </a>
 
             <!-- Barre Profil Joueur -->
-            <a href="equipe.html" class="card player-strip">
-                <span><strong class="player-tag">[TAG]</strong> Pseudo</span>
-                <span><span class="meta-label">Équipe :</span> —</span>
-                <span><span class="meta-label">Grade :</span> —</span>
+            <a href="inventory.html" class="card player-strip">
+                <span id="home-player-identity"><strong class="player-tag">[INVITÉ]</strong> Non connecté</span>
+                <span><span class="meta-label">Clan :</span> <span id="home-player-clan">Aucun</span></span>
+                <span><span class="meta-label">Grade :</span> <span id="home-player-grade">Visiteur</span></span>
             </a>
 
             <!-- Grille du milieu : Fresque principale à gauche + Évènements à droite -->
@@ -111,6 +111,7 @@
         <p>&copy; 2026 Fight &amp; Draw — <a href="mentions-legales.html">Mentions légales</a></p>
     </footer>
 
-    <script src="public/js/main.js?v=20261201"></script>
+    <script src="public/js/catalog.js?v=20261201c"></script>
+    <script src="public/js/main.js?v=20261201c"></script>
 </body>
 </html>

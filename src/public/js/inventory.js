@@ -1,0 +1,534 @@
+const GRADES_CATALOG = [
+    {
+        id: "staff",
+        label: "Staff",
+        className: "grade-staff",
+        description: "Membre de l'équipe d'administration et de modération Fight & Draw.",
+        checkUnlocked: ({ progression }) => progression?.profile?.grade === "staff",
+        lockedReason: "Réservé à l'équipe du site"
+    },
+    {
+        id: "clan_leader",
+        label: "Chef de clan",
+        className: "grade-leader",
+        description: "Fondateur ou dirigeant d'un clan engagé sur les fresques.",
+        checkUnlocked: ({ user }) => Boolean(user),
+        lockedReason: "Connexion requise"
+    },
+    {
+        id: "clan_member",
+        label: "Membre de clan",
+        className: "grade-clan",
+        description: "Joueur rattaché à un clan pour coordonner les constructions.",
+        checkUnlocked: ({ user }) => Boolean(user),
+        lockedReason: "Connexion requise"
+    },
+    {
+        id: "builder",
+        label: "Bâtisseur",
+        className: "grade-builder",
+        description: "Occuper au moins 5 cases simultanément sur la fresque principale.",
+        checkUnlocked: ({ user, progression }) => Boolean(user && (progression?.muralStats?.ownedPixels || 0) >= 5),
+        lockedReason: "Occupe 5 cases sur la fresque"
+    },
+    {
+        id: "collector",
+        label: "Collectionneur",
+        className: "grade-collector",
+        description: "Débloquer au moins 1 pack de couleurs dans la boutique.",
+        checkUnlocked: ({ user, ownedPacksCount }) => Boolean(user && ownedPacksCount >= 1),
+        lockedReason: "Achète 1 pack en boutique"
+    },
+    {
+        id: "member",
+        label: "Membre",
+        className: "grade-member",
+        description: "Joueur inscrit avec une adresse confirmée sur Fight & Draw.",
+        checkUnlocked: ({ user }) => Boolean(user),
+        lockedReason: "Connexion requise"
+    }
+];
+
+const lockNotice = document.querySelector("#profile-lock-notice");
+const customPanel = document.querySelector("#profile-custom-panel");
+const profileForm = document.querySelector("#profile-form");
+const tagInput = document.querySelector("#profile-tag-input");
+const clanInput = document.querySelector("#profile-clan-input");
+const emblemSelect = document.querySelector("#profile-emblem-select");
+const tagColorSelect = document.querySelector("#profile-tag-color-select");
+const nameColorSelect = document.querySelector("#profile-name-color-select");
+const cursorSelect = document.querySelector("#profile-cursor-select");
+const quoteSelect = document.querySelector("#profile-quote-select");
+const saveBtn = document.querySelector("#profile-save-btn");
+const saveMessage = document.querySelector("#profile-save-message");
+
+const previewEmblem = document.querySelector("#preview-emblem");
+const previewTag = document.querySelector("#preview-tag");
+const previewUsername = document.querySelector("#preview-username");
+const previewGradeBadge = document.querySelector("#preview-grade-badge");
+const previewClan = document.querySelector("#preview-clan");
+const previewCursor = document.querySelector("#preview-cursor");
+const previewMotto = document.querySelector("#preview-motto");
+
+const statRegenLvl = document.querySelector("#stat-regen-lvl");
+const statRegenSub = document.querySelector("#stat-regen-sub");
+const statSolidifyLvl = document.querySelector("#stat-solidify-lvl");
+const statSolidifySub = document.querySelector("#stat-solidify-sub");
+const statPixelStock = document.querySelector("#stat-pixel-stock");
+const statCoins = document.querySelector("#stat-coins");
+const statRewardSub = document.querySelector("#stat-reward-sub");
+const statTotalPlaced = document.querySelector("#stat-total-placed");
+const statOwnedSub = document.querySelector("#stat-owned-sub");
+const statColors = document.querySelector("#stat-colors");
+const statPacksSub = document.querySelector("#stat-packs-sub");
+
+const gradesGrid = document.querySelector("#grades-grid");
+const inventoryPacksGrid = document.querySelector("#inventory-packs-grid");
+
+let currentUser = null;
+let currentProgression = null;
+let selectedGradeId = "member";
+let savingInFlight = false;
+
+function sanitizeTag(rawValue) {
+    return String(rawValue || "")
+        .toUpperCase()
+        .replace(/[^A-Z0-9_-]/g, "")
+        .slice(0, 4);
+}
+
+function getThemeColor(item) {
+    if (!item) return "";
+    return document.documentElement.dataset.theme === "light" ? item.lightHex : item.darkHex;
+}
+
+function getPurchasesSet() {
+    return new Set(currentProgression?.purchases || []);
+}
+
+function getOwnedPacks() {
+    const purchases = getPurchasesSet();
+    return STORE_PACKS.filter((p) => purchases.has(p.id));
+}
+
+function populateCosmeticSelect(selectEl, defaultLabel, catalogItems, selectedId) {
+    if (!selectEl) return;
+    selectEl.innerHTML = "";
+    const purchases = getPurchasesSet();
+
+    const defaultOpt = document.createElement("option");
+    defaultOpt.value = "";
+    defaultOpt.textContent = defaultLabel;
+    selectEl.append(defaultOpt);
+
+    catalogItems.forEach((item) => {
+        const isOwned = purchases.has(item.id);
+        const opt = document.createElement("option");
+        opt.value = item.id;
+        if (isOwned) {
+            opt.textContent = item.text ? `${item.name} : « ${item.text} »` : item.name;
+        } else {
+            opt.textContent = `[Verrouillé en boutique] ${item.name} (${item.price} pièces)`;
+            opt.disabled = true;
+        }
+        selectEl.append(opt);
+    });
+
+    selectEl.value = purchases.has(selectedId) ? selectedId : "";
+    selectEl.disabled = !currentUser || savingInFlight;
+}
+
+function getGradeContext() {
+    return {
+        user: currentUser,
+        progression: currentProgression,
+        ownedPacksCount: getOwnedPacks().length
+    };
+}
+
+function getEffectiveGrade() {
+    const context = getGradeContext();
+    const chosen = GRADES_CATALOG.find((g) => g.id === selectedGradeId);
+    if (chosen && chosen.checkUnlocked(context)) return chosen;
+    return GRADES_CATALOG.find((g) => g.id === "member") || GRADES_CATALOG[GRADES_CATALOG.length - 1];
+}
+
+function renderProfilePreview() {
+    const pseudo = currentUser?.username || "Invité";
+    const initials = currentUser ? pseudo.slice(0, 2).toUpperCase() : "FD";
+    const rawTag = currentUser ? (sanitizeTag(tagInput?.value) || "JOUE") : "INVITÉ";
+    const clanText = currentUser ? ((clanInput?.value || "").trim() || "Aucun clan") : "Aucun clan";
+
+    const chosenEmblemId = emblemSelect?.value || "";
+    const emblemObj = EMBLEM_COLORS.find((e) => e.id === chosenEmblemId);
+    if (previewEmblem) {
+        previewEmblem.textContent = initials;
+        if (emblemObj) {
+            if (emblemObj.value.startsWith("special:") && SPECIAL_STYLES[emblemObj.value]) {
+                previewEmblem.style.background = SPECIAL_STYLES[emblemObj.value].css;
+                previewEmblem.style.color = "#151c24";
+            } else {
+                previewEmblem.style.background = "";
+                previewEmblem.style.backgroundColor = emblemObj.value;
+                previewEmblem.style.color = "#fff3d6";
+            }
+        } else {
+            previewEmblem.style.background = "";
+            previewEmblem.style.backgroundColor = "var(--bg-surface-hover)";
+            previewEmblem.style.color = "var(--text-main)";
+        }
+    }
+
+    const chosenTagColorObj = TAG_COLORS.find((t) => t.id === (tagColorSelect?.value || ""));
+    if (previewTag) {
+        previewTag.textContent = `[${rawTag}]`;
+        previewTag.style.color = chosenTagColorObj ? getThemeColor(chosenTagColorObj) : "";
+    }
+
+    const chosenNameColorObj = NAME_COLORS.find((n) => n.id === (nameColorSelect?.value || ""));
+    if (previewUsername) {
+        previewUsername.textContent = pseudo;
+        previewUsername.style.color = chosenNameColorObj ? getThemeColor(chosenNameColorObj) : "";
+    }
+
+    const gradeObj = getEffectiveGrade();
+    if (previewGradeBadge) {
+        previewGradeBadge.className = `grade-badge ${gradeObj.className}`;
+        previewGradeBadge.textContent = currentUser ? gradeObj.label : "Visiteur";
+    }
+
+    if (previewClan) previewClan.textContent = clanText;
+
+    const chosenCursorObj = CUSTOM_CURSORS.find((c) => c.id === (cursorSelect?.value || ""));
+    if (previewCursor) {
+        previewCursor.textContent = chosenCursorObj ? chosenCursorObj.name.replace("Curseur ", "") : "Croix par défaut";
+    }
+
+    const chosenQuoteObj = PURCHASABLE_QUOTES.find((q) => q.id === (quoteSelect?.value || ""));
+    if (previewMotto) {
+        previewMotto.textContent = chosenQuoteObj
+            ? `« ${chosenQuoteObj.text} »`
+            : "Aucune citation équipée (déblocable dans la boutique).";
+    }
+}
+
+function renderStats() {
+    if (!currentUser || !currentProgression) {
+        if (statRegenLvl) statRegenLvl.textContent = `Niv. 0 / ${REGEN_LEVELS.length - 1}`;
+        if (statRegenSub) statRegenSub.textContent = "6 pixels / min (10 s)";
+        if (statSolidifyLvl) statSolidifyLvl.textContent = "Verrouillé";
+        if (statSolidifySub) statSolidifySub.textContent = "Déblocable en boutique";
+        if (statPixelStock) statPixelStock.textContent = "0";
+        if (statCoins) statCoins.textContent = "0";
+        if (statRewardSub) statRewardSub.textContent = `0 / ${REWARD_PIXELS_STEP} px vers +${REWARD_COINS_AMOUNT} pièces`;
+        if (statTotalPlaced) statTotalPlaced.textContent = "0";
+        if (statOwnedSub) statOwnedSub.textContent = "0 case active sur la fresque";
+        if (statColors) statColors.textContent = String(BASE_COLORS.length);
+        if (statPacksSub) statPacksSub.textContent = `0 / ${STORE_PACKS.length} packs débloqués`;
+        return;
+    }
+
+    const regenSec = (currentProgression.regenIntervalMs / 1000).toString().replace(".", ",");
+    if (statRegenLvl) statRegenLvl.textContent = `Niv. ${currentProgression.regenLevel} / ${currentProgression.regenMaxLevel}`;
+    if (statRegenSub) statRegenSub.textContent = `${currentProgression.pixelsPerMinute} pixels / min (1 px / ${regenSec} s)`;
+
+    if (currentProgression.solidifyLevel === 0) {
+        if (statSolidifyLvl) statSolidifyLvl.textContent = "Verrouillé";
+        if (statSolidifySub) statSolidifySub.textContent = "Débloque Niv. 1 en boutique";
+    } else {
+        if (statSolidifyLvl) statSolidifyLvl.textContent = `Niv. ${currentProgression.solidifyLevel} / ${currentProgression.solidifyMaxLevel}`;
+        if (statSolidifySub) statSolidifySub.textContent = `Renfort max +${currentProgression.maxReinforce} (+${currentProgression.maxReinforce} px)`;
+    }
+
+    if (statPixelStock) statPixelStock.textContent = String(currentProgression.pixelStock);
+    if (statCoins) statCoins.textContent = String(currentProgression.coins);
+    if (statRewardSub) {
+        statRewardSub.textContent = `${currentProgression.rewardProgress} / ${currentProgression.rewardStep} px vers +${currentProgression.rewardCoins} pièces`;
+    }
+
+    const ownedOnMural = currentProgression.muralStats?.ownedPixels || 0;
+    if (statTotalPlaced) statTotalPlaced.textContent = String(currentProgression.pixelsPlacedTotal);
+    if (statOwnedSub) {
+        statOwnedSub.textContent = `${ownedOnMural} case${ownedOnMural > 1 ? "s" : ""} active${ownedOnMural > 1 ? "s" : ""} sur la fresque`;
+    }
+
+    const ownedPacks = getOwnedPacks();
+    const bonusColors = ownedPacks.reduce((acc, p) => acc + p.colors.length, 0);
+    if (statColors) statColors.textContent = String(BASE_COLORS.length + bonusColors);
+    if (statPacksSub) statPacksSub.textContent = `${ownedPacks.length} / ${STORE_PACKS.length} packs débloqués`;
+}
+
+async function saveProfileToServer(customGradeOverride = null) {
+    if (!currentUser || savingInFlight) return;
+    savingInFlight = true;
+    if (saveBtn) saveBtn.disabled = true;
+
+    const targetGrade = customGradeOverride || getEffectiveGrade().id;
+
+    try {
+        const response = await fetch("/api/progression/profile", {
+            method: "PUT",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                tag: sanitizeTag(tagInput?.value) || "JOUE",
+                clan: (clanInput?.value || "").trim(),
+                grade: targetGrade,
+                emblemColor: emblemSelect?.value || "",
+                tagColor: tagColorSelect?.value || "",
+                nameColor: nameColorSelect?.value || "",
+                cursor: cursorSelect?.value || "",
+                quote: quoteSelect?.value || ""
+            })
+        });
+
+        const result = await response.json().catch(() => null);
+        if (!response.ok || !result) {
+            if (saveMessage) {
+                saveMessage.textContent = result?.message || "Impossible d'enregistrer ton profil.";
+                saveMessage.classList.add("form-message-error");
+                saveMessage.hidden = false;
+            }
+            return;
+        }
+
+        currentProgression = result.progression;
+        selectedGradeId = currentProgression.profile.grade;
+        if (saveMessage) {
+            saveMessage.textContent = result.message || "Profil enregistré.";
+            saveMessage.classList.remove("form-message-error");
+            saveMessage.hidden = false;
+        }
+    } catch (_error) {
+        if (saveMessage) {
+            saveMessage.textContent = "Le serveur ne répond pas. Réessaie dans un instant.";
+            saveMessage.classList.add("form-message-error");
+            saveMessage.hidden = false;
+        }
+    } finally {
+        savingInFlight = false;
+        if (saveBtn) saveBtn.disabled = !currentUser;
+        renderProfilePreview();
+        renderGrades();
+    }
+}
+
+function renderGrades() {
+    if (!gradesGrid) return;
+    gradesGrid.innerHTML = "";
+
+    const context = getGradeContext();
+    const activeGrade = getEffectiveGrade();
+
+    GRADES_CATALOG.forEach((grade) => {
+        const unlocked = grade.checkUnlocked(context);
+        const isEquipped = Boolean(currentUser) && activeGrade.id === grade.id;
+
+        const card = document.createElement("article");
+        card.className = "grade-card";
+        if (isEquipped) card.classList.add("is-equipped");
+        if (!unlocked) card.classList.add("is-locked-grade");
+
+        const topRow = document.createElement("div");
+        topRow.className = "grade-card-top";
+
+        const badge = document.createElement("span");
+        badge.className = `grade-badge ${grade.className}`;
+        badge.textContent = grade.label;
+
+        const stateLabel = document.createElement("span");
+        stateLabel.className = "grade-state-label";
+        stateLabel.textContent = isEquipped ? "Actif" : (unlocked ? "Débloqué" : "Verrouillé");
+
+        topRow.append(badge, stateLabel);
+
+        const desc = document.createElement("p");
+        desc.className = "grade-desc";
+        desc.textContent = grade.description;
+
+        const actionBtn = document.createElement("button");
+        actionBtn.type = "button";
+        actionBtn.className = "grade-select-btn";
+
+        if (isEquipped) {
+            actionBtn.textContent = "Affiché sur le profil";
+            actionBtn.disabled = true;
+            actionBtn.classList.add("is-active");
+        } else if (unlocked) {
+            actionBtn.textContent = "Choisir ce grade";
+            actionBtn.disabled = savingInFlight;
+            actionBtn.addEventListener("click", () => {
+                selectedGradeId = grade.id;
+                saveProfileToServer(grade.id);
+            });
+        } else {
+            actionBtn.textContent = grade.lockedReason;
+            actionBtn.disabled = true;
+        }
+
+        card.append(topRow, desc, actionBtn);
+        gradesGrid.append(card);
+    });
+}
+
+function renderUnlockedItemsGrid() {
+    if (!inventoryPacksGrid) return;
+    inventoryPacksGrid.innerHTML = "";
+
+    const baseCard = document.createElement("article");
+    baseCard.className = "page-content store-card inventory-pack-card";
+    const baseSwatches = document.createElement("div");
+    baseSwatches.className = "pack-swatches";
+    BASE_COLORS.slice(0, 6).forEach((hex) => {
+        const dot = document.createElement("span");
+        dot.className = "swatch-dot";
+        dot.style.backgroundColor = hex;
+        baseSwatches.append(dot);
+    });
+    const baseTitle = document.createElement("h3");
+    baseTitle.textContent = "Palette de base";
+    const baseDesc = document.createElement("p");
+    baseDesc.className = "settings-desc";
+    baseDesc.textContent = "28 couleurs gratuites utilisables sur toutes les fresques.";
+    const baseTag = document.createElement("span");
+    baseTag.className = "inventory-owned-tag";
+    baseTag.textContent = "Inclus d'office";
+    baseCard.append(baseSwatches, baseTitle, baseDesc, baseTag);
+    inventoryPacksGrid.append(baseCard);
+
+    const purchases = getPurchasesSet();
+    const ownedPacks = getOwnedPacks();
+    const ownedCosmetics = [
+        ...EMBLEM_COLORS,
+        ...TAG_COLORS,
+        ...NAME_COLORS,
+        ...CUSTOM_CURSORS,
+        ...PURCHASABLE_QUOTES
+    ].filter((item) => purchases.has(item.id));
+
+    if (ownedPacks.length === 0 && ownedCosmetics.length === 0) {
+        const emptyCard = document.createElement("article");
+        emptyCard.className = "page-content store-card inventory-pack-card inventory-empty-card";
+        const emptyTitle = document.createElement("h3");
+        emptyTitle.textContent = currentUser ? "Aucun achat débloqué" : "Inventaire verrouillé";
+        const emptyDesc = document.createElement("p");
+        emptyDesc.className = "settings-desc";
+        emptyDesc.textContent = currentUser
+            ? "Tes packs de couleurs, couleurs d'emblème, tags, pseudos, curseurs et citations achetés apparaîtront ici."
+            : "Connecte-toi pour retrouver tous les objets achetés sur ton compte.";
+        const shopLink = document.createElement("a");
+        shopLink.href = currentUser ? "store.html" : "connection.html";
+        shopLink.className = "auth-continue";
+        shopLink.textContent = currentUser ? "Découvrir la boutique" : "Se connecter";
+        emptyCard.append(emptyTitle, emptyDesc, shopLink);
+        inventoryPacksGrid.append(emptyCard);
+        return;
+    }
+
+    ownedPacks.forEach((pack) => {
+        const card = document.createElement("article");
+        card.className = "page-content store-card inventory-pack-card";
+        const swatches = document.createElement("div");
+        swatches.className = "pack-swatches";
+        pack.colors.forEach((c) => {
+            const dot = document.createElement("span");
+            dot.className = "swatch-dot";
+            if (c.startsWith("special:") && SPECIAL_STYLES[c]) {
+                dot.style.background = SPECIAL_STYLES[c].css;
+            } else {
+                dot.style.backgroundColor = c;
+            }
+            swatches.append(dot);
+        });
+        const title = document.createElement("h3");
+        title.textContent = pack.name;
+        const desc = document.createElement("p");
+        desc.className = "settings-desc";
+        desc.textContent = pack.description;
+        const tag = document.createElement("span");
+        tag.className = "inventory-owned-tag";
+        tag.textContent = "Pack fresque débloqué";
+        card.append(swatches, title, desc, tag);
+        inventoryPacksGrid.append(card);
+    });
+
+    ownedCosmetics.forEach((item) => {
+        const card = document.createElement("article");
+        card.className = "page-content store-card inventory-pack-card";
+        const title = document.createElement("h3");
+        title.textContent = item.name;
+        const desc = document.createElement("p");
+        desc.className = "settings-desc";
+        desc.textContent = item.text ? `« ${item.text} »` : item.description;
+        const tag = document.createElement("span");
+        tag.className = "inventory-owned-tag";
+        tag.textContent = "Cosmétique débloqué";
+        card.append(title, desc, tag);
+        inventoryPacksGrid.append(card);
+    });
+}
+
+function hydrateAll(user, progression) {
+    currentUser = user;
+    currentProgression = progression;
+    const isConnected = Boolean(user && progression);
+
+    if (lockNotice) lockNotice.hidden = isConnected;
+    if (customPanel) customPanel.classList.toggle("is-locked", !isConnected);
+
+    const prof = progression?.profile || {};
+    selectedGradeId = prof.grade || "member";
+
+    if (tagInput) {
+        tagInput.disabled = !isConnected;
+        tagInput.value = isConnected ? (prof.tag || "JOUE") : "";
+    }
+    if (clanInput) {
+        clanInput.disabled = !isConnected;
+        clanInput.value = isConnected ? (prof.clan || "") : "";
+    }
+    if (saveBtn) {
+        saveBtn.disabled = !isConnected;
+        saveBtn.textContent = isConnected ? "Enregistrer le profil" : "Connexion requise";
+    }
+
+    populateCosmeticSelect(emblemSelect, "Ardoise par défaut (aucun achat requis)", EMBLEM_COLORS, prof.emblemColor || "");
+    populateCosmeticSelect(tagColorSelect, "Couleur de Tag par défaut", TAG_COLORS, prof.tagColor || "");
+    populateCosmeticSelect(nameColorSelect, "Couleur de pseudo par défaut", NAME_COLORS, prof.nameColor || "");
+    populateCosmeticSelect(cursorSelect, "Curseur croix par défaut", CUSTOM_CURSORS, prof.cursor || "");
+    populateCosmeticSelect(quoteSelect, "Aucune citation affichée", PURCHASABLE_QUOTES, prof.quote || "");
+
+    renderProfilePreview();
+    renderStats();
+    renderGrades();
+    renderUnlockedItemsGrid();
+}
+
+[tagInput, clanInput, emblemSelect, tagColorSelect, nameColorSelect, cursorSelect, quoteSelect].forEach((el) => {
+    el?.addEventListener("input", () => {
+        if (el === tagInput) {
+            const clean = sanitizeTag(tagInput.value);
+            if (tagInput.value !== clean) tagInput.value = clean;
+        }
+        renderProfilePreview();
+    });
+    el?.addEventListener("change", renderProfilePreview);
+});
+
+profileForm?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    saveProfileToServer();
+});
+
+hydrateAll(null, null);
+
+const invPromise = window.fdProgressionReady
+    || fetch("/api/progression/me", { credentials: "same-origin" })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
+
+invPromise.then((data) => {
+    if (data?.user && data?.progression) {
+        hydrateAll(data.user, data.progression);
+    }
+});

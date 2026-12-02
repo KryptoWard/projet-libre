@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fight &amp; Draw — Fresque principale</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css?v=20261201">
+    <link rel="stylesheet" href="public/css/style.css?v=20261201c">
 </head>
 <body class="canvas-fullscreen-page">
     <header class="topbar">
@@ -73,8 +73,8 @@
                 <a href="connection.html" class="auth-continue">Se connecter</a>
             </div>
             <div id="pixel-stock-box" class="pixel-stock-box" hidden>
-                <p class="stock-count">Réserve : <strong id="pixel-stock">5</strong> / 10 pixels</p>
-                <p id="stock-timer" class="stock-timer">Prochain pixel dans 10s</p>
+                <p class="stock-count">Réserve : <strong id="pixel-stock">5</strong> pixels</p>
+                <p id="stock-timer" class="stock-timer">Prochain pixel dans 10 s</p>
             </div>
             <p id="selection-message" class="hint" aria-live="polite">Connecte-toi pour sélectionner une case et poser un pixel.</p>
             <p id="live-status" class="live-status" role="status" aria-live="polite">Connexion en direct…</p>
@@ -95,14 +95,19 @@
             <span id="confirmation-color-preview" class="confirmation-color-preview" aria-hidden="true"></span>
             <span id="confirmation-color-label"></span>
         </p>
+        <div id="reinforce-box" class="reinforce-box">
+            <p id="reinforce-label" class="reinforce-label">Solidification</p>
+            <div id="reinforce-options" class="reinforce-options"></div>
+            <p id="placement-cost-summary" class="placement-cost-summary">Coût : 1 pixel</p>
+        </div>
         <div class="confirmation-actions">
             <button id="cancel-pixel-placement" class="confirmation-cancel" type="button">Annuler</button>
             <button id="confirm-pixel-placement" class="confirmation-submit" type="button" autofocus>Confirmer la pose</button>
         </div>
     </dialog>
 
-    <script src="/api/socket.io/socket.io.js?v=20261201"></script>
-    <script src="public/js/catalog.js"></script>
-    <script src="public/js/main.js?v=20261201"></script>
+    <script src="/api/socket.io/socket.io.js?v=20261201c"></script>
+    <script src="public/js/catalog.js?v=20261201c"></script>
+    <script src="public/js/main.js?v=20261201c"></script>
 </body>
 </html>

@@ -76,9 +76,34 @@ const authReady = fetch("/api/auth/me", { credentials: "same-origin" })
 
 window.fdAuthReady = authReady;
 
+const GRADE_LABELS = {
+    staff: "Staff",
+    clan_leader: "Chef de clan",
+    clan_member: "Membre de clan",
+    builder: "Bâtisseur",
+    collector: "Collectionneur",
+    member: "Membre"
+};
+
+const progressionReady = authReady.then((user) => {
+    if (!user) return null;
+    return fetch("/api/progression/me", { credentials: "same-origin" })
+        .then((reponse) => reponse.ok ? reponse.json() : null)
+        .catch(() => null);
+});
+
+window.fdProgressionReady = progressionReady;
+
 const lienCompte = document.querySelector(".user-nav .nav-cta");
 const homeCurrencyAmount = document.querySelector(".currency-box .amount");
 const homePlayerStrip = document.querySelector(".player-strip");
+
+function getCatalogThemeHex(list, itemId) {
+    if (!itemId || typeof list === "undefined") return "";
+    const found = list.find((entry) => entry.id === itemId);
+    if (!found) return "";
+    return document.documentElement.dataset.theme === "light" ? found.lightHex : found.darkHex;
+}
 
 authReady.then((user) => {
     const pseudo = user?.username;
@@ -89,37 +114,55 @@ authReady.then((user) => {
         lienCompte.setAttribute("aria-label", `Compte de ${pseudo}`);
     }
 
+    if (!user && homeCurrencyAmount) {
+        homeCurrencyAmount.textContent = "?";
+    }
+});
+
+progressionReady.then((data) => {
+    const user = data?.user;
+    const progression = data?.progression;
+    const pseudo = user?.username;
+
     // Mise à jour des pièces et du pseudo sur accueil.html
     if (homeCurrencyAmount) {
-        if (user) {
-            const coins = Number(localStorage.getItem("fd_coins") ?? 1000);
-            homeCurrencyAmount.textContent = coins;
-        } else {
-            homeCurrencyAmount.textContent = "?";
-        }
+        homeCurrencyAmount.textContent = progression ? String(progression.coins) : "?";
     }
 
-    if (homePlayerStrip && pseudo) {
-        const pseudoSpan = homePlayerStrip.querySelector("span:first-child");
-        if (pseudoSpan) {
-            pseudoSpan.innerHTML = `<strong class="player-tag">[JOUEUR]</strong> ${pseudo}`;
+    if (homePlayerStrip && pseudo && progression) {
+        const profile = progression.profile || {};
+        const tagText = profile.tag ? String(profile.tag).toUpperCase().slice(0, 4) : "JOUE";
+        const clanText = profile.clan ? String(profile.clan).trim() : "Aucun";
+        const gradeText = GRADE_LABELS[profile.grade] || "Membre";
+
+        const identitySpan = document.querySelector("#home-player-identity") || homePlayerStrip.querySelector("span:first-child");
+        const clanSpan = document.querySelector("#home-player-clan");
+        const gradeSpan = document.querySelector("#home-player-grade");
+
+        if (identitySpan) {
+            identitySpan.textContent = "";
+            const strongTag = document.createElement("strong");
+            strongTag.className = "player-tag";
+            strongTag.textContent = `[${tagText}]`;
+            const tagHex = typeof TAG_COLORS !== "undefined" ? getCatalogThemeHex(TAG_COLORS, profile.tagColor) : "";
+            if (tagHex) strongTag.style.color = tagHex;
+
+            const nameNode = document.createElement("span");
+            nameNode.textContent = ` ${pseudo}`;
+            const nameHex = typeof NAME_COLORS !== "undefined" ? getCatalogThemeHex(NAME_COLORS, profile.nameColor) : "";
+            if (nameHex) nameNode.style.color = nameHex;
+
+            identitySpan.append(strongTag, nameNode);
         }
+        if (clanSpan) clanSpan.textContent = clanText || "Aucun";
+        if (gradeSpan) gradeSpan.textContent = gradeText;
     }
 });
 
 const boardWidth = 250;
 const boardHeight = 120;
 
-const unlockedPacks = JSON.parse(localStorage.getItem("fd_unlocked_packs") || "[]");
-const colors = typeof BASE_COLORS !== "undefined" ? [...BASE_COLORS] : ["#ffffff", "#222222"];
-
-if (typeof STORE_PACKS !== "undefined") {
-    STORE_PACKS.forEach((pack) => {
-        if (unlockedPacks.includes(pack.id)) {
-            colors.push(...pack.colors);
-        }
-    });
-}
+let colors = typeof BASE_COLORS !== "undefined" ? [...BASE_COLORS] : ["#ffffff", "#222222"];
 
 const canvas = document.querySelector("#pixel-board");
 const ctx = canvas?.getContext("2d");
@@ -139,6 +182,9 @@ const confirmationDialog = document.querySelector("#pixel-confirmation");
 const confirmationDescription = document.querySelector("#pixel-confirmation-description");
 const confirmationColorPreview = document.querySelector("#confirmation-color-preview");
 const confirmationColorLabel = document.querySelector("#confirmation-color-label");
+const reinforceLabel = document.querySelector("#reinforce-label");
+const reinforceOptions = document.querySelector("#reinforce-options");
+const placementCostSummary = document.querySelector("#placement-cost-summary");
 const cancelPlacementButton = document.querySelector("#cancel-pixel-placement");
 const confirmPlacementButton = document.querySelector("#confirm-pixel-placement");
 const liveStatus = document.querySelector("#live-status");
@@ -155,68 +201,23 @@ if (toggleControlsBtn && controlsPanel) {
 if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     const message = selectionMessageEl;
     const cellSize = 12;
-    canvas.width = boardWidth * cellSize;   // 1200 px
-    canvas.height = boardHeight * cellSize; // 720 px
+    canvas.width = boardWidth * cellSize;
+    canvas.height = boardHeight * cellSize;
 
     const stockBox = document.querySelector("#pixel-stock-box");
     const stockCountEl = document.querySelector("#pixel-stock");
     const stockTimerEl = document.querySelector("#stock-timer");
 
-    const MAX_PIXELS = 10;          // capacité max de la réserve
-    const RECHARGE_SECONDS = 10;    // 1 pixel gagné toutes les 10 secondes
-
-    // charge la réserve sauvegardée (5 pixels au départ)
-    let pixelStock = Number(localStorage.getItem("fd_pixel_stock") ?? 5);
-    let secondsLeft = RECHARGE_SECONDS;
+    let pixelStock = 5;
+    let regenIntervalMs = 10000;
+    let pixelsPerMinute = 6;
+    let nextPixelAt = Date.now() + regenIntervalMs;
+    let maxReinforce = 0;
+    let selectedReinforce = 0;
     let rechargeInterval = null;
 
-    function updateStockUI() {
-        if (!stockBox || !stockCountEl || !stockTimerEl) return;
-
-        stockCountEl.textContent = pixelStock;
-
-        if (pixelStock >= MAX_PIXELS) {
-        stockTimerEl.textContent = "Réserve pleine !";
-        } else {
-            stockTimerEl.textContent = `Prochain pixel dans ${secondsLeft}s`;
-        }
-
-        // Met à jour l'état du bouton Poser le pixel
-        if (utilisateurConnecte) {
-            if (pixelStock <= 0) {
-                placeButton.disabled = true;
-                placeButton.textContent = "Aucun pixel en réserve";
-            } else {
-                placeButton.textContent = "Poser le pixel";
-                placeButton.disabled = !selectedCoords;
-            }
-        }
-    }
-
-    function startPixelRecharge() {
-        if (rechargeInterval) return; // évite de lancer deux timers en même temps
-
-        rechargeInterval = setInterval(() => {
-            // Sécurité : ne recharge que si connecté et onglet actif
-            if (!utilisateurConnecte || document.hidden) return;
-
-            if (pixelStock < MAX_PIXELS) {
-                secondsLeft--;
-
-                if (secondsLeft <= 0) {
-                    pixelStock++;
-                    localStorage.setItem("fd_pixel_stock", String(pixelStock));
-                    secondsLeft = RECHARGE_SECONDS;
-                }
-            } else {
-                secondsLeft = RECHARGE_SECONDS;
-            }
-
-            updateStockUI();
-        }, 1000);
-    }
-
     const grid = Array.from({ length: boardHeight }, () => Array(boardWidth).fill("#ffffff"));
+    const cellMeta = Array.from({ length: boardHeight }, () => Array(boardWidth).fill(null));
     let selectedCoords = null;
     let selectedColor = colors[0];
     let utilisateurConnecte = null;
@@ -235,6 +236,72 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     let dragMoved = false;
     let startX = 0;
     let startY = 0;
+
+    function syncProgressionState(progression) {
+        if (!progression) return;
+        pixelStock = Number(progression.pixelStock ?? pixelStock);
+        regenIntervalMs = Number(progression.regenIntervalMs || 10000);
+        pixelsPerMinute = Number(progression.pixelsPerMinute || 6);
+        nextPixelAt = Date.now() + Number(progression.nextPixelMs ?? regenIntervalMs);
+        maxReinforce = Number(progression.maxReinforce || 0);
+
+        const purchases = Array.isArray(progression.purchases) ? progression.purchases : [];
+        colors = typeof BASE_COLORS !== "undefined" ? [...BASE_COLORS] : ["#ffffff", "#222222"];
+        if (typeof STORE_PACKS !== "undefined") {
+            STORE_PACKS.forEach((pack) => {
+                if (purchases.includes(pack.id)) {
+                    colors.push(...pack.colors);
+                }
+            });
+        }
+        rebuildPalette();
+
+        const cursorId = progression.profile?.cursor || "";
+        if (cursorId && typeof getCursorCssValue === "function") {
+            const cssCursor = getCursorCssValue(cursorId);
+            canvas.style.cursor = cssCursor || "";
+        } else {
+            canvas.style.cursor = "";
+        }
+
+        updateStockUI();
+    }
+
+    function updateStockUI() {
+        if (!stockBox || !stockCountEl || !stockTimerEl) return;
+
+        stockCountEl.textContent = String(pixelStock);
+        const remainingSeconds = Math.max(1, Math.ceil((nextPixelAt - Date.now()) / 1000));
+        stockTimerEl.textContent = `Prochain pixel dans ${remainingSeconds} s (${pixelsPerMinute} px/min)`;
+
+        // Met à jour l'état du bouton Poser le pixel
+        if (utilisateurConnecte) {
+            if (pixelStock <= 0) {
+                placeButton.disabled = true;
+                placeButton.textContent = "Aucun pixel en réserve";
+            } else {
+                placeButton.textContent = "Poser le pixel";
+                placeButton.disabled = !selectedCoords || !fresqueChargee || enregistrementEnCours;
+            }
+        }
+    }
+
+    function startPixelRecharge() {
+        if (rechargeInterval) return; // évite de lancer deux timers en même temps
+
+        rechargeInterval = setInterval(() => {
+            if (!utilisateurConnecte) return;
+
+            const now = Date.now();
+            if (now >= nextPixelAt) {
+                const gained = Math.floor((now - nextPixelAt) / regenIntervalMs) + 1;
+                pixelStock += gained;
+                nextPixelAt += gained * regenIntervalMs;
+            }
+
+            updateStockUI();
+        }, 250);
+    }
 
     function updateTransform() {
         // On redimensionne réellement le canvas au lieu de l'étirer avec scale()
@@ -348,16 +415,80 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         }
     }
 
+    function calculerCoutBase(x, y) {
+        const meta = cellMeta[y]?.[x];
+        if (
+            meta
+            && meta.username
+            && utilisateurConnecte
+            && meta.username !== utilisateurConnecte.username
+            && String(grid[y][x] || "").toLowerCase() !== "#ffffff"
+        ) {
+            return Math.max(1, Number(meta.strength || 1));
+        }
+        return 1;
+    }
+
+    function decrireCaseSelectionnee(x, y) {
+        const meta = cellMeta[y]?.[x];
+        const parts = [`Case (${x}, ${y})`];
+        if (meta?.username) parts.push(`par ${meta.username}`);
+        if (meta && meta.strength > 1) parts.push(`solidité ${meta.strength}`);
+        return `${parts.join(" · ")}. Appuie sur Entrée ou sur le bouton pour poser.`;
+    }
+
+    function rebuildPalette() {
+        const legend = palette.querySelector("legend");
+        palette.innerHTML = "";
+        if (legend) palette.append(legend);
+
+        if (!colors.includes(selectedColor)) {
+            selectedColor = colors[0];
+        }
+
+        colors.forEach((color, index) => {
+            const choice = document.createElement("button");
+            choice.className = "color-choice";
+            choice.type = "button";
+            choice.disabled = !utilisateurConnecte || !fresqueChargee || enregistrementEnCours;
+
+            if (color.startsWith("special:") && typeof SPECIAL_STYLES !== "undefined" && SPECIAL_STYLES[color]) {
+                choice.style.background = SPECIAL_STYLES[color].css;
+                choice.title = SPECIAL_STYLES[color].label;
+                choice.setAttribute("aria-label", SPECIAL_STYLES[color].label);
+            } else {
+                choice.style.backgroundColor = color;
+                choice.setAttribute("aria-label", "Couleur " + (index + 1));
+            }
+
+            if (color === selectedColor) choice.classList.add("is-selected");
+
+            choice.addEventListener("click", () => {
+                if (!utilisateurConnecte || !fresqueChargee || enregistrementEnCours) return;
+
+                const previousChoice = palette.querySelector(".color-choice.is-selected");
+                if (previousChoice) previousChoice.classList.remove("is-selected");
+                choice.classList.add("is-selected");
+                selectedColor = color;
+                message.textContent = selectedCoords
+                    ? decrireCaseSelectionnee(selectedCoords.x, selectedCoords.y)
+                    : "Couleur choisie. Clique une case ou utilise une flèche pour placer le curseur.";
+                canvas.focus({ preventScroll: true });
+            });
+
+            palette.append(choice);
+        });
+    }
+
     function mettreAJourEtatConnexion(estConnecte) {
         if (controlsPanel) controlsPanel.classList.toggle("is-locked", !estConnecte);
         if (viewport) viewport.classList.toggle("is-locked", !estConnecte);
         if (authLockNotice) authLockNotice.hidden = estConnecte;
-
         if (stockBox) stockBox.hidden = !estConnecte;
 
         if (estConnecte) {
-        updateStockUI();
-        startPixelRecharge();
+            updateStockUI();
+            startPixelRecharge();
         }
 
         palette.querySelectorAll(".color-choice").forEach((choice) => {
@@ -371,19 +502,27 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             message.textContent = "Connecte-toi pour sélectionner une case et poser un pixel.";
             drawBoard();
         } else {
-            placeButton.textContent = "Poser le pixel";
-            placeButton.disabled = !selectedCoords || !fresqueChargee || enregistrementEnCours;
+            if (pixelStock <= 0) {
+                placeButton.textContent = "Aucun pixel en réserve";
+                placeButton.disabled = true;
+            } else {
+                placeButton.textContent = "Poser le pixel";
+                placeButton.disabled = !selectedCoords || !fresqueChargee || enregistrementEnCours;
+            }
 
             if (erreurChargementFresque) {
                 message.textContent = "La fresque n'a pas pu être chargée. Recharge la page pour réessayer.";
             } else if (!fresqueChargee) {
                 message.textContent = "Chargement de la fresque…";
+            } else if (selectedCoords) {
+                message.textContent = decrireCaseSelectionnee(selectedCoords.x, selectedCoords.y);
             } else {
                 message.textContent = "Sélectionne une case dans la fresque.";
             }
         }
     }
 
+    rebuildPalette();
     updateTransform();
     drawBoard();
 
@@ -402,11 +541,16 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
 
             for (let y = 0; y < boardHeight; y++) {
                 grid[y].fill("#ffffff");
+                cellMeta[y].fill(null);
             }
 
             resultat.pixels.forEach((pixel) => {
                 if (pixel.x >= 0 && pixel.x < boardWidth && pixel.y >= 0 && pixel.y < boardHeight) {
                     grid[pixel.y][pixel.x] = pixel.color;
+                    cellMeta[pixel.y][pixel.x] = {
+                        username: pixel.username || null,
+                        strength: Math.max(1, Number(pixel.strength || 1))
+                    };
                 }
             });
 
@@ -433,6 +577,10 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         if (!couleurSimpleValide && !couleurSpecialeValide) return;
 
         grid[pixel.y][pixel.x] = pixel.color;
+        cellMeta[pixel.y][pixel.x] = {
+            username: pixel.username || null,
+            strength: Math.max(1, Number(pixel.strength || 1))
+        };
         drawBoard();
     }
 
@@ -526,8 +674,8 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
 
         if (x >= 0 && x < boardWidth && y >= 0 && y < boardHeight) {
             selectedCoords = { x, y };
-            placeButton.disabled = false;
-            message.textContent = `Case (${x}, ${y}) sélectionnée. Déplace-la avec les flèches ou appuie sur Entrée pour demander la pose.`;
+            updateStockUI();
+            message.textContent = decrireCaseSelectionnee(x, y);
             canvas.focus({ preventScroll: true });
             drawBoard();
         }
@@ -559,8 +707,8 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
                 x: Math.min(boardWidth - 1, Math.max(0, selectedCoords.x + mouvement.x)),
                 y: Math.min(boardHeight - 1, Math.max(0, selectedCoords.y + mouvement.y)),
             };
-            placeButton.disabled = false;
-            message.textContent = `Case (${selectedCoords.x}, ${selectedCoords.y}) sélectionnée. Appuie sur Entrée pour demander la pose.`;
+            updateStockUI();
+            message.textContent = decrireCaseSelectionnee(selectedCoords.x, selectedCoords.y);
             drawBoard();
             return;
         }
@@ -571,39 +719,6 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         }
     });
 
-    // Génération de la palette
-    colors.forEach((color, index) => {
-        const choice = document.createElement("button");
-        choice.className = "color-choice";
-        choice.type = "button";
-
-        if (color.startsWith("special:") && typeof SPECIAL_STYLES !== "undefined" && SPECIAL_STYLES[color]) {
-            choice.style.background = SPECIAL_STYLES[color].css;
-            choice.title = SPECIAL_STYLES[color].label;
-            choice.setAttribute("aria-label", SPECIAL_STYLES[color].label);
-        } else {
-            choice.style.backgroundColor = color;
-            choice.setAttribute("aria-label", "Couleur " + (index + 1));
-        }
-
-        if (index === 0) choice.classList.add("is-selected");
-
-        choice.addEventListener("click", () => {
-            if (!utilisateurConnecte || !fresqueChargee || enregistrementEnCours) return;
-
-            const previousChoice = document.querySelector(".color-choice.is-selected");
-            if (previousChoice) previousChoice.classList.remove("is-selected");
-            choice.classList.add("is-selected");
-            selectedColor = color;
-            message.textContent = selectedCoords
-                ? `Case (${selectedCoords.x}, ${selectedCoords.y}) sélectionnée. Appuie sur Entrée pour demander la pose.`
-                : "Couleur choisie. Clique une case ou utilise une flèche pour placer le curseur.";
-            canvas.focus({ preventScroll: true });
-        });
-
-        palette.append(choice);
-    });
-
     mettreAJourEtatConnexion(false);
 
     authReady.then((user) => {
@@ -611,26 +726,85 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         mettreAJourEtatConnexion(Boolean(user));
     });
 
+    progressionReady.then((data) => {
+        if (data?.progression) {
+            syncProgressionState(data.progression);
+        }
+    });
+
+    function majResumeCoutConfirmation() {
+        if (!selectedCoords || !placementCostSummary) return;
+        const coutBase = calculerCoutBase(selectedCoords.x, selectedCoords.y);
+        const coutTotal = coutBase + selectedReinforce;
+        const suffisant = pixelStock >= coutTotal;
+
+        if (coutBase > 1) {
+            placementCostSummary.textContent = `Case adverse solidité ${coutBase} + renfort +${selectedReinforce} = ${coutTotal} pixels (réserve : ${pixelStock})`;
+        } else if (selectedReinforce > 0) {
+            placementCostSummary.textContent = `Pose 1 px + solidification +${selectedReinforce} px = ${coutTotal} pixels (solidité finale ${1 + selectedReinforce})`;
+        } else {
+            placementCostSummary.textContent = `Coût : 1 pixel (réserve : ${pixelStock})`;
+        }
+
+        placementCostSummary.classList.toggle("form-message-error", !suffisant);
+        if (confirmPlacementButton) {
+            confirmPlacementButton.disabled = !suffisant;
+        }
+    }
+
+    function renderReinforceChoices() {
+        if (!reinforceOptions || !reinforceLabel) return;
+        reinforceOptions.innerHTML = "";
+        selectedReinforce = 0;
+
+        if (maxReinforce <= 0) {
+            reinforceLabel.textContent = "Solidification verrouillée (déblocable dans la boutique)";
+            majResumeCoutConfirmation();
+            return;
+        }
+
+        reinforceLabel.textContent = `Solidification disponible (jusqu'à +${maxReinforce})`;
+        for (let level = 0; level <= maxReinforce; level++) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "reinforce-choice";
+            if (level === 0) btn.classList.add("is-selected");
+            btn.textContent = level === 0 ? "Normal (+0)" : `+${level} (+${level} px)`;
+            btn.addEventListener("click", () => {
+                selectedReinforce = level;
+                reinforceOptions.querySelectorAll(".reinforce-choice").forEach((b) => {
+                    b.classList.toggle("is-selected", b === btn);
+                });
+                majResumeCoutConfirmation();
+            });
+            reinforceOptions.append(btn);
+        }
+
+        majResumeCoutConfirmation();
+    }
+
     function ouvrirConfirmationPose() {
-        if (!utilisateurConnecte || !selectedCoords || pixelStock <= 0) return;
-        if (!utilisateurConnecte || !fresqueChargee || !selectedCoords || enregistrementEnCours) return;
+        if (!utilisateurConnecte || !fresqueChargee || !selectedCoords || enregistrementEnCours || pixelStock <= 0) return;
 
         // le dialogue montre la case et sa couleur avant toute écriture dans la base.
         const couleurSpeciale = typeof SPECIAL_STYLES !== "undefined" ? SPECIAL_STYLES[selectedColor] : null;
-        confirmationDescription.textContent = `Tu vas modifier la case (${selectedCoords.x}, ${selectedCoords.y}) avec cette couleur :`;
+        const meta = cellMeta[selectedCoords.y]?.[selectedCoords.x];
+        const infoAuteur = meta?.username ? ` (occupée par ${meta.username})` : "";
+        confirmationDescription.textContent = `Tu vas modifier la case (${selectedCoords.x}, ${selectedCoords.y})${infoAuteur} avec cette couleur :`;
         confirmationColorPreview.style.background = couleurSpeciale ? couleurSpeciale.css : selectedColor;
         confirmationColorLabel.textContent = couleurSpeciale ? couleurSpeciale.label : selectedColor.toUpperCase();
+        renderReinforceChoices();
         confirmationDialog.showModal();
         confirmPlacementButton.focus();
     }
 
     async function enregistrerPixel() {
-        if (!utilisateurConnecte || !selectedCoords || pixelStock <= 0) return;
-        if (!utilisateurConnecte || !fresqueChargee || !selectedCoords || enregistrementEnCours) return;
+        if (!utilisateurConnecte || !fresqueChargee || !selectedCoords || enregistrementEnCours || pixelStock <= 0) return;
 
         // le pixel ne change dans la grille qu'après la confirmation du serveur.
         const caseChoisie = { ...selectedCoords };
         const couleurChoisie = selectedColor;
+        const renfortChoisi = selectedReinforce;
         enregistrementEnCours = true;
         placeButton.disabled = true;
         palette.querySelectorAll(".color-choice").forEach((choice) => {
@@ -643,7 +817,12 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
                 method: "POST",
                 credentials: "same-origin",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ x: caseChoisie.x, y: caseChoisie.y, color: couleurChoisie }),
+                body: JSON.stringify({
+                    x: caseChoisie.x,
+                    y: caseChoisie.y,
+                    color: couleurChoisie,
+                    reinforce: renfortChoisi
+                }),
             });
             const resultat = await reponse.json();
 
@@ -657,7 +836,22 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             }
 
             grid[caseChoisie.y][caseChoisie.x] = resultat.pixel.color;
-            message.textContent = `Pixel enregistré en (${caseChoisie.x}, ${caseChoisie.y}). Déplace la case pour continuer.`;
+            cellMeta[caseChoisie.y][caseChoisie.x] = {
+                username: resultat.pixel.username || utilisateurConnecte?.username || null,
+                strength: Math.max(1, Number(resultat.pixel.strength || 1))
+            };
+
+            if (resultat.progression) {
+                syncProgressionState(resultat.progression);
+            }
+
+            const bonusText = resultat.coinsEarned > 0
+                ? ` +${resultat.coinsEarned} pièces gagnées pour tes 500 pixels posés.`
+                : "";
+            const solidText = resultat.pixel.strength > 1
+                ? ` (solidité ${resultat.pixel.strength})`
+                : "";
+            message.textContent = `Pixel enregistré en (${caseChoisie.x}, ${caseChoisie.y})${solidText}.${bonusText}`;
             drawBoard();
             canvas.focus({ preventScroll: true });
         } catch (_erreur) {
@@ -671,12 +865,9 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
                 palette.querySelectorAll(".color-choice").forEach((choice) => {
                     choice.disabled = !fresqueChargee;
                 });
-                placeButton.disabled = !selectedCoords || !fresqueChargee;
+                updateStockUI();
             }
         }
-        pixelStock--;
-        localStorage.setItem("fd_pixel_stock", String(pixelStock));
-        updateStockUI();
     }
 
     placeButton.addEventListener("click", ouvrirConfirmationPose);

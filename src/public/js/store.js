@@ -1,35 +1,250 @@
-const storeGrid = document.querySelector("#store-grid");
+const storeSectionsEl = document.querySelector("#store-sections");
 const storeBalanceEl = document.querySelector("#store-balance");
-const storeMessage = document.querySelector("#store-message");
+const storeRewardHintEl = document.querySelector("#store-reward-hint");
+const storeMessageEl = document.querySelector("#store-message");
+const storeTabButtons = Array.from(document.querySelectorAll(".store-tab"));
 
-// solde temporaire en localStorage (à relier à la BDD plus tard)
-let coins = Number(localStorage.getItem("fd_coins") ?? 1000);
-let unlocked = JSON.parse(localStorage.getItem("fd_unlocked_packs") || "[]");
-let utilisateurConnecte = null;
+let storeUser = null;
+let storeProgression = null;
+let activeCategory = "all";
+let purchaseInFlight = false;
 
-function renderBalance() {
+function showStoreFeedback(text, isError = false) {
+    if (!storeMessageEl) return;
+    storeMessageEl.textContent = text;
+    storeMessageEl.classList.toggle("form-message-error", isError);
+    storeMessageEl.hidden = false;
+}
+
+function getThemeColorHex(item) {
+    const isLight = document.documentElement.dataset.theme === "light";
+    return isLight ? item.lightHex : item.darkHex;
+}
+
+function renderStoreHeader() {
     if (!storeBalanceEl) return;
 
-    if (!utilisateurConnecte) {
+    if (!storeUser || !storeProgression) {
         storeBalanceEl.innerHTML = '<a href="connection.html" class="store-login-link">Connectez-vous pour voir vos pièces</a>';
+        if (storeRewardHintEl) {
+            storeRewardHintEl.textContent = "Gagne 100 pièces tous les 500 pixels posés sur la fresque.";
+        }
         return;
     }
 
-    storeBalanceEl.innerHTML = `Tes pièces : <strong id="store-coins">${coins}</strong> 🪙`;
+    storeBalanceEl.textContent = "";
+    const coinBadge = document.createElement("span");
+    coinBadge.className = "coin-square";
+    coinBadge.setAttribute("aria-hidden", "true");
+    const strongCoins = document.createElement("strong");
+    strongCoins.id = "store-coins";
+    strongCoins.textContent = String(storeProgression.coins);
+    storeBalanceEl.append("Pièces : ", strongCoins, " ", coinBadge);
+
+    if (storeRewardHintEl) {
+        storeRewardHintEl.textContent = `Progression récompense : ${storeProgression.rewardProgress} / ${storeProgression.rewardStep} pixels posés (+${storeProgression.rewardCoins} pièces au prochain palier).`;
+    }
 }
 
-function renderStore() {
-    if (!storeGrid) return;
-    renderBalance();
-    storeGrid.innerHTML = "";
+async function buyFromServer(payload) {
+    if (purchaseInFlight || !storeUser) return;
+    purchaseInFlight = true;
+    renderAllSections();
+
+    try {
+        const response = await fetch("/api/progression/buy", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+        const result = await response.json().catch(() => null);
+
+        if (!response.ok || !result) {
+            showStoreFeedback(result?.message || "L'achat n'a pas pu être validé par le serveur.", true);
+            return;
+        }
+
+        storeProgression = result.progression;
+        showStoreFeedback(result.message || "Achat validé.", false);
+    } catch (_error) {
+        showStoreFeedback("Le serveur ne répond pas. Réessaie dans un instant.", true);
+    } finally {
+        purchaseInFlight = false;
+        renderStoreHeader();
+        renderAllSections();
+    }
+}
+
+function createLevelPips(currentLevel, maxLevel) {
+    const row = document.createElement("div");
+    row.className = "upgrade-pips";
+    row.setAttribute("aria-label", `Niveau ${currentLevel} sur ${maxLevel}`);
+    for (let i = 1; i <= maxLevel; i++) {
+        const pip = document.createElement("span");
+        pip.className = "upgrade-pip";
+        if (i <= currentLevel) pip.classList.add("is-filled");
+        row.append(pip);
+    }
+    return row;
+}
+
+function buildUpgradeSection() {
+    const section = document.createElement("section");
+    section.className = "store-category-block";
+
+    const heading = document.createElement("h2");
+    heading.className = "store-category-title";
+    heading.textContent = "Améliorations évolutives";
+
+    const sub = document.createElement("p");
+    sub.className = "store-category-desc";
+    sub.textContent = "Chaque niveau améliore durablement ton compte et augmente le prix du palier suivant.";
+
+    const grid = document.createElement("div");
+    grid.className = "upgrade-grid";
+
+    const regenLvl = storeProgression ? storeProgression.regenLevel : 0;
+    const maxRegen = REGEN_LEVELS.length - 1;
+    const currentRegenObj = REGEN_LEVELS[regenLvl] || REGEN_LEVELS[0];
+    const nextRegenObj = REGEN_LEVELS[regenLvl + 1] || null;
+
+    const regenCard = document.createElement("article");
+    regenCard.className = "page-content store-card upgrade-card";
+
+    const regenTop = document.createElement("div");
+    regenTop.className = "upgrade-card-head";
+    const regenTitle = document.createElement("h3");
+    regenTitle.textContent = "Cadence de régénération";
+    const regenBadge = document.createElement("span");
+    regenBadge.className = "upgrade-lvl-badge";
+    regenBadge.textContent = `Niv. ${regenLvl} / ${maxRegen}`;
+    regenTop.append(regenTitle, regenBadge);
+
+    const regenPips = createLevelPips(regenLvl, maxRegen);
+
+    const regenCurrent = document.createElement("p");
+    regenCurrent.className = "upgrade-current-stat";
+    regenCurrent.textContent = `Actuel : ${currentRegenObj.pixelsPerMinute} pixels / min (1 pixel toutes les ${(currentRegenObj.intervalMs / 1000).toString().replace(".", ",")} s)`;
+
+    const regenNext = document.createElement("p");
+    regenNext.className = "settings-desc";
+    regenNext.textContent = nextRegenObj
+        ? `Prochain niveau : ${nextRegenObj.description}`
+        : "Tu as atteint la cadence maximale disponible.";
+
+    const regenBtn = document.createElement("button");
+    regenBtn.type = "button";
+    regenBtn.className = "auth-submit store-buy-btn";
+
+    if (!storeUser || !storeProgression) {
+        regenBtn.textContent = `Connexion requise (${REGEN_LEVELS[1].price} pièces)`;
+        regenBtn.disabled = true;
+    } else if (!nextRegenObj) {
+        regenBtn.textContent = "Niveau maximum atteint";
+        regenBtn.disabled = true;
+    } else {
+        regenBtn.textContent = `Passer Niv. ${nextRegenObj.level} (${nextRegenObj.price} pièces)`;
+        regenBtn.disabled = purchaseInFlight;
+        regenBtn.addEventListener("click", () => buyFromServer({ type: "upgrade_regen" }));
+    }
+
+    regenCard.append(regenTop, regenPips, regenCurrent, regenNext, regenBtn);
+
+    const solidLvl = storeProgression ? storeProgression.solidifyLevel : 0;
+    const maxSolid = SOLIDIFY_LEVELS.length - 1;
+    const currentSolidObj = SOLIDIFY_LEVELS[solidLvl] || SOLIDIFY_LEVELS[0];
+    const nextSolidObj = SOLIDIFY_LEVELS[solidLvl + 1] || null;
+
+    const solidCard = document.createElement("article");
+    solidCard.className = "page-content store-card upgrade-card";
+
+    const solidTop = document.createElement("div");
+    solidTop.className = "upgrade-card-head";
+    const solidTitle = document.createElement("h3");
+    solidTitle.textContent = "Option de solidification";
+    const solidBadge = document.createElement("span");
+    solidBadge.className = "upgrade-lvl-badge";
+    solidBadge.textContent = solidLvl === 0 ? "Verrouillé" : `Niv. ${solidLvl} / ${maxSolid}`;
+    solidTop.append(solidTitle, solidBadge);
+
+    const solidPips = createLevelPips(solidLvl, maxSolid);
+
+    const solidCurrent = document.createElement("p");
+    solidCurrent.className = "upgrade-current-stat";
+    solidCurrent.textContent = solidLvl === 0
+        ? "Actuel : non débloqué (tes pixels ont une solidité de 1)"
+        : `Actuel : renfort possible jusqu'à +${currentSolidObj.maxReinforce} (solidité max ${1 + currentSolidObj.maxReinforce})`;
+
+    const solidNext = document.createElement("p");
+    solidNext.className = "settings-desc";
+    solidNext.textContent = nextSolidObj
+        ? `Prochain niveau : ${nextSolidObj.description}`
+        : "Tu as débloqué le niveau maximal de solidification.";
+
+    const solidBtn = document.createElement("button");
+    solidBtn.type = "button";
+    solidBtn.className = "auth-submit store-buy-btn";
+
+    if (!storeUser || !storeProgression) {
+        solidBtn.textContent = `Connexion requise (${SOLIDIFY_LEVELS[1].price} pièces)`;
+        solidBtn.disabled = true;
+    } else if (!nextSolidObj) {
+        solidBtn.textContent = "Niveau maximum atteint";
+        solidBtn.disabled = true;
+    } else {
+        const actionLabel = solidLvl === 0 ? "Débloquer" : `Passer Niv. ${nextSolidObj.level}`;
+        solidBtn.textContent = `${actionLabel} (${nextSolidObj.price} pièces)`;
+        solidBtn.disabled = purchaseInFlight;
+        solidBtn.addEventListener("click", () => buyFromServer({ type: "upgrade_solidify" }));
+    }
+
+    solidCard.append(solidTop, solidPips, solidCurrent, solidNext, solidBtn);
+    grid.append(regenCard, solidCard);
+    section.append(heading, sub, grid);
+    return section;
+}
+
+function createBuyButton(item) {
+    const owned = Boolean(storeUser && storeProgression?.purchases?.includes(item.id));
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "auth-submit store-buy-btn";
+
+    if (!storeUser || !storeProgression) {
+        btn.textContent = `Connexion requise (${item.price} pièces)`;
+        btn.disabled = true;
+    } else if (owned) {
+        btn.textContent = "Débloqué";
+        btn.disabled = true;
+    } else {
+        btn.textContent = `Acheter (${item.price} pièces)`;
+        btn.disabled = purchaseInFlight;
+        btn.addEventListener("click", () => buyFromServer({ type: "item", itemId: item.id }));
+    }
+    return btn;
+}
+
+function buildPacksSection() {
+    const section = document.createElement("section");
+    section.className = "store-category-block";
+
+    const heading = document.createElement("h2");
+    heading.className = "store-category-title";
+    heading.textContent = "Packs de couleurs pour la fresque";
+
+    const sub = document.createElement("p");
+    sub.className = "store-category-desc";
+    sub.textContent = "Ajoute des nuances exclusives à ta palette de jeu sur les fresques.";
+
+    const grid = document.createElement("div");
+    grid.className = "store-grid";
 
     STORE_PACKS.forEach((pack) => {
-        const isOwned = Boolean(utilisateurConnecte) && unlocked.includes(pack.id);
-
         const card = document.createElement("article");
         card.className = "page-content store-card";
 
-        // Aperçu des pastilles de couleur du pack
+        const top = document.createElement("div");
         const swatches = document.createElement("div");
         swatches.className = "pack-swatches";
         pack.colors.forEach((c) => {
@@ -43,58 +258,255 @@ function renderStore() {
             swatches.append(dot);
         });
 
-        const title = document.createElement("h2");
+        const title = document.createElement("h3");
         title.textContent = pack.name;
 
         const desc = document.createElement("p");
         desc.className = "settings-desc";
         desc.textContent = pack.description;
 
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "auth-submit";
-
-        if (!utilisateurConnecte) {
-            btn.textContent = `Connexion requise (${pack.price} pièces)`;
-            btn.disabled = true;
-        } else if (isOwned) {
-            btn.textContent = "Débloqué ✓";
-            btn.disabled = true;
-        } else {
-            btn.textContent = `Acheter (${pack.price} pièces)`;
-            btn.addEventListener("click", () => {
-                if (coins < pack.price) {
-                    storeMessage.textContent = "Tu n'as pas assez de pièces pour ce pack.";
-                    storeMessage.classList.add("form-message-error");
-                    storeMessage.hidden = false;
-                    return;
-                }
-
-                coins -= pack.price;
-                unlocked.push(pack.id);
-                localStorage.setItem("fd_coins", String(coins));
-                localStorage.setItem("fd_unlocked_packs", JSON.stringify(unlocked));
-
-                storeMessage.textContent = `Pack « ${pack.name} » débloqué ! Va sur la fresque pour l'utiliser.`;
-                storeMessage.classList.remove("form-message-error");
-                storeMessage.hidden = false;
-                renderStore();
-            });
-        }
-
-        card.append(swatches, title, desc, btn);
-        storeGrid.append(card);
+        top.append(swatches, title, desc);
+        card.append(top, createBuyButton(pack));
+        grid.append(card);
     });
+
+    section.append(heading, sub, grid);
+    return section;
 }
 
-renderStore();
+function buildIdentityColorsSection() {
+    const section = document.createElement("section");
+    section.className = "store-category-block";
 
-const authPromise = window.fdAuthReady || fetch("/api/auth/me", { credentials: "same-origin" })
-    .then((reponse) => reponse.ok ? reponse.json() : null)
-    .then((resultat) => resultat?.user || null)
-    .catch(() => null);
+    const heading = document.createElement("h2");
+    heading.className = "store-category-title";
+    heading.textContent = "Couleurs d'emblème, de Tag et de Pseudo";
 
-authPromise.then((user) => {
-    utilisateurConnecte = user;
-    renderStore();
+    const sub = document.createElement("p");
+    sub.className = "store-category-desc";
+    sub.textContent = "Personnalise ta carte joueur et ton affichage sur l'accueil. Une fois achetées, équipe-les dans ton inventaire.";
+
+    const grid = document.createElement("div");
+    grid.className = "store-grid";
+
+    EMBLEM_COLORS.forEach((item) => {
+        const card = document.createElement("article");
+        card.className = "page-content store-card";
+
+        const top = document.createElement("div");
+        const preview = document.createElement("div");
+        preview.className = "cosmetic-preview-box";
+        const emblem = document.createElement("span");
+        emblem.className = "store-emblem-sample";
+        emblem.textContent = (storeUser?.username || "FD").slice(0, 2).toUpperCase();
+        if (item.value.startsWith("special:") && SPECIAL_STYLES[item.value]) {
+            emblem.style.background = SPECIAL_STYLES[item.value].css;
+            emblem.style.color = "#151c24";
+        } else {
+            emblem.style.backgroundColor = item.value;
+            emblem.style.color = "#fff3d6";
+        }
+        preview.append(emblem);
+
+        const title = document.createElement("h3");
+        title.textContent = item.name;
+        const desc = document.createElement("p");
+        desc.className = "settings-desc";
+        desc.textContent = item.description;
+
+        top.append(preview, title, desc);
+        card.append(top, createBuyButton(item));
+        grid.append(card);
+    });
+
+    TAG_COLORS.forEach((item) => {
+        const card = document.createElement("article");
+        card.className = "page-content store-card";
+
+        const top = document.createElement("div");
+        const preview = document.createElement("div");
+        preview.className = "cosmetic-preview-box";
+        const tagSample = document.createElement("span");
+        tagSample.className = "store-tag-sample";
+        tagSample.style.color = getThemeColorHex(item);
+        const currentTag = storeProgression?.profile?.tag || "TAG";
+        tagSample.textContent = `[${currentTag}]`;
+        const namePart = document.createElement("span");
+        namePart.className = "store-sample-muted";
+        namePart.textContent = storeUser?.username || "Pseudo";
+        preview.append(tagSample, namePart);
+
+        const title = document.createElement("h3");
+        title.textContent = item.name;
+        const desc = document.createElement("p");
+        desc.className = "settings-desc";
+        desc.textContent = item.description;
+
+        top.append(preview, title, desc);
+        card.append(top, createBuyButton(item));
+        grid.append(card);
+    });
+
+    NAME_COLORS.forEach((item) => {
+        const card = document.createElement("article");
+        card.className = "page-content store-card";
+
+        const top = document.createElement("div");
+        const preview = document.createElement("div");
+        preview.className = "cosmetic-preview-box";
+        const tagPart = document.createElement("span");
+        tagPart.className = "store-sample-muted";
+        tagPart.textContent = `[${storeProgression?.profile?.tag || "JOUE"}]`;
+        const nameSample = document.createElement("strong");
+        nameSample.className = "store-name-sample";
+        nameSample.style.color = getThemeColorHex(item);
+        nameSample.textContent = storeUser?.username || "Pseudo";
+        preview.append(tagPart, nameSample);
+
+        const title = document.createElement("h3");
+        title.textContent = item.name;
+        const desc = document.createElement("p");
+        desc.className = "settings-desc";
+        desc.textContent = item.description;
+
+        top.append(preview, title, desc);
+        card.append(top, createBuyButton(item));
+        grid.append(card);
+    });
+
+    section.append(heading, sub, grid);
+    return section;
+}
+
+function buildCursorsSection() {
+    const section = document.createElement("section");
+    section.className = "store-category-block";
+
+    const heading = document.createElement("h2");
+    heading.className = "store-category-title";
+    heading.textContent = "Curseurs personnalisés";
+
+    const sub = document.createElement("p");
+    sub.className = "store-category-desc";
+    sub.textContent = "Survole l'aperçu d'une carte pour essayer le curseur avant de l'acheter.";
+
+    const grid = document.createElement("div");
+    grid.className = "store-grid";
+
+    CUSTOM_CURSORS.forEach((cursorItem) => {
+        const card = document.createElement("article");
+        card.className = "page-content store-card";
+
+        const top = document.createElement("div");
+        const preview = document.createElement("div");
+        preview.className = "cosmetic-preview-box cursor-preview-zone";
+        preview.style.cursor = getCursorCssValue(cursorItem.id);
+
+        const iconWrap = document.createElement("span");
+        iconWrap.className = "cursor-svg-display";
+        iconWrap.innerHTML = cursorItem.svg;
+
+        const hint = document.createElement("span");
+        hint.className = "cursor-hover-hint";
+        hint.textContent = "Survole ici pour tester";
+        preview.append(iconWrap, hint);
+
+        const title = document.createElement("h3");
+        title.textContent = cursorItem.name;
+        const desc = document.createElement("p");
+        desc.className = "settings-desc";
+        desc.textContent = cursorItem.description;
+
+        top.append(preview, title, desc);
+        card.append(top, createBuyButton(cursorItem));
+        grid.append(card);
+    });
+
+    section.append(heading, sub, grid);
+    return section;
+}
+
+function buildQuotesSection() {
+    const section = document.createElement("section");
+    section.className = "store-category-block";
+
+    const heading = document.createElement("h2");
+    heading.className = "store-category-title";
+    heading.textContent = "Citations de profil";
+
+    const sub = document.createElement("p");
+    sub.className = "store-category-desc";
+    sub.textContent = "Débloque une citation officielle pour l'afficher au bas de ta carte joueur.";
+
+    const grid = document.createElement("div");
+    grid.className = "store-grid";
+
+    PURCHASABLE_QUOTES.forEach((quoteItem) => {
+        const card = document.createElement("article");
+        card.className = "page-content store-card";
+
+        const top = document.createElement("div");
+        const title = document.createElement("h3");
+        title.textContent = quoteItem.name;
+
+        const quoteBox = document.createElement("blockquote");
+        quoteBox.className = "store-quote-sample";
+        quoteBox.textContent = `« ${quoteItem.text} »`;
+
+        top.append(title, quoteBox);
+        card.append(top, createBuyButton(quoteItem));
+        grid.append(card);
+    });
+
+    section.append(heading, sub, grid);
+    return section;
+}
+
+function renderAllSections() {
+    if (!storeSectionsEl) return;
+    storeSectionsEl.innerHTML = "";
+
+    if (activeCategory === "all" || activeCategory === "upgrades") {
+        storeSectionsEl.append(buildUpgradeSection());
+    }
+    if (activeCategory === "all" || activeCategory === "packs") {
+        storeSectionsEl.append(buildPacksSection());
+    }
+    if (activeCategory === "all" || activeCategory === "identity") {
+        storeSectionsEl.append(buildIdentityColorsSection());
+    }
+    if (activeCategory === "all" || activeCategory === "cursors") {
+        storeSectionsEl.append(buildCursorsSection());
+    }
+    if (activeCategory === "all" || activeCategory === "quotes") {
+        storeSectionsEl.append(buildQuotesSection());
+    }
+}
+
+storeTabButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+        activeCategory = btn.dataset.category || "all";
+        storeTabButtons.forEach((b) => b.classList.toggle("is-active", b === btn));
+        renderAllSections();
+    });
+});
+
+renderStoreHeader();
+renderAllSections();
+
+const storeInitPromise = window.fdProgressionReady
+    || fetch("/api/progression/me", { credentials: "same-origin" })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
+
+storeInitPromise.then((data) => {
+    if (data?.user && data?.progression) {
+        storeUser = data.user;
+        storeProgression = data.progression;
+    } else {
+        storeUser = null;
+        storeProgression = null;
+    }
+    renderStoreHeader();
+    renderAllSections();
 });

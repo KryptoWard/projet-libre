@@ -6,14 +6,123 @@ const BASE_COLORS = [
     "#ff7ab6", "#e91e63", "#880e4f", "#8d5a3b", "#4e342e"
 ];
 
+const REWARD_PIXELS_STEP = 500;
+const REWARD_COINS_AMOUNT = 100;
+
+const REGEN_LEVELS = [
+    {
+        level: 0,
+        pixelsPerMinute: 6,
+        intervalMs: 10000,
+        price: 0,
+        description: "Cadence de départ : 6 pixels par minute (1 pixel toutes les 10 s)."
+    },
+    {
+        level: 1,
+        pixelsPerMinute: 8,
+        intervalMs: 7500,
+        price: 100,
+        description: "Passe à 8 pixels par minute (1 pixel toutes les 7,5 s)."
+    },
+    {
+        level: 2,
+        pixelsPerMinute: 10,
+        intervalMs: 6000,
+        price: 200,
+        description: "Passe à 10 pixels par minute (1 pixel toutes les 6 s)."
+    },
+    {
+        level: 3,
+        pixelsPerMinute: 12,
+        intervalMs: 5000,
+        price: 350,
+        description: "Passe à 12 pixels par minute (1 pixel toutes les 5 s)."
+    },
+    {
+        level: 4,
+        pixelsPerMinute: 15,
+        intervalMs: 4000,
+        price: 550,
+        description: "Passe à 15 pixels par minute (1 pixel toutes les 4 s)."
+    },
+    {
+        level: 5,
+        pixelsPerMinute: 20,
+        intervalMs: 3000,
+        price: 800,
+        description: "Cadence maximale : 20 pixels par minute (1 pixel toutes les 3 s)."
+    }
+];
+
+const SOLIDIFY_LEVELS = [
+    {
+        level: 0,
+        maxReinforce: 0,
+        price: 0,
+        description: "Option verrouillée : pose standard de solidité 1."
+    },
+    {
+        level: 1,
+        maxReinforce: 1,
+        price: 120,
+        description: "Débloque l'option : renforce une case de +1 en payant 1 pixel supplémentaire."
+    },
+    {
+        level: 2,
+        maxReinforce: 2,
+        price: 250,
+        description: "Permet de renforcer une case jusqu'à +2 en payant 2 pixels supplémentaires."
+    },
+    {
+        level: 3,
+        maxReinforce: 3,
+        price: 450,
+        description: "Permet de renforcer une case jusqu'à +3 en payant 3 pixels supplémentaires."
+    },
+    {
+        level: 4,
+        maxReinforce: 4,
+        price: 700,
+        description: "Solidification maximale : renforce jusqu'à +4 en payant 4 pixels supplémentaires."
+    }
+];
+
 // Catalogue de la boutique
 const STORE_PACKS = [
+    {
+        id: "pack_greys",
+        name: "Pack 5 Nuances de Gris",
+        description: "Du blanc cassé au gris anthracite pour des ombrages nets.",
+        price: 80,
+        colors: ["#d9d9d9", "#b3b3b3", "#8c8c8c", "#666666", "#404040"]
+    },
+    {
+        id: "pack_skin",
+        name: "Pack Portraits & Tons chair",
+        description: "5 nuances naturelles pour dessiner des visages et personnages.",
+        price: 90,
+        colors: ["#ffe0bd", "#ffcd94", "#eac086", "#c68642", "#5c3818"]
+    },
     {
         id: "pack_metal",
         name: "Pack Or & Métaux précieux",
         description: "3 teintes métallisées avec reflet brillant intégré sur chaque pixel.",
         price: 100,
         colors: ["special:gold", "special:silver", "special:bronze"]
+    },
+    {
+        id: "pack_pastel",
+        name: "Pack Pastel Doux",
+        description: "5 teintes claires : rose poudré, lavande, menthe, pêche et bleu ciel.",
+        price: 110,
+        colors: ["#ffb5c2", "#cdb4db", "#b8e0d2", "#ffd6a5", "#a2d2ff"]
+    },
+    {
+        id: "pack_earth",
+        name: "Pack Forêt & Minéraux",
+        description: "5 couleurs organiques : sapin, mousse, sable, ocre cuit et ardoise.",
+        price: 120,
+        colors: ["#2d4c1e", "#6b8e23", "#d2b48c", "#a0522d", "#36454f"]
     },
     {
         id: "pack_gradient",
@@ -23,26 +132,95 @@ const STORE_PACKS = [
         colors: ["special:sunset", "special:ocean", "special:galaxy"]
     },
     {
-        id: "pack_neon",
-        name: "Pack Néon",
-        description: "5 couleurs fluorescentes ultra-vives.",
-        price: 200,
-        colors: ["#39ff14", "#ff073a", "#00f3ff", "#fe019a", "#fff01f"]
+        id: "pack_cyber",
+        name: "Pack Nocturne & Synthwave",
+        description: "5 couleurs contrastées : nuit profonde, magenta, cyan, violet et ambre.",
+        price: 160,
+        colors: ["#1b003a", "#ff2a85", "#00f5d4", "#7b2cbf", "#f9c80e"]
     },
     {
-        id: "pack_greys",
-        name: "Pack 5 Nuances de Gris",
-        description: "Du blanc cassé au gris anthracite pour des ombrages parfaits.",
-        price: 100,
-        colors: ["#d9d9d9", "#b3b3b3", "#8c8c8c", "#666666", "#404040"]
+        id: "pack_neon",
+        name: "Pack Néon",
+        description: "5 couleurs fluorescentes très vives.",
+        price: 180,
+        colors: ["#39ff14", "#ff073a", "#00f3ff", "#fe019a", "#fff01f"]
     },
     {
         id: "pack_60s",
         name: "Pack Années 60 (Vintage)",
-        description: "5 couleurs emblématiques : Jaune moutarde, Vert avocat, Orange brûlé, Turquoise rétro et Brun noisette.",
-        price: 300,
+        description: "5 couleurs rétro : moutarde, avocat, orange brûlé, turquoise et noisette.",
+        price: 200,
         colors: ["#e1ad01", "#568203", "#cc5500", "#40e0d0", "#7b3f00"]
     }
+];
+
+const EMBLEM_COLORS = [
+    { id: "emblem_coral", name: "Emblème Corail", value: "#ff6b4a", price: 50, description: "Fond corail vif pour le carré d'initiales de ta carte joueur." },
+    { id: "emblem_emerald", name: "Emblème Émeraude", value: "#2ecc71", price: 60, description: "Fond vert franc pour afficher tes initiales." },
+    { id: "emblem_cobalt", name: "Emblème Cobalt", value: "#1976d2", price: 60, description: "Fond bleu profond pour ta carte joueur." },
+    { id: "emblem_amethyst", name: "Emblème Améthyste", value: "#8e44ad", price: 75, description: "Fond violet soutenu pour ton emblème." },
+    { id: "emblem_sunset", name: "Emblème Crépuscule", value: "special:sunset", price: 110, description: "Effet bicolore chaud sur l'emblème du profil." },
+    { id: "emblem_gold", name: "Emblème Or Royal", value: "special:gold", price: 140, description: "Reflet métallisé doré pour ton emblème." }
+];
+
+const TAG_COLORS = [
+    { id: "tag_gold", name: "Tag Or", darkHex: "#f5d328", lightHex: "#9a6b00", price: 60, description: "Colore ton [TAG] en or sur ton profil et sur l'accueil." },
+    { id: "tag_emerald", name: "Tag Émeraude", darkHex: "#4caf50", lightHex: "#1b5e20", price: 60, description: "Colore ton [TAG] en vert franc." },
+    { id: "tag_cyan", name: "Tag Cyan", darkHex: "#4dd0e1", lightHex: "#006064", price: 75, description: "Colore ton [TAG] en bleu glacier." },
+    { id: "tag_crimson", name: "Tag Rubis", darkHex: "#ff5252", lightHex: "#b71c1c", price: 75, description: "Colore ton [TAG] en rouge vif." },
+    { id: "tag_violet", name: "Tag Violet", darkHex: "#b388ff", lightHex: "#4a148c", price: 90, description: "Colore ton [TAG] en violet électrique." }
+];
+
+const NAME_COLORS = [
+    { id: "name_coral", name: "Pseudo Corail", darkHex: "#ff6b4a", lightHex: "#c93b1b", price: 80, description: "Affiche ton pseudo en corail sur ton profil et sur l'accueil." },
+    { id: "name_ice", name: "Pseudo Glace", darkHex: "#80deea", lightHex: "#006978", price: 90, description: "Affiche ton pseudo en bleu givré." },
+    { id: "name_mint", name: "Pseudo Menthe", darkHex: "#69f0ae", lightHex: "#1b5e20", price: 90, description: "Affiche ton pseudo en vert menthe." },
+    { id: "name_rose", name: "Pseudo Rose", darkHex: "#ff80ab", lightHex: "#880e4f", price: 100, description: "Affiche ton pseudo en rose vif." },
+    { id: "name_gold", name: "Pseudo Or", darkHex: "#f5d328", lightHex: "#8d6200", price: 130, description: "Affiche ton pseudo en lettres dorées." }
+];
+
+const CUSTOM_CURSORS = [
+    {
+        id: "cursor_target",
+        name: "Curseur Viseur Tactique",
+        price: 80,
+        description: "Réticule carré corail et ivoire utilisé au survol de la fresque.",
+        hotspot: [12, 12],
+        svg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="#151c24" d="M10 1h4v6h-4zM10 17h4v6h-4zM1 10h6v4H1zM17 10h6v4h-6z"/><path fill="#ff6b4a" d="M11 2h2v4h-2zM11 18h2v4h-2zM2 11h4v2H2zM18 11h4v2h-4z"/><rect x="10" y="10" width="4" height="4" fill="#fff3d6"/></svg>'
+    },
+    {
+        id: "cursor_brush",
+        name: "Curseur Pinceau Pixel",
+        price: 90,
+        description: "Pinceau dessiné en pixel art pour peindre sur la grille.",
+        hotspot: [3, 21],
+        svg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="#151c24" d="M16 2h6v6l-8 8h-4v-4z"/><path fill="#f5d328" d="M17 3h4v4l-7 7h-2v-2z"/><path fill="#ff6b4a" d="M5 15h5v4H6v3H2v-4h3z"/></svg>'
+    },
+    {
+        id: "cursor_sword",
+        name: "Curseur Lame Pixel",
+        price: 110,
+        description: "Épée en pixel art pour partir à la conquête des cases adverses.",
+        hotspot: [3, 3],
+        svg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="#151c24" d="M2 2h6l10 10 2-2 2 2-3 3 3 3-3 3-3-3-3 3-2-2 2-2L2 8z"/><path fill="#fff3d6" d="M3 3h4l10 10-2 2L5 5V3z"/><path fill="#f5d328" d="M14 16l2-2 5 5-2 2z"/></svg>'
+    },
+    {
+        id: "cursor_crown",
+        name: "Curseur Viseur Royal",
+        price: 140,
+        description: "Viseur carré doré bordé d'ardoise pour viser chaque case.",
+        hotspot: [12, 12],
+        svg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="#151c24" d="M4 4h6v3H7v3H4zM14 4h6v6h-3V7h-3zM4 14h3v3h3v3H4zM17 14h3v6h-6v-3h3z"/><path fill="#f5d328" d="M5 5h4v1H6v3H5zM15 5h4v4h-1V6h-3zM5 15h1v3h3v1H5zM18 15h1v4h-4v-1h3z"/><rect x="10" y="10" width="4" height="4" fill="#ff6b4a"/></svg>'
+    }
+];
+
+const PURCHASABLE_QUOTES = [
+    { id: "quote_pixel", name: "Citation L'Artisan", text: "Un pixel après l'autre, la fresque prend vie.", price: 40 },
+    { id: "quote_guard", name: "Citation La Sentinelle", text: "Ce coin de la grille est sous bonne garde.", price: 50 },
+    { id: "quote_night", name: "Citation Veilleur de nuit", text: "Les meilleures fresques se dessinent la nuit.", price: 60 },
+    { id: "quote_solid", name: "Citation Forteresse", text: "Mes pixels sont posés pour durer.", price: 70 },
+    { id: "quote_clan", name: "Citation Esprit de clan", text: "Seul on pose une case, ensemble on tient la fresque.", price: 80 },
+    { id: "quote_conquest", name: "Citation Conquête", text: "Chaque couleur raconte une bataille sur la grille.", price: 90 }
 ];
 
 // Définition visuelle des effets spéciaux
@@ -78,3 +256,28 @@ const SPECIAL_STYLES = {
         css: "linear-gradient(135deg, #da22ff 0%, #9733ee 100%)"
     }
 };
+
+function getCursorCssValue(cursorId) {
+    const item = CUSTOM_CURSORS.find((c) => c.id === cursorId);
+    if (!item) return "";
+    const encoded = encodeURIComponent(item.svg);
+    return `url("data:image/svg+xml,${encoded}") ${item.hotspot[0]} ${item.hotspot[1]}, crosshair`;
+}
+
+if (typeof module !== "undefined" && module.exports) {
+    module.exports = {
+        BASE_COLORS,
+        REWARD_PIXELS_STEP,
+        REWARD_COINS_AMOUNT,
+        REGEN_LEVELS,
+        SOLIDIFY_LEVELS,
+        STORE_PACKS,
+        EMBLEM_COLORS,
+        TAG_COLORS,
+        NAME_COLORS,
+        CUSTOM_CURSORS,
+        PURCHASABLE_QUOTES,
+        SPECIAL_STYLES,
+        getCursorCssValue
+    };
+}

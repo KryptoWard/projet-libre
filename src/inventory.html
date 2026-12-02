@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fight &amp; Draw — Inventaire</title>
+    <title>Fight &amp; Draw | Inventaire et profil</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css?v=20261201">
+    <link rel="stylesheet" href="public/css/style.css?v=20261201c">
 </head>
 <body>
     <header class="site-topbar">
@@ -42,17 +42,157 @@
 
     <main class="page-shell">
         <div class="page-header">
-            <h1>Inventaire</h1>
-            <a href="accueil.html" class="back-link">Retour à l'accueil</a>
+            <h1>Inventaire et profil</h1>
+            <a href="store.html" class="back-link">Aller à la boutique</a>
         </div>
 
-        <section class="page-content" aria-label="Inventaire"></section>
+        <div id="profile-lock-notice" class="controls-lock-notice profile-lock-banner">
+            <p>Connecte-toi pour personnaliser ton profil, équiper tes achats et consulter ta progression.</p>
+            <a href="connection.html" class="auth-continue">Se connecter</a>
+        </div>
+
+        <div class="profile-top-grid">
+            <section class="page-content profile-card" aria-labelledby="profile-preview-title">
+                <p id="profile-preview-title" class="section-kicker">Carte joueur</p>
+                <div class="profile-identity">
+                    <div id="preview-emblem" class="profile-emblem" aria-hidden="true">FD</div>
+                    <div class="profile-identity-text">
+                        <div class="profile-name-row">
+                            <span id="preview-tag" class="profile-tag">[JOUE]</span>
+                            <h2 id="preview-username">Invité</h2>
+                        </div>
+                        <div class="profile-badges-row">
+                            <span id="preview-grade-badge" class="grade-badge grade-member">Membre</span>
+                        </div>
+                    </div>
+                </div>
+
+                <dl class="profile-meta-list">
+                    <div class="profile-meta-item">
+                        <dt>Clan</dt>
+                        <dd id="preview-clan">Aucun clan</dd>
+                    </div>
+                    <div class="profile-meta-item">
+                        <dt>Curseur actif</dt>
+                        <dd id="preview-cursor">Croix par défaut</dd>
+                    </div>
+                </dl>
+
+                <p id="preview-motto" class="profile-motto">Aucune citation équipée.</p>
+            </section>
+
+            <section id="profile-custom-panel" class="page-content profile-custom-card is-locked" aria-labelledby="profile-edit-title">
+                <div class="section-heading-row">
+                    <h2 id="profile-edit-title">Personnaliser le profil</h2>
+                    <a href="store.html" class="store-login-link">Débloquer des options en boutique</a>
+                </div>
+                <form id="profile-form" class="profile-form">
+                    <div class="profile-form-row">
+                        <div class="profile-field">
+                            <label for="profile-tag-input">Tag (2 à 4 caractères)</label>
+                            <input id="profile-tag-input" name="tag" type="text" minlength="2" maxlength="4" placeholder="JOUE" autocomplete="off" disabled>
+                        </div>
+                        <div class="profile-field">
+                            <label for="profile-clan-input">Nom du clan</label>
+                            <input id="profile-clan-input" name="clan" type="text" maxlength="24" placeholder="Aucun clan" autocomplete="off" disabled>
+                        </div>
+                    </div>
+
+                    <div class="profile-form-row">
+                        <div class="profile-field">
+                            <label for="profile-emblem-select">Couleur de l'emblème (boutique)</label>
+                            <select id="profile-emblem-select" disabled></select>
+                        </div>
+                        <div class="profile-field">
+                            <label for="profile-tag-color-select">Couleur du Tag (boutique)</label>
+                            <select id="profile-tag-color-select" disabled></select>
+                        </div>
+                    </div>
+
+                    <div class="profile-form-row">
+                        <div class="profile-field">
+                            <label for="profile-name-color-select">Couleur du pseudo (boutique)</label>
+                            <select id="profile-name-color-select" disabled></select>
+                        </div>
+                        <div class="profile-field">
+                            <label for="profile-cursor-select">Curseur sur la fresque (boutique)</label>
+                            <select id="profile-cursor-select" disabled></select>
+                        </div>
+                    </div>
+
+                    <div class="profile-field">
+                        <label for="profile-quote-select">Citation affichée (boutique)</label>
+                        <select id="profile-quote-select" disabled></select>
+                    </div>
+
+                    <p id="profile-save-message" class="form-message" role="status" aria-live="polite" hidden></p>
+                    <button id="profile-save-btn" class="place-button profile-save-btn" type="submit" disabled>Enregistrer le profil</button>
+                </form>
+            </section>
+        </div>
+
+        <section class="page-content profile-section-card" aria-labelledby="stats-title">
+            <div class="section-heading-row">
+                <h2 id="stats-title">Statistiques et niveaux d'évolution</h2>
+                <p id="stats-sync-label" class="section-sub">Synchronisé avec le serveur</p>
+            </div>
+            <div class="stats-grid">
+                <article class="stat-tile stat-tile-accent">
+                    <span class="stat-label">Évolution cadence</span>
+                    <strong id="stat-regen-lvl" class="stat-value">Niv. 0 / 5</strong>
+                    <span id="stat-regen-sub" class="stat-sub">6 pixels / min (10 s)</span>
+                </article>
+                <article class="stat-tile stat-tile-accent">
+                    <span class="stat-label">Option solidifier</span>
+                    <strong id="stat-solidify-lvl" class="stat-value">Verrouillé</strong>
+                    <span id="stat-solidify-sub" class="stat-sub">Déblocable en boutique</span>
+                </article>
+                <article class="stat-tile">
+                    <span class="stat-label">Réserve de pixels</span>
+                    <strong id="stat-pixel-stock" class="stat-value">0</strong>
+                    <span class="stat-sub">cumulable sans limite</span>
+                </article>
+                <article class="stat-tile stat-tile-gold">
+                    <span class="stat-label">Pièces</span>
+                    <strong id="stat-coins" class="stat-value">0</strong>
+                    <span id="stat-reward-sub" class="stat-sub">0 / 500 px vers +100 pièces</span>
+                </article>
+                <article class="stat-tile">
+                    <span class="stat-label">Total pixels posés</span>
+                    <strong id="stat-total-placed" class="stat-value">0</strong>
+                    <span id="stat-owned-sub" class="stat-sub">0 case active sur la fresque</span>
+                </article>
+                <article class="stat-tile">
+                    <span class="stat-label">Palette disponible</span>
+                    <strong id="stat-colors" class="stat-value">28</strong>
+                    <span id="stat-packs-sub" class="stat-sub">0 / 9 packs débloqués</span>
+                </article>
+            </div>
+        </section>
+
+        <section class="page-content profile-section-card" aria-labelledby="grades-title">
+            <div class="section-heading-row">
+                <h2 id="grades-title">Grades du profil</h2>
+                <p class="section-sub">Choisis le grade affiché sur ta carte et sur l'accueil</p>
+            </div>
+            <div id="grades-grid" class="grades-grid"></div>
+        </section>
+
+        <section class="page-content profile-section-card" aria-labelledby="packs-inventory-title">
+            <div class="section-heading-row">
+                <h2 id="packs-inventory-title">Éléments débloqués</h2>
+                <a href="store.html" class="back-link">Ouvrir la boutique</a>
+            </div>
+            <div id="inventory-packs-grid" class="store-grid"></div>
+        </section>
     </main>
 
     <footer class="site-footer">
         <p>&copy; 2026 Fight &amp; Draw — <a href="mentions-legales.html">Mentions légales</a></p>
     </footer>
 
-    <script src="public/js/main.js?v=20261201"></script>
+    <script src="public/js/catalog.js?v=20261201c"></script>
+    <script src="public/js/main.js?v=20261201c"></script>
+    <script src="public/js/inventory.js?v=20261201c" defer></script>
 </body>
 </html>

@@ -8,6 +8,7 @@ const { Server: SocketServer } = require("socket.io");
 const db = require("./db");
 const authRoutes = require("./auth");
 const creerRouteurMural = require("./murals");
+const { creerRouteurProgression } = require("./progression");
 
 const app = express();
 const port = Number(process.env.PORT || 3000);
@@ -53,6 +54,7 @@ app.use(helmet({
 		directives: {
 			scriptSrc: ["'self'", "https://challenges.cloudflare.com"],
 			frameSrc: ["'self'", "https://challenges.cloudflare.com"],
+			imgSrc: ["'self'", "data:"],
 			connectSrc: [
 				"'self'",
 				"https://challenges.cloudflare.com",
@@ -72,6 +74,7 @@ app.get("/api/config", (_req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/progression", creerRouteurProgression());
 app.use("/api/murals", creerRouteurMural(io));
 app.use(express.static(path.join(__dirname, "..", "src"), { index: "accueil.html" }));
 
