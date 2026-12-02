@@ -6,6 +6,8 @@ const storeTabButtons = Array.from(document.querySelectorAll(".store-tab"));
 
 let storeUser = null;
 let storeProgression = null;
+let storeAuthState = "loading";
+let storeLoadError = "";
 let activeCategory = "all";
 let purchaseInFlight = false;
 
@@ -21,14 +23,40 @@ function getThemeColorHex(item) {
     return isLight ? item.lightHex : item.darkHex;
 }
 
+function getUnavailablePurchaseLabel(price) {
+    if (storeAuthState === "loading") return "Vérification de la connexion…";
+    if (storeAuthState === "disconnected") return `Connexion requise (${price} pièces)`;
+    if (storeAuthState !== "connected") return "Connexion indisponible";
+    if (!storeProgression) return "Boutique indisponible";
+    return "";
+}
+
 function renderStoreHeader() {
     if (!storeBalanceEl) return;
 
-    if (!storeUser || !storeProgression) {
+    if (storeAuthState === "loading") {
+        storeBalanceEl.textContent = "Vérification de la connexion…";
+        if (storeRewardHintEl) storeRewardHintEl.textContent = "Chargement de ta progression…";
+        return;
+    }
+
+    if (storeAuthState === "unavailable") {
+        storeBalanceEl.textContent = "Connexion indisponible";
+        if (storeRewardHintEl) storeRewardHintEl.textContent = storeLoadError || "Réessaie dans un instant.";
+        return;
+    }
+
+    if (storeAuthState === "disconnected") {
         storeBalanceEl.innerHTML = '<a href="connection.html" class="store-login-link">Connectez-vous pour voir vos pièces</a>';
         if (storeRewardHintEl) {
             storeRewardHintEl.textContent = "Gagne 100 pièces tous les 500 pixels posés sur la fresque.";
         }
+        return;
+    }
+
+    if (!storeProgression) {
+        storeBalanceEl.textContent = "Pièces indisponibles";
+        if (storeRewardHintEl) storeRewardHintEl.textContent = storeLoadError || "Ta connexion est active, mais la progression ne peut pas être chargée.";
         return;
     }
 
@@ -47,7 +75,7 @@ function renderStoreHeader() {
 }
 
 async function buyFromServer(payload) {
-    if (purchaseInFlight || !storeUser) return;
+    if (purchaseInFlight || storeAuthState !== "connected" || !storeUser || !storeProgression) return;
     purchaseInFlight = true;
     renderAllSections();
 
@@ -137,8 +165,9 @@ function buildUpgradeSection() {
     regenBtn.type = "button";
     regenBtn.className = "auth-submit store-buy-btn";
 
-    if (!storeUser || !storeProgression) {
-        regenBtn.textContent = `Connexion requise (${REGEN_LEVELS[1].price} pièces)`;
+    const regenUnavailable = getUnavailablePurchaseLabel(REGEN_LEVELS[1].price);
+    if (regenUnavailable) {
+        regenBtn.textContent = regenUnavailable;
         regenBtn.disabled = true;
     } else if (!nextRegenObj) {
         regenBtn.textContent = "Niveau maximum atteint";
@@ -186,8 +215,9 @@ function buildUpgradeSection() {
     solidBtn.type = "button";
     solidBtn.className = "auth-submit store-buy-btn";
 
-    if (!storeUser || !storeProgression) {
-        solidBtn.textContent = `Connexion requise (${SOLIDIFY_LEVELS[1].price} pièces)`;
+    const solidifyUnavailable = getUnavailablePurchaseLabel(SOLIDIFY_LEVELS[1].price);
+    if (solidifyUnavailable) {
+        solidBtn.textContent = solidifyUnavailable;
         solidBtn.disabled = true;
     } else if (!nextSolidObj) {
         solidBtn.textContent = "Niveau maximum atteint";
@@ -211,8 +241,9 @@ function createBuyButton(item) {
     btn.type = "button";
     btn.className = "auth-submit store-buy-btn";
 
-    if (!storeUser || !storeProgression) {
-        btn.textContent = `Connexion requise (${item.price} pièces)`;
+    const unavailableLabel = getUnavailablePurchaseLabel(item.price);
+    if (unavailableLabel) {
+        btn.textContent = unavailableLabel;
         btn.disabled = true;
     } else if (owned) {
         btn.textContent = "Débloqué";
@@ -494,19 +525,43 @@ storeTabButtons.forEach((btn) => {
 renderStoreHeader();
 renderAllSections();
 
-const storeInitPromise = window.fdProgressionReady
-    || fetch("/api/progression/me", { credentials: "same-origin" })
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null);
+async function chargerBoutique() {
+    try {
+        const reponseAuth = await fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" });
+        const donneesAuth = await reponseAuth.json().catch(() => null);
 
-storeInitPromise.then((data) => {
-    if (data?.user && data?.progression) {
-        storeUser = data.user;
-        storeProgression = data.progression;
-    } else {
-        storeUser = null;
-        storeProgression = null;
+        if (reponseAuth.status === 401) {
+            storeAuthState = "disconnected";
+            return;
+        }
+        if (!reponseAuth.ok || !donneesAuth?.user) {
+            storeAuthState = "unavailable";
+            storeLoadError = donneesAuth?.message || "La session ne peut pas être vérifiée.";
+            return;
+        }
+
+        storeUser = donneesAuth.user;
+        storeAuthState = "connected";
+    } catch (_error) {
+        storeAuthState = "unavailable";
+        storeLoadError = "Le serveur ne répond pas. Réessaie dans un instant.";
+        return;
     }
+
+    try {
+        const reponseProgression = await fetch("/api/progression/me", { credentials: "same-origin", cache: "no-store" });
+        const donneesProgression = await reponseProgression.json().catch(() => null);
+        if (!reponseProgression.ok || !donneesProgression?.progression) {
+            storeLoadError = donneesProgression?.message || "Tes pièces et ta progression ne peuvent pas être chargées.";
+            return;
+        }
+        storeProgression = donneesProgression.progression;
+    } catch (_error) {
+        storeLoadError = "Tes pièces et ta progression ne peuvent pas être chargées pour le moment.";
+    }
+}
+
+chargerBoutique().finally(() => {
     renderStoreHeader();
     renderAllSections();
 });
