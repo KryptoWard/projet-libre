@@ -71,7 +71,6 @@ projet-libre/
 |   ├── mentions-legales.html
 |   ├── news.html
 |   ├── parametres.html
-|   ├── profile.html
 |   ├── ranking.html
 |   ├── reset-password.html
 |   ├── store.html

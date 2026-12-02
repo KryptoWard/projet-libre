@@ -9,14 +9,59 @@ const navToggle = document.querySelector(".nav-toggle");
 const topbarMenus = document.querySelector("#topbar-menus");
 
 if (navToggle && topbarMenus) {
-    navToggle.addEventListener("click", () => {
-        const isOpen = topbarMenus.classList.toggle("is-open");
+    if (!navToggle.querySelector(".burger-icon")) {
+        const labelText = navToggle.textContent.trim() || "Menu";
+        navToggle.textContent = "";
+        const iconSpan = document.createElement("span");
+        iconSpan.className = "burger-icon";
+        iconSpan.setAttribute("aria-hidden", "true");
+        const labelSpan = document.createElement("span");
+        labelSpan.className = "nav-toggle-label";
+        labelSpan.textContent = labelText;
+        navToggle.append(iconSpan, labelSpan);
+    }
+
+    function setMenuOpen(isOpen) {
+        topbarMenus.classList.toggle("is-open", isOpen);
         navToggle.setAttribute("aria-expanded", String(isOpen));
+        navToggle.setAttribute("aria-label", isOpen ? "Fermer le menu" : "Ouvrir le menu");
+    }
+
+    navToggle.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const isOpen = !topbarMenus.classList.contains("is-open");
+        setMenuOpen(isOpen);
+    });
+
+    topbarMenus.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", () => {
+            setMenuOpen(false);
+        });
+    });
+
+    document.addEventListener("click", (event) => {
+        if (!topbarMenus.classList.contains("is-open")) return;
+        if (!topbarMenus.contains(event.target) && !navToggle.contains(event.target)) {
+            setMenuOpen(false);
+        }
+    });
+
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && topbarMenus.classList.contains("is-open")) {
+            setMenuOpen(false);
+            navToggle.focus();
+        }
+    });
+
+    window.addEventListener("resize", () => {
+        if (window.innerWidth > 980 && !navToggle.classList.contains("burger-always")) {
+            setMenuOpen(false);
+        }
     });
 }
 
 const currentFile = window.location.pathname.split("/").pop() || "index.html";
-document.querySelectorAll(".site-topbar nav a").forEach((link) => {
+document.querySelectorAll(".site-topbar nav a, .topbar nav a").forEach((link) => {
     const href = link.getAttribute("href");
     if (href === currentFile) {
         link.classList.add("is-active");
@@ -32,17 +77,6 @@ const authReady = fetch("/api/auth/me", { credentials: "same-origin" })
 window.fdAuthReady = authReady;
 
 const lienCompte = document.querySelector(".user-nav .nav-cta");
-if (lienCompte) {
-    authReady.then((user) => {
-        const pseudo = user?.username;
-        if (!pseudo) return;
-
-        lienCompte.textContent = pseudo;
-        lienCompte.href = "parametres.html";
-        lienCompte.setAttribute("aria-label", `Compte de ${pseudo}`);
-    });
-}
-
 const homeCurrencyAmount = document.querySelector(".currency-box .amount");
 const homePlayerStrip = document.querySelector(".player-strip");
 
@@ -92,7 +126,7 @@ const ctx = canvas?.getContext("2d");
 const viewport = document.querySelector(".canvas-viewport");
 const palette = document.querySelector("#palette");
 const placeButton = document.querySelector("#place-pixel");
-const message = document.querySelector("#selection-message");
+const selectionMessageEl = document.querySelector("#selection-message");
 const controlsPanel = document.querySelector("#controls-panel");
 const toggleControlsBtn = document.querySelector("#toggle-controls-btn");
 const authLockNotice = document.querySelector("#auth-lock-notice");
@@ -118,7 +152,8 @@ if (toggleControlsBtn && controlsPanel) {
     });
 }
 
-if (canvas && ctx && viewport && palette && placeButton && message) {
+if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
+    const message = selectionMessageEl;
     const cellSize = 12;
     canvas.width = boardWidth * cellSize;   // 1200 px
     canvas.height = boardHeight * cellSize; // 720 px
@@ -349,6 +384,7 @@ if (canvas && ctx && viewport && palette && placeButton && message) {
         }
     }
 
+    updateTransform();
     drawBoard();
 
     // le navigateur reçoit seulement les cases modifiées, les cases blanches restant implicites.

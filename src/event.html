@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fight &amp; Draw — Fresque principale</title>
+    <title>Fight &amp; Draw | Fresque évènement</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css?v=20261126c">
+    <link rel="stylesheet" href="public/css/style.css?v=20261201">
 </head>
 <body>
     <header class="topbar">
@@ -16,7 +16,35 @@
             <h1>Fresque évènement</h1>
         </div>
 
-        <p class="status">Ouverte</p>
+        <div class="topbar-right">
+            <p class="status">Ouverte</p>
+            <button class="nav-toggle burger-always" type="button" aria-expanded="false" aria-controls="topbar-menus" aria-label="Ouvrir le menu">
+                <span class="burger-icon" aria-hidden="true"></span>
+                <span class="nav-toggle-label">Menu</span>
+            </button>
+        </div>
+
+        <div class="topbar-drawer" id="topbar-menus">
+            <p class="drawer-status">Ouverte</p>
+            <nav class="main-nav" aria-label="Navigation principale">
+                <ul>
+                    <li><a href="accueil.html">Accueil</a></li>
+                    <li><a href="index.html">Jouer</a></li>
+                    <li><a href="store.html">Boutique</a></li>
+                    <li><a href="inventory.html">Inventaire</a></li>
+                    <li><a href="ranking.html">Classement</a></li>
+                    <li><a href="equipe.html">Clans</a></li>
+                </ul>
+            </nav>
+
+            <nav class="user-nav" aria-label="Compte et paramètres">
+                <ul>
+                    <li><a href="connection.html" class="nav-cta">Se connecter</a></li>
+                    <li><a href="parametres.html">Paramètres</a></li>
+                    <li><a href="#notifications" aria-label="Notifications">Notifs</a></li>
+                </ul>
+            </nav>
+        </div>
     </header>
 
     <main class="layout">
@@ -47,6 +75,7 @@
         <p>&copy; 2026 Fight &amp; Draw — <a href="mentions-legales.html">Mentions légales</a></p>
     </footer>
 
-    <script src="public/js/main.js?v=20261126c"></script>
+    <script src="public/js/catalog.js"></script>
+    <script src="public/js/main.js?v=20261201"></script>
 </body>
 </html>
