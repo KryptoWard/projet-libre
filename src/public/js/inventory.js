@@ -218,7 +218,7 @@ function renderStats() {
         if (statRegenSub) statRegenSub.textContent = "6 pixels / min (10 s)";
         if (statSolidifyLvl) statSolidifyLvl.textContent = "Verrouillé";
         if (statSolidifySub) statSolidifySub.textContent = "Déblocable en boutique";
-        if (statPixelStock) statPixelStock.textContent = "0";
+        if (statPixelStock) statPixelStock.textContent = `0 / ${MAX_PIXEL_STOCK}`;
         if (statCoins) statCoins.textContent = "0";
         if (statRewardSub) statRewardSub.textContent = `0 / ${REWARD_PIXELS_STEP} px vers +${REWARD_COINS_AMOUNT} pièces`;
         if (statTotalPlaced) statTotalPlaced.textContent = "0";
@@ -240,7 +240,8 @@ function renderStats() {
         if (statSolidifySub) statSolidifySub.textContent = `Renfort max +${currentProgression.maxReinforce} (+${currentProgression.maxReinforce} px)`;
     }
 
-    if (statPixelStock) statPixelStock.textContent = String(currentProgression.pixelStock);
+    const maxStock = currentProgression.maxPixelStock || MAX_PIXEL_STOCK;
+    if (statPixelStock) statPixelStock.textContent = `${currentProgression.pixelStock} / ${maxStock}`;
     if (statCoins) statCoins.textContent = String(currentProgression.coins);
     if (statRewardSub) {
         statRewardSub.textContent = `${currentProgression.rewardProgress} / ${currentProgression.rewardStep} px vers +${currentProgression.rewardCoins} pièces`;

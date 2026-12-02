@@ -6,6 +6,7 @@ const BASE_COLORS = [
     "#ff7ab6", "#e91e63", "#880e4f", "#8d5a3b", "#4e342e"
 ];
 
+const MAX_PIXEL_STOCK = 1000;
 const REWARD_PIXELS_STEP = 500;
 const REWARD_COINS_AMOUNT = 100;
 
@@ -267,6 +268,7 @@ function getCursorCssValue(cursorId) {
 if (typeof module !== "undefined" && module.exports) {
     module.exports = {
         BASE_COLORS,
+        MAX_PIXEL_STOCK,
         REWARD_PIXELS_STEP,
         REWARD_COINS_AMOUNT,
         REGEN_LEVELS,

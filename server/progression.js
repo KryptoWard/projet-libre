@@ -3,6 +3,7 @@ const express = require("express");
 const rateLimit = require("express-rate-limit");
 const db = require("./db");
 const {
+	MAX_PIXEL_STOCK,
 	REWARD_PIXELS_STEP,
 	REWARD_COINS_AMOUNT,
 	REGEN_LEVELS,
@@ -62,14 +63,18 @@ function construireEtatProgression(ligne, idsAchats, maintenant = Date.now(), st
 	const palierRegen = REGEN_LEVELS[niveauRegen];
 	const palierSolidify = SOLIDIFY_LEVELS[niveauSolidify];
 
+	const stockActuel = Math.min(MAX_PIXEL_STOCK, Number(ligne.pixel_stock || 0));
 	const ecouleDepuisMaj = Math.max(0, maintenant - Number(ligne.stock_updated_ms));
-	const prochainPixelMs = Math.max(250, palierRegen.intervalMs - (ecouleDepuisMaj % palierRegen.intervalMs));
+	const prochainPixelMs = stockActuel >= MAX_PIXEL_STOCK
+		? 0
+		: Math.max(250, palierRegen.intervalMs - (ecouleDepuisMaj % palierRegen.intervalMs));
 	const totalPoses = Number(ligne.pixels_placed_total || 0);
 	const progressionPalier = totalPoses % REWARD_PIXELS_STEP;
 
 	return {
 		coins: Number(ligne.coins || 0),
-		pixelStock: Number(ligne.pixel_stock || 0),
+		pixelStock: stockActuel,
+		maxPixelStock: MAX_PIXEL_STOCK,
 		nextPixelMs: prochainPixelMs,
 		regenLevel: niveauRegen,
 		regenMaxLevel: REGEN_LEVELS.length - 1,
@@ -112,12 +117,24 @@ async function synchroniserProgressionUtilisateur(connexion, userId) {
 	const niveauRegen = Math.min(Number(ligne.regen_level || 0), REGEN_LEVELS.length - 1);
 	const intervalleMs = REGEN_LEVELS[niveauRegen].intervalMs;
 	const stockMajMs = Number(ligne.stock_updated_ms || maintenant);
+	const stockActuel = Number(ligne.pixel_stock || 0);
 	const ecouleMs = Math.max(0, maintenant - stockMajMs);
 	const pixelsGagnes = Math.floor(ecouleMs / intervalleMs);
 
-	if (pixelsGagnes > 0) {
-		const nouveauStock = Number(ligne.pixel_stock || 0) + pixelsGagnes;
-		const nouveauTimestamp = stockMajMs + pixelsGagnes * intervalleMs;
+	if (stockActuel >= MAX_PIXEL_STOCK) {
+		if (stockActuel > MAX_PIXEL_STOCK || stockMajMs !== maintenant) {
+			await connexion.execute(
+				"UPDATE user_progression SET pixel_stock = ?, stock_updated_ms = ? WHERE user_id = ?",
+				[MAX_PIXEL_STOCK, maintenant, userId],
+			);
+			ligne.pixel_stock = MAX_PIXEL_STOCK;
+			ligne.stock_updated_ms = maintenant;
+		}
+	} else if (pixelsGagnes > 0) {
+		const nouveauStock = Math.min(MAX_PIXEL_STOCK, stockActuel + pixelsGagnes);
+		const nouveauTimestamp = nouveauStock >= MAX_PIXEL_STOCK
+			? maintenant
+			: stockMajMs + pixelsGagnes * intervalleMs;
 		await connexion.execute(
 			"UPDATE user_progression SET pixel_stock = ?, stock_updated_ms = ? WHERE user_id = ?",
 			[nouveauStock, nouveauTimestamp, userId],

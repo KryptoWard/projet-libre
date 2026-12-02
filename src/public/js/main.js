@@ -179,15 +179,10 @@ const zoomInBtn = document.querySelector("#zoom-in");
 const zoomOutBtn = document.querySelector("#zoom-out");
 const zoomResetBtn = document.querySelector("#zoom-reset");
 const zoomLevelLabel = document.querySelector("#zoom-level");
-const confirmationDialog = document.querySelector("#pixel-confirmation");
-const confirmationDescription = document.querySelector("#pixel-confirmation-description");
-const confirmationColorPreview = document.querySelector("#confirmation-color-preview");
-const confirmationColorLabel = document.querySelector("#confirmation-color-label");
+const reinforceBox = document.querySelector("#reinforce-box");
 const reinforceLabel = document.querySelector("#reinforce-label");
 const reinforceOptions = document.querySelector("#reinforce-options");
 const placementCostSummary = document.querySelector("#placement-cost-summary");
-const cancelPlacementButton = document.querySelector("#cancel-pixel-placement");
-const confirmPlacementButton = document.querySelector("#confirm-pixel-placement");
 const liveStatus = document.querySelector("#live-status");
 
 // bouton pour masquer / réafficher la palette
@@ -219,9 +214,11 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
 
     const stockBox = document.querySelector("#pixel-stock-box");
     const stockCountEl = document.querySelector("#pixel-stock");
+    const stockMaxEl = document.querySelector("#pixel-stock-max");
     const stockTimerEl = document.querySelector("#stock-timer");
 
     let pixelStock = 5;
+    let maxPixelStock = typeof MAX_PIXEL_STOCK !== "undefined" ? MAX_PIXEL_STOCK : 1000;
     let regenIntervalMs = 10000;
     let pixelsPerMinute = 6;
     let nextPixelAt = Date.now() + regenIntervalMs;
@@ -260,10 +257,13 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
 
     function syncProgressionState(progression) {
         if (!progression) return;
-        pixelStock = Number(progression.pixelStock ?? pixelStock);
+        maxPixelStock = Number(progression.maxPixelStock || maxPixelStock);
+        pixelStock = Math.min(maxPixelStock, Number(progression.pixelStock ?? pixelStock));
         regenIntervalMs = Number(progression.regenIntervalMs || 10000);
         pixelsPerMinute = Number(progression.pixelsPerMinute || 6);
-        nextPixelAt = Date.now() + Number(progression.nextPixelMs ?? regenIntervalMs);
+        nextPixelAt = pixelStock >= maxPixelStock
+            ? Date.now() + regenIntervalMs
+            : Date.now() + Number(progression.nextPixelMs ?? regenIntervalMs);
         maxReinforce = Number(progression.maxReinforce || 0);
 
         const purchases = Array.isArray(progression.purchases) ? progression.purchases : [];
@@ -285,6 +285,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             canvas.style.cursor = "";
         }
 
+        renderReinforceChoices();
         updateStockUI();
     }
 
@@ -292,16 +293,42 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         if (!stockBox || !stockCountEl || !stockTimerEl) return;
 
         stockCountEl.textContent = String(pixelStock);
-        const remainingSeconds = Math.max(1, Math.ceil((nextPixelAt - Date.now()) / 1000));
-        stockTimerEl.textContent = `Prochain pixel dans ${remainingSeconds} s (${pixelsPerMinute} px/min)`;
+        if (stockMaxEl) stockMaxEl.textContent = String(maxPixelStock);
+
+        if (pixelStock >= maxPixelStock) {
+            stockTimerEl.textContent = `Réserve pleine (${maxPixelStock} max)`;
+        } else {
+            const remainingSeconds = Math.max(1, Math.ceil((nextPixelAt - Date.now()) / 1000));
+            stockTimerEl.textContent = `Prochain pixel dans ${remainingSeconds} s (${pixelsPerMinute} px/min)`;
+        }
+
+        if (reinforceBox && !reinforceBox.hidden && placementCostSummary) {
+            const coutBase = selectedCoords ? calculerCoutBase(selectedCoords.x, selectedCoords.y) : 1;
+            const coutTotal = coutBase + selectedReinforce;
+            const suffisant = pixelStock >= coutTotal;
+
+            if (coutBase > 1) {
+                placementCostSummary.textContent = `Adverse (${coutBase} px) + renfort (+${selectedReinforce}) = ${coutTotal} px`;
+            } else if (selectedReinforce > 0) {
+                placementCostSummary.textContent = `Coût : ${coutTotal} px (solidité ${1 + selectedReinforce})`;
+            } else {
+                placementCostSummary.textContent = "Coût : 1 pixel";
+            }
+
+            placementCostSummary.classList.toggle("form-message-error", !suffisant);
+        }
 
         // Met à jour l'état du bouton Poser le pixel
         if (utilisateurConnecte) {
+            const coutTotal = calculerCoutTotal();
             if (pixelStock <= 0) {
                 placeButton.disabled = true;
                 placeButton.textContent = "Aucun pixel en réserve";
+            } else if (selectedCoords && pixelStock < coutTotal) {
+                placeButton.disabled = true;
+                placeButton.textContent = `Réserve insuffisante (${coutTotal} px)`;
             } else {
-                placeButton.textContent = "Poser le pixel";
+                placeButton.textContent = coutTotal > 1 ? `Poser le pixel (${coutTotal} px)` : "Poser le pixel";
                 placeButton.disabled = !selectedCoords || !fresqueChargee || enregistrementEnCours;
             }
         }
@@ -313,11 +340,19 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         rechargeInterval = setInterval(() => {
             if (!utilisateurConnecte) return;
 
+            if (pixelStock >= maxPixelStock) {
+                nextPixelAt = Date.now() + regenIntervalMs;
+                updateStockUI();
+                return;
+            }
+
             const now = Date.now();
             if (now >= nextPixelAt) {
                 const gained = Math.floor((now - nextPixelAt) / regenIntervalMs) + 1;
-                pixelStock += gained;
-                nextPixelAt += gained * regenIntervalMs;
+                pixelStock = Math.min(maxPixelStock, pixelStock + gained);
+                nextPixelAt = pixelStock >= maxPixelStock
+                    ? now + regenIntervalMs
+                    : nextPixelAt + gained * regenIntervalMs;
             }
 
             updateStockUI();
@@ -508,6 +543,11 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         return 1;
     }
 
+    function calculerCoutTotal() {
+        const coutBase = selectedCoords ? calculerCoutBase(selectedCoords.x, selectedCoords.y) : 1;
+        return coutBase + (maxReinforce > 0 ? selectedReinforce : 0);
+    }
+
     function decrireCaseSelectionnee(x, y) {
         const meta = cellMeta[y]?.[x];
         const parts = [`Case (${x}, ${y})`];
@@ -565,6 +605,8 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         if (authLockNotice) authLockNotice.hidden = estConnecte;
         if (stockBox) stockBox.hidden = !estConnecte;
 
+        renderReinforceChoices();
+
         if (estConnecte) {
             updateStockUI();
             startPixelRecharge();
@@ -581,14 +623,6 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             message.textContent = "Connecte-toi pour sélectionner une case et poser un pixel.";
             drawBoard();
         } else {
-            if (pixelStock <= 0) {
-                placeButton.textContent = "Aucun pixel en réserve";
-                placeButton.disabled = true;
-            } else {
-                placeButton.textContent = "Poser le pixel";
-                placeButton.disabled = !selectedCoords || !fresqueChargee || enregistrementEnCours;
-            }
-
             if (erreurChargementFresque) {
                 message.textContent = "La fresque n'a pas pu être chargée. Recharge la page pour réessayer.";
             } else if (!fresqueChargee) {
@@ -660,6 +694,12 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             username: pixel.username || null,
             strength: Math.max(1, Number(pixel.strength || 1))
         };
+        if (selectedCoords && selectedCoords.x === pixel.x && selectedCoords.y === pixel.y) {
+            updateStockUI();
+            if (utilisateurConnecte && !enregistrementEnCours) {
+                message.textContent = decrireCaseSelectionnee(selectedCoords.x, selectedCoords.y);
+            }
+        }
         drawBoard();
     }
 
@@ -794,7 +834,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
 
         if (event.key === "Enter") {
             event.preventDefault();
-            if (selectedCoords) ouvrirConfirmationPose();
+            if (selectedCoords) enregistrerPixel();
         }
     });
 
@@ -811,82 +851,54 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         }
     });
 
-    function majResumeCoutConfirmation() {
-        if (!selectedCoords || !placementCostSummary) return;
-        const coutBase = calculerCoutBase(selectedCoords.x, selectedCoords.y);
-        const coutTotal = coutBase + selectedReinforce;
-        const suffisant = pixelStock >= coutTotal;
-
-        if (coutBase > 1) {
-            placementCostSummary.textContent = `Case adverse solidité ${coutBase} + renfort +${selectedReinforce} = ${coutTotal} pixels (réserve : ${pixelStock})`;
-        } else if (selectedReinforce > 0) {
-            placementCostSummary.textContent = `Pose 1 px + solidification +${selectedReinforce} px = ${coutTotal} pixels (solidité finale ${1 + selectedReinforce})`;
-        } else {
-            placementCostSummary.textContent = `Coût : 1 pixel (réserve : ${pixelStock})`;
-        }
-
-        placementCostSummary.classList.toggle("form-message-error", !suffisant);
-        if (confirmPlacementButton) {
-            confirmPlacementButton.disabled = !suffisant;
-        }
-    }
-
     function renderReinforceChoices() {
-        if (!reinforceOptions || !reinforceLabel) return;
-        reinforceOptions.innerHTML = "";
-        selectedReinforce = 0;
+        if (!reinforceBox || !reinforceOptions || !reinforceLabel) return;
 
-        if (maxReinforce <= 0) {
-            reinforceLabel.textContent = "Solidification verrouillée (déblocable dans la boutique)";
-            majResumeCoutConfirmation();
+        if (!utilisateurConnecte || maxReinforce <= 0) {
+            selectedReinforce = 0;
+            reinforceBox.hidden = true;
+            reinforceOptions.innerHTML = "";
             return;
         }
 
-        reinforceLabel.textContent = `Solidification disponible (jusqu'à +${maxReinforce})`;
+        selectedReinforce = Math.min(Math.max(0, selectedReinforce), maxReinforce);
+        reinforceBox.hidden = false;
+        reinforceLabel.textContent = `Solidification (jusqu'à +${maxReinforce})`;
+        reinforceOptions.innerHTML = "";
+
         for (let level = 0; level <= maxReinforce; level++) {
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className = "reinforce-choice";
-            if (level === 0) btn.classList.add("is-selected");
-            btn.textContent = level === 0 ? "Normal (+0)" : `+${level} (+${level} px)`;
+            if (level === selectedReinforce) btn.classList.add("is-selected");
+            btn.disabled = !fresqueChargee || enregistrementEnCours;
+            btn.textContent = level === 0 ? "Normal" : `+${level}`;
             btn.addEventListener("click", () => {
+                if (enregistrementEnCours) return;
                 selectedReinforce = level;
                 reinforceOptions.querySelectorAll(".reinforce-choice").forEach((b) => {
                     b.classList.toggle("is-selected", b === btn);
                 });
-                majResumeCoutConfirmation();
+                updateStockUI();
             });
             reinforceOptions.append(btn);
         }
-
-        majResumeCoutConfirmation();
-    }
-
-    function ouvrirConfirmationPose() {
-        if (!utilisateurConnecte || !fresqueChargee || !selectedCoords || enregistrementEnCours || pixelStock <= 0) return;
-
-        // le dialogue montre la case et sa couleur avant toute écriture dans la base.
-        const couleurSpeciale = typeof SPECIAL_STYLES !== "undefined" ? SPECIAL_STYLES[selectedColor] : null;
-        const meta = cellMeta[selectedCoords.y]?.[selectedCoords.x];
-        const infoAuteur = meta?.username ? ` (occupée par ${meta.username})` : "";
-        confirmationDescription.textContent = `Tu vas modifier la case (${selectedCoords.x}, ${selectedCoords.y})${infoAuteur} avec cette couleur :`;
-        confirmationColorPreview.style.background = couleurSpeciale ? couleurSpeciale.css : selectedColor;
-        confirmationColorLabel.textContent = couleurSpeciale ? couleurSpeciale.label : selectedColor.toUpperCase();
-        renderReinforceChoices();
-        confirmationDialog.showModal();
-        confirmPlacementButton.focus();
     }
 
     async function enregistrerPixel() {
-        if (!utilisateurConnecte || !fresqueChargee || !selectedCoords || enregistrementEnCours || pixelStock <= 0) return;
+        const coutTotal = calculerCoutTotal();
+        if (!utilisateurConnecte || !fresqueChargee || !selectedCoords || enregistrementEnCours || pixelStock < coutTotal) return;
 
         // le pixel ne change dans la grille qu'après la confirmation du serveur.
         const caseChoisie = { ...selectedCoords };
         const couleurChoisie = selectedColor;
-        const renfortChoisi = selectedReinforce;
+        const renfortChoisi = maxReinforce > 0 ? selectedReinforce : 0;
         enregistrementEnCours = true;
         placeButton.disabled = true;
         palette.querySelectorAll(".color-choice").forEach((choice) => {
+            choice.disabled = true;
+        });
+        reinforceOptions?.querySelectorAll(".reinforce-choice").forEach((choice) => {
             choice.disabled = true;
         });
         message.textContent = "Enregistrement du pixel…";
@@ -944,18 +956,13 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
                 palette.querySelectorAll(".color-choice").forEach((choice) => {
                     choice.disabled = !fresqueChargee;
                 });
+                reinforceOptions?.querySelectorAll(".reinforce-choice").forEach((choice) => {
+                    choice.disabled = !fresqueChargee;
+                });
                 updateStockUI();
             }
         }
     }
 
-    placeButton.addEventListener("click", ouvrirConfirmationPose);
-    confirmationDialog.addEventListener("close", () => {
-        if (utilisateurConnecte) canvas.focus({ preventScroll: true });
-    });
-    cancelPlacementButton.addEventListener("click", () => confirmationDialog.close("cancel"));
-    confirmPlacementButton.addEventListener("click", () => {
-        confirmationDialog.close("confirm");
-        enregistrerPixel();
-    });
+    placeButton.addEventListener("click", enregistrerPixel);
 }

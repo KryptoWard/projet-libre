@@ -3,6 +3,7 @@ const express = require("express");
 const db = require("./db");
 const {
 	BASE_COLORS,
+	MAX_PIXEL_STOCK,
 	STORE_PACKS,
 	SOLIDIFY_LEVELS,
 	REWARD_PIXELS_STEP,
@@ -171,7 +172,9 @@ function creerRouteurMural(io) {
 			}
 
 			const nouvelleSolidite = 1 + renfort;
+			const etaitPlein = Number(ligne.pixel_stock) >= MAX_PIXEL_STOCK;
 			const nouveauStock = Number(ligne.pixel_stock) - coutTotal;
+			const nouveauStockMajMs = etaitPlein ? maintenant : Number(ligne.stock_updated_ms || maintenant);
 			const ancienTotalPoses = Number(ligne.pixels_placed_total || 0);
 			const nouveauTotalPoses = ancienTotalPoses + 1;
 			const paliersFranchis = Math.floor(nouveauTotalPoses / REWARD_PIXELS_STEP) - Math.floor(ancienTotalPoses / REWARD_PIXELS_STEP);
@@ -179,8 +182,8 @@ function creerRouteurMural(io) {
 			const nouveauSoldePieces = Number(ligne.coins || 0) + piecesGagnees;
 
 			await connexion.execute(
-				"UPDATE user_progression SET pixel_stock = ?, pixels_placed_total = ?, coins = ? WHERE user_id = ?",
-				[nouveauStock, nouveauTotalPoses, nouveauSoldePieces, utilisateur.id],
+				"UPDATE user_progression SET pixel_stock = ?, stock_updated_ms = ?, pixels_placed_total = ?, coins = ? WHERE user_id = ?",
+				[nouveauStock, nouveauStockMajMs, nouveauTotalPoses, nouveauSoldePieces, utilisateur.id],
 			);
 
 			// une case déjà occupée garde une seule ligne, mise à jour à chaque nouvelle pose.
@@ -192,6 +195,7 @@ function creerRouteurMural(io) {
 			transactionOuverte = false;
 
 			ligne.pixel_stock = nouveauStock;
+			ligne.stock_updated_ms = nouveauStockMajMs;
 			ligne.pixels_placed_total = nouveauTotalPoses;
 			ligne.coins = nouveauSoldePieces;
 

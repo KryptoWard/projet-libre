@@ -339,6 +339,8 @@ footer p {
     align-items: center;
     justify-content: center;
     gap: 8px 18px;
+    padding-left: 18px;
+    border-left: 2px solid var(--border-subtle);
 }
 
 .footer-links a {
@@ -1286,77 +1288,6 @@ footer p {
     cursor: not-allowed;
 }
 
-.pixel-confirmation {
-    width: min(440px, calc(100% - 32px));
-    max-width: none;
-    margin: auto;
-    padding: 22px;
-    color: var(--text-main);
-    background: var(--bg-surface);
-    border: 2px solid var(--border-strong);
-    box-shadow: 5px 5px 0 var(--shadow-hard);
-}
-
-.pixel-confirmation::backdrop {
-    background: rgba(0, 0, 0, 0.72);
-}
-
-.pixel-confirmation h2 {
-    margin-bottom: 16px;
-    font-size: 20px;
-}
-
-.pixel-confirmation p {
-    margin-bottom: 16px;
-}
-
-.confirmation-color {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-family: var(--font-pixel);
-}
-
-.confirmation-color-preview {
-    width: 28px;
-    height: 28px;
-    flex: 0 0 28px;
-    border: 2px solid var(--border-strong);
-}
-
-.confirmation-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    margin-top: 20px;
-}
-
-.confirmation-actions button {
-    min-height: 42px;
-    padding: 8px 12px;
-    font-family: var(--font-pixel);
-    font-weight: bold;
-    color: var(--text-main);
-    background: var(--bg-surface-alt);
-    border: 2px solid var(--border-subtle);
-    box-shadow: 3px 3px 0 var(--shadow-hard);
-    cursor: pointer;
-}
-
-.confirmation-actions button:hover {
-    background: var(--bg-surface-hover);
-}
-
-.confirmation-actions .confirmation-submit {
-    color: var(--text-dark);
-    background: var(--accent);
-    border-color: var(--border-strong);
-}
-
-.confirmation-actions .confirmation-submit:hover {
-    background: var(--accent-hover);
-}
-
 .live-status {
     margin: 0 0 12px;
     color: var(--text-muted);
@@ -2023,14 +1954,6 @@ footer p {
         padding: 7px 10px;
         font-size: 12px;
     }
-
-    .confirmation-actions {
-        flex-direction: column-reverse;
-    }
-
-    .confirmation-actions button {
-        width: 100%;
-    }
 }
 
 @media (max-width: 480px) {
@@ -2263,14 +2186,18 @@ footer p {
 }
 
 .reinforce-box {
-    margin: 14px 0 4px;
-    padding: 12px;
+    margin: 0 0 12px;
+    padding: 10px 12px;
     background: var(--bg-surface-alt);
     border: 2px solid var(--border-subtle);
 }
 
+.reinforce-box[hidden] {
+    display: none;
+}
+
 .reinforce-label {
-    margin: 0 0 10px;
+    margin: 0 0 8px;
     font-family: var(--font-pixel);
     font-size: 12px;
     font-weight: bold;
@@ -2282,7 +2209,7 @@ footer p {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
 }
 
 .reinforce-options:empty {
@@ -2290,7 +2217,7 @@ footer p {
 }
 
 .reinforce-choice {
-    padding: 6px 10px;
+    padding: 5px 9px;
     font-family: var(--font-pixel);
     font-size: 12px;
     font-weight: bold;
@@ -2300,7 +2227,7 @@ footer p {
     cursor: pointer;
 }
 
-.reinforce-choice:hover {
+.reinforce-choice:hover:not(:disabled) {
     border-color: var(--accent);
 }
 
@@ -2310,19 +2237,16 @@ footer p {
     border-color: var(--border-strong);
 }
 
+.reinforce-choice:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
 .placement-cost-summary {
     margin: 0;
     font-family: var(--font-pixel);
     font-size: 12px;
     color: var(--text-main);
-}
-
-.confirmation-actions .confirmation-submit:disabled {
-    color: var(--text-muted);
-    background: var(--bg-surface-alt);
-    border-color: var(--border-subtle);
-    box-shadow: none;
-    cursor: not-allowed;
 }
 
 .profile-lock-banner {
@@ -3067,5 +2991,10 @@ footer p {
 
     .clan-search-box {
         width: 100%;
+    }
+
+    .footer-links {
+        padding-left: 0;
+        border-left: 0;
     }
 }

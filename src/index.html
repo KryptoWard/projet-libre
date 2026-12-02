@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fight &amp; Draw — Fresque principale</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css?v=20261202">
+    <link rel="stylesheet" href="public/css/style.css?v=20261202b">
 </head>
 <body class="canvas-fullscreen-page">
     <header class="topbar">
@@ -76,7 +76,7 @@
                 <a href="connection.html" class="auth-continue">Se connecter</a>
             </div>
             <div id="pixel-stock-box" class="pixel-stock-box" hidden>
-                <p class="stock-count">Réserve : <strong id="pixel-stock">5</strong> pixels</p>
+                <p class="stock-count">Réserve : <strong id="pixel-stock">5</strong> / <span id="pixel-stock-max">1000</span> pixels</p>
                 <p id="stock-timer" class="stock-timer">Prochain pixel dans 10 s</p>
             </div>
             <p id="selection-message" class="hint" aria-live="polite">Connecte-toi pour sélectionner une case et poser un pixel.</p>
@@ -86,31 +86,19 @@
                 <legend>Couleur du pixel</legend>
             </fieldset>
 
+            <div id="reinforce-box" class="reinforce-box" hidden>
+                <p id="reinforce-label" class="reinforce-label">Solidification</p>
+                <div id="reinforce-options" class="reinforce-options"></div>
+                <p id="placement-cost-summary" class="placement-cost-summary">Coût : 1 pixel</p>
+            </div>
+
             <button id="place-pixel" class="place-button" type="button" disabled>Connexion requise</button>
             <p class="prototype-note">Flèches : déplacer la case • Entrée : poser • Molette ou 2 doigts : zoomer • Glisser : déplacer la fresque</p>
         </aside>
     </main>
 
-    <dialog id="pixel-confirmation" class="pixel-confirmation" aria-labelledby="pixel-confirmation-title" aria-describedby="pixel-confirmation-description confirmation-color-label">
-        <h2 id="pixel-confirmation-title">Confirmer la pose</h2>
-        <p id="pixel-confirmation-description">Confirme la couleur de la case sélectionnée.</p>
-        <p class="confirmation-color">
-            <span id="confirmation-color-preview" class="confirmation-color-preview" aria-hidden="true"></span>
-            <span id="confirmation-color-label"></span>
-        </p>
-        <div id="reinforce-box" class="reinforce-box">
-            <p id="reinforce-label" class="reinforce-label">Solidification</p>
-            <div id="reinforce-options" class="reinforce-options"></div>
-            <p id="placement-cost-summary" class="placement-cost-summary">Coût : 1 pixel</p>
-        </div>
-        <div class="confirmation-actions">
-            <button id="cancel-pixel-placement" class="confirmation-cancel" type="button">Annuler</button>
-            <button id="confirm-pixel-placement" class="confirmation-submit" type="button" autofocus>Confirmer la pose</button>
-        </div>
-    </dialog>
-
-    <script src="/api/socket.io/socket.io.js?v=20261202"></script>
-    <script src="public/js/catalog.js?v=20261202"></script>
-    <script src="public/js/main.js?v=20261202"></script>
+    <script src="/api/socket.io/socket.io.js?v=20261202b"></script>
+    <script src="public/js/catalog.js?v=20261202b"></script>
+    <script src="public/js/main.js?v=20261202b"></script>
 </body>
 </html>
