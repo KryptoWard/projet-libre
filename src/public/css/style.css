@@ -975,6 +975,7 @@ footer p {
 .topbar {
     position: relative;
     z-index: 60;
+    flex: 0 0 auto;
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
@@ -1052,6 +1053,7 @@ footer p {
     max-height: calc(100vh - 76px);
     max-height: calc(100dvh - 76px);
     overflow-y: auto;
+    overscroll-behavior: contain;
     flex-direction: column;
     align-items: stretch;
     gap: 10px;
@@ -1748,18 +1750,27 @@ footer p {
 }
 
 /* Plein écran pour la fresque principale */
-.canvas-fullscreen-page {
-    height: 100vh;
-    height: 100dvh;
+html:has(.canvas-fullscreen-page) {
+    height: 100%;
     overflow: hidden;
+    overscroll-behavior: none;
+}
+
+.canvas-fullscreen-page {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
 }
 
 .fullscreen-board {
     position: relative;
-    flex: 1;
+    flex: 1 1 auto;
     width: 100%;
-    height: calc(100vh - 64px);
-    height: calc(100dvh - 64px);
+    min-height: 0;
     overflow: hidden;
     background-color: var(--bg-page);
 }
@@ -1865,6 +1876,7 @@ footer p {
     width: 290px;
     max-height: calc(100% - 78px);
     overflow-y: auto;
+    overscroll-behavior: contain;
     transition: transform 0.2s ease, opacity 0.2s ease, visibility 0.2s ease;
 }
 
@@ -1914,11 +1926,6 @@ footer p {
 }
 
 @media (max-width: 700px) {
-    .fullscreen-board {
-        height: calc(100vh - 56px);
-        height: calc(100dvh - 56px);
-    }
-
     .floating-controls {
         top: auto;
         bottom: 10px;
