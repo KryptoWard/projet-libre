@@ -49,6 +49,7 @@ projet-libre/
 ├── documentation/
 ├── server/
 │   ├── auth.js
+│   ├── clans.js
 │   ├── db.js
 │   ├── mail.js
 │   ├── murals.js
@@ -64,6 +65,7 @@ projet-libre/
 |   ├── archives.html
 |   ├── avenir.html
 |   ├── connection.html
+|   ├── contact.html
 |   ├── createroom.html
 |   ├── equipe.html
 |   ├── event.html
@@ -83,7 +85,9 @@ projet-libre/
 |          └── style.css
 |      └── js/
 │          ├── catalog.js
+│          ├── clans.js
 │          ├── connection.js
+│          ├── contact.js
 │          ├── inventory.js
 │          ├── main.js
 │          ├── parametres.js

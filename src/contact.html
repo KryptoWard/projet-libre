@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fight &amp; Draw | Contact</title>
+    <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
+    <link rel="stylesheet" href="public/css/style.css?v=20261202">
+</head>
+<body>
+    <header class="site-topbar">
+        <a href="accueil.html" class="brand-home">
+            <img class="nav-logo" src="public/assets/logo.svg" alt="Logo Fight &amp; Draw">
+            <span>Fight &amp; Draw</span>
+        </a>
+
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="topbar-menus" aria-label="Ouvrir le menu">
+            <span class="burger-icon" aria-hidden="true"></span>
+            <span class="nav-toggle-label">Menu</span>
+        </button>
+
+        <div class="topbar-menus" id="topbar-menus">
+            <nav class="main-nav" aria-label="Navigation principale">
+                <ul>
+                    <li><a href="index.html">Jouer</a></li>
+                    <li><a href="store.html">Boutique</a></li>
+                    <li><a href="inventory.html">Inventaire</a></li>
+                    <li><a href="ranking.html">Classement</a></li>
+                    <li><a href="equipe.html">Clans</a></li>
+                </ul>
+            </nav>
+
+            <nav class="user-nav" aria-label="Compte et paramètres">
+                <ul>
+                    <li><a href="connection.html" class="nav-cta">Se connecter</a></li>
+                    <li><a href="parametres.html">Paramètres</a></li>
+                    <li><a href="#notifications" aria-label="Notifications">Notifs</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main class="page-shell">
+        <div class="page-header">
+            <div>
+                <h1>Contact et signalement</h1>
+                <p class="store-reward-hint">Une question sur le jeu, un bug ou une zone à signaler sur la fresque.</p>
+            </div>
+            <a href="accueil.html" class="back-link">Retour à l'accueil</a>
+        </div>
+
+        <div class="contact-grid">
+            <section class="page-content contact-card" aria-labelledby="contact-form-title">
+                <h2 id="contact-form-title">Envoyer un message</h2>
+                <form id="contact-form" class="profile-form">
+                    <div class="profile-form-row">
+                        <div class="profile-field">
+                            <label for="contact-topic">Sujet</label>
+                            <select id="contact-topic" name="topic" required>
+                                <option value="question">Question sur le jeu</option>
+                                <option value="report">Signaler un dessin sur la fresque</option>
+                                <option value="bug">Signaler un bug technique</option>
+                                <option value="account">Compte ou suppression de données</option>
+                            </select>
+                        </div>
+                        <div class="profile-field">
+                            <label for="contact-username">Pseudo (facultatif)</label>
+                            <input id="contact-username" name="username" type="text" maxlength="24" placeholder="Ton pseudo">
+                        </div>
+                    </div>
+
+                    <div id="contact-coords-field" class="profile-field" hidden>
+                        <label for="contact-coords">Coordonnées de la zone (x, y)</label>
+                        <input id="contact-coords" name="coords" type="text" maxlength="40" placeholder="Exemple : x=120, y=45">
+                    </div>
+
+                    <div class="profile-field">
+                        <label for="contact-email">Ton adresse courriel</label>
+                        <input id="contact-email" name="email" type="email" maxlength="254" placeholder="nom@exemple.com" required>
+                    </div>
+
+                    <div class="profile-field">
+                        <label for="contact-message">Message</label>
+                        <textarea id="contact-message" name="message" rows="5" maxlength="1200" placeholder="Décris ta demande ou le problème rencontré..." required></textarea>
+                    </div>
+
+                    <p id="contact-status" class="form-message" role="status" aria-live="polite" hidden></p>
+
+                    <div class="contact-actions">
+                        <button class="place-button profile-save-btn" type="submit">Préparer le message</button>
+                        <button id="contact-copy-btn" class="grade-select-btn" type="button" hidden>Copier le résumé</button>
+                    </div>
+                </form>
+            </section>
+
+            <aside class="page-content contact-info-card" aria-labelledby="contact-info-title">
+                <p class="section-kicker">Équipe Fight &amp; Draw</p>
+                <h2 id="contact-info-title">Informations utiles</h2>
+
+                <div class="contact-info-list">
+                    <div class="contact-info-item">
+                        <h3>Adresse directe</h3>
+                        <p><a href="mailto:contact@fightanddraw.me" class="store-login-link">contact@fightanddraw.me</a></p>
+                    </div>
+
+                    <div class="contact-info-item">
+                        <h3>Signaler un pixel</h3>
+                        <p>Clique sur la case concernée dans la fresque pour lire ses coordonnées <code>(x, y)</code> et son auteur, puis indique-les dans le formulaire.</p>
+                    </div>
+
+                    <div class="contact-info-item">
+                        <h3>Signaler un bug</h3>
+                        <p>Tu peux aussi ouvrir un ticket directement sur le <a href="https://github.com/KryptoWard/projet-libre/issues" target="_blank" rel="noopener noreferrer" class="store-login-link">dépôt GitHub du projet</a> en précisant ton navigateur (PC ou téléphone).</p>
+                    </div>
+
+                    <div class="contact-info-item">
+                        <h3>Confidentialité</h3>
+                        <p>Consulte les <a href="mentions-legales.html" class="store-login-link">mentions légales</a> pour connaître les données enregistrées et tes droits sur ton compte.</p>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; 2026 Fight &amp; Draw</p>
+        <nav class="footer-links" aria-label="Liens de pied de page">
+            <a href="mentions-legales.html">Mentions légales</a>
+            <a href="contact.html">Contact</a>
+        </nav>
+    </footer>
+
+    <script src="public/js/main.js?v=20261202"></script>
+    <script src="public/js/contact.js?v=20261202" defer></script>
+</body>
+</html>

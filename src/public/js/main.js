@@ -172,6 +172,7 @@ const placeButton = document.querySelector("#place-pixel");
 const selectionMessageEl = document.querySelector("#selection-message");
 const controlsPanel = document.querySelector("#controls-panel");
 const toggleControlsBtn = document.querySelector("#toggle-controls-btn");
+const closeControlsBtn = document.querySelector("#close-controls-btn");
 const authLockNotice = document.querySelector("#auth-lock-notice");
 
 const zoomInBtn = document.querySelector("#zoom-in");
@@ -191,10 +192,22 @@ const liveStatus = document.querySelector("#live-status");
 
 // bouton pour masquer / réafficher la palette
 if (toggleControlsBtn && controlsPanel) {
-    toggleControlsBtn.addEventListener("click", () => {
-        const isHidden = controlsPanel.classList.toggle("is-hidden");
-        toggleControlsBtn.textContent = isHidden ? "Afficher la palette" : "Masquer la palette";
-        toggleControlsBtn.setAttribute("aria-expanded", String(!isHidden));
+    function setControlsOpen(isOpen) {
+        controlsPanel.classList.toggle("is-hidden", !isOpen);
+        controlsPanel.setAttribute("aria-hidden", String(!isOpen));
+        toggleControlsBtn.textContent = isOpen ? "Masquer la palette" : "Afficher la palette";
+        toggleControlsBtn.setAttribute("aria-expanded", String(isOpen));
+    }
+
+    toggleControlsBtn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const isCurrentlyHidden = controlsPanel.classList.contains("is-hidden");
+        setControlsOpen(isCurrentlyHidden);
+    });
+
+    closeControlsBtn?.addEventListener("click", (event) => {
+        event.stopPropagation();
+        setControlsOpen(false);
     });
 }
 
@@ -236,6 +249,14 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     let dragMoved = false;
     let startX = 0;
     let startY = 0;
+    const activePointers = new Map();
+    let pinchStartDistance = 0;
+    let pinchStartScale = 1;
+    let pinchStartPanX = 0;
+    let pinchStartPanY = 0;
+    let pinchStartMidX = 0;
+    let pinchStartMidY = 0;
+    let suppressClickUntil = 0;
 
     function syncProgressionState(progression) {
         if (!progression) return;
@@ -340,14 +361,53 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
 
     // Déplacement de la fresque par glisser-déposer
     viewport.addEventListener("pointerdown", (event) => {
-        isDragging = true;
-        dragMoved = false;
-        startX = event.clientX - panX;
-        startY = event.clientY - panY;
+        activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+        if (activePointers.size === 1) {
+            isDragging = true;
+            dragMoved = false;
+            startX = event.clientX - panX;
+            startY = event.clientY - panY;
+        } else if (activePointers.size === 2) {
+            isDragging = false;
+            dragMoved = true;
+            const pts = Array.from(activePointers.values());
+            pinchStartDistance = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+            pinchStartScale = scale;
+            pinchStartPanX = panX;
+            pinchStartPanY = panY;
+            pinchStartMidX = (pts[0].x + pts[1].x) / 2;
+            pinchStartMidY = (pts[0].y + pts[1].y) / 2;
+        }
     });
 
     window.addEventListener("pointermove", (event) => {
-        if (!isDragging) return;
+        if (!activePointers.has(event.pointerId)) return;
+        activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+        if (activePointers.size === 2) {
+            const pts = Array.from(activePointers.values());
+            const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+            const midX = (pts[0].x + pts[1].x) / 2;
+            const midY = (pts[0].y + pts[1].y) / 2;
+            const rect = viewport.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            const newScale = Math.min(Math.max(pinchStartScale * (dist / pinchStartDistance), 0.5), 8);
+            const ratio = newScale / pinchStartScale;
+            const relX = pinchStartMidX - centerX;
+            const relY = pinchStartMidY - centerY;
+
+            panX = (midX - centerX) - (relX - pinchStartPanX) * ratio;
+            panY = (midY - centerY) - (relY - pinchStartPanY) * ratio;
+            scale = newScale;
+            dragMoved = true;
+            suppressClickUntil = Date.now() + 300;
+            updateTransform();
+            return;
+        }
+
+        if (!isDragging || activePointers.size !== 1) return;
         const dx = event.clientX - startX;
         const dy = event.clientY - startY;
         if (Math.abs(dx - panX) > 4 || Math.abs(dy - panY) > 4) {
@@ -358,9 +418,28 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         updateTransform();
     });
 
-    window.addEventListener("pointerup", () => {
-        isDragging = false;
-    });
+    function handlePointerEnd(event) {
+        if (!activePointers.has(event.pointerId)) return;
+        const wasPinching = activePointers.size >= 2;
+        activePointers.delete(event.pointerId);
+
+        if (wasPinching) {
+            suppressClickUntil = Date.now() + 300;
+            dragMoved = true;
+        }
+
+        if (activePointers.size === 1) {
+            const remaining = Array.from(activePointers.values())[0];
+            startX = remaining.x - panX;
+            startY = remaining.y - panY;
+            isDragging = true;
+        } else if (activePointers.size === 0) {
+            isDragging = false;
+        }
+    }
+
+    window.addEventListener("pointerup", handlePointerEnd);
+    window.addEventListener("pointercancel", handlePointerEnd);
 
     function fillPixelCell(x, y, colorValue) {
         const px = x * cellSize;
@@ -666,7 +745,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
 
     // le clic place d'abord le curseur, puis le clavier peut le déplacer case par case.
     canvas.addEventListener("click", (event) => {
-        if (!utilisateurConnecte || !fresqueChargee || enregistrementEnCours || dragMoved) return;
+        if (!utilisateurConnecte || !fresqueChargee || enregistrementEnCours || dragMoved || Date.now() < suppressClickUntil) return;
 
         const rect = canvas.getBoundingClientRect();
         const x = Math.floor(((event.clientX - rect.left) / rect.width) * boardWidth);

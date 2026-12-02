@@ -126,9 +126,9 @@ function populateCosmeticSelect(selectEl, defaultLabel, catalogItems, selectedId
         const opt = document.createElement("option");
         opt.value = item.id;
         if (isOwned) {
-            opt.textContent = item.text ? `${item.name} : « ${item.text} »` : item.name;
+            opt.textContent = item.name;
         } else {
-            opt.textContent = `[Verrouillé en boutique] ${item.name} (${item.price} pièces)`;
+            opt.textContent = `[Boutique] ${item.name} (${item.price} p.)`;
             opt.disabled = true;
         }
         selectEl.append(opt);
@@ -492,11 +492,11 @@ function hydrateAll(user, progression) {
         saveBtn.textContent = isConnected ? "Enregistrer le profil" : "Connexion requise";
     }
 
-    populateCosmeticSelect(emblemSelect, "Ardoise par défaut (aucun achat requis)", EMBLEM_COLORS, prof.emblemColor || "");
-    populateCosmeticSelect(tagColorSelect, "Couleur de Tag par défaut", TAG_COLORS, prof.tagColor || "");
-    populateCosmeticSelect(nameColorSelect, "Couleur de pseudo par défaut", NAME_COLORS, prof.nameColor || "");
-    populateCosmeticSelect(cursorSelect, "Curseur croix par défaut", CUSTOM_CURSORS, prof.cursor || "");
-    populateCosmeticSelect(quoteSelect, "Aucune citation affichée", PURCHASABLE_QUOTES, prof.quote || "");
+    populateCosmeticSelect(emblemSelect, "Ardoise par défaut", EMBLEM_COLORS, prof.emblemColor || "");
+    populateCosmeticSelect(tagColorSelect, "Tag par défaut", TAG_COLORS, prof.tagColor || "");
+    populateCosmeticSelect(nameColorSelect, "Pseudo par défaut", NAME_COLORS, prof.nameColor || "");
+    populateCosmeticSelect(cursorSelect, "Croix par défaut", CUSTOM_CURSORS, prof.cursor || "");
+    populateCosmeticSelect(quoteSelect, "Aucune citation", PURCHASABLE_QUOTES, prof.quote || "");
 
     renderProfilePreview();
     renderStats();
@@ -522,13 +522,44 @@ profileForm?.addEventListener("submit", (event) => {
 
 hydrateAll(null, null);
 
-const invPromise = window.fdProgressionReady
-    || fetch("/api/progression/me", { credentials: "same-origin" })
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null);
+async function chargerInventaire() {
+    const syncLabel = document.querySelector("#stats-sync-label");
+    let user = null;
 
-invPromise.then((data) => {
-    if (data?.user && data?.progression) {
-        hydrateAll(data.user, data.progression);
+    try {
+        const resAuth = await fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" });
+        const dataAuth = await resAuth.json().catch(() => null);
+        if (resAuth.status === 401) {
+            if (syncLabel) syncLabel.textContent = "Connecte-toi pour voir ta progression";
+            return;
+        }
+        if (!resAuth.ok || !dataAuth?.user) {
+            if (syncLabel) syncLabel.textContent = dataAuth?.message || "Session indisponible";
+            return;
+        }
+        user = dataAuth.user;
+    } catch (_error) {
+        if (syncLabel) syncLabel.textContent = "Serveur indisponible";
+        return;
     }
-});
+
+    try {
+        const resProg = await fetch("/api/progression/me", { credentials: "same-origin", cache: "no-store" });
+        const dataProg = await resProg.json().catch(() => null);
+        if (!resProg.ok || !dataProg?.progression) {
+            if (syncLabel) syncLabel.textContent = dataProg?.message || "Progression momentanément indisponible";
+            if (lockNotice) {
+                lockNotice.hidden = false;
+                const p = lockNotice.querySelector("p");
+                if (p) p.textContent = "Ta session est active, mais le serveur de progression n'est pas encore à jour.";
+            }
+            return;
+        }
+        hydrateAll(user, dataProg.progression);
+        if (syncLabel) syncLabel.textContent = "Synchronisé avec le serveur";
+    } catch (_error) {
+        if (syncLabel) syncLabel.textContent = "Progression momentanément indisponible";
+    }
+}
+
+chargerInventaire();
