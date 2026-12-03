@@ -1,3 +1,11 @@
+@font-face {
+    font-family: "Pixel Code";
+    src: url("../fonts/PixelCode.ttf") format("truetype");
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
+
 :root {
     --bg-page: #1e2733;
     --bg-topbar: #0e1319;
@@ -22,8 +30,8 @@
     --canvas-grid-line: rgba(255, 243, 214, 0.07);
     --error-text: #ff8266;
 
-    --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --font-pixel: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+    --font-ui: "Pixel Code", system-ui, sans-serif;
+    --font-pixel: "Pixel Code", "Courier New", monospace;
 }
 
 :root[data-theme="light"] {
