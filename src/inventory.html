@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fight &amp; Draw | Inventaire et profil</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css?v=20261202b">
+    <link rel="stylesheet" href="public/css/style.css?v=20261202d">
 </head>
 <body>
     <header class="site-topbar">
@@ -93,8 +93,11 @@
                             <input id="profile-tag-input" name="tag" type="text" minlength="2" maxlength="4" placeholder="JOUE" autocomplete="off" disabled>
                         </div>
                         <div class="profile-field">
-                            <label for="profile-clan-input">Nom du clan</label>
-                            <input id="profile-clan-input" name="clan" type="text" maxlength="24" placeholder="Aucun clan" autocomplete="off" disabled>
+                            <label for="profile-clan-display">Clan actuel</label>
+                            <div class="profile-clan-readonly">
+                                <span id="profile-clan-display">Aucun clan</span>
+                                <a href="equipe.html" class="back-link profile-clan-link">Gérer</a>
+                            </div>
                         </div>
                     </div>
 
@@ -195,8 +198,8 @@
         </nav>
     </footer>
 
-    <script src="public/js/catalog.js?v=20261202b"></script>
-    <script src="public/js/main.js?v=20261202b"></script>
-    <script src="public/js/inventory.js?v=20261202b" defer></script>
+    <script src="public/js/catalog.js?v=20261202d"></script>
+    <script src="public/js/main.js?v=20261202d"></script>
+    <script src="public/js/inventory.js?v=20261202d" defer></script>
 </body>
 </html>

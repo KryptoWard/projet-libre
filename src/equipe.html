@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fight &amp; Draw | Clans</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css?v=20261202b">
+    <link rel="stylesheet" href="public/css/style.css?v=20261202d">
 </head>
 <body>
     <header class="site-topbar">
@@ -44,26 +44,53 @@
         <div class="page-header">
             <div>
                 <h1>Clans</h1>
-                <p class="store-reward-hint">Regroupe plusieurs joueurs sous une même bannière pour défendre un secteur de la fresque.</p>
+                <p class="store-reward-hint">Regroupe plusieurs joueurs sous une même bannière. Création d'un clan : 1000 pièces.</p>
             </div>
-            <a href="accueil.html" class="back-link">Retour à l'accueil</a>
+            <div class="store-header-right">
+                <p id="clans-balance" class="store-balance">
+                    <a href="connection.html" class="store-login-link">Connectez-vous pour gérer votre clan</a>
+                </p>
+                <a href="accueil.html" class="back-link">Retour à l'accueil</a>
+            </div>
         </div>
+
+        <nav id="clans-tabs" class="store-tabs" aria-label="Vues des clans">
+            <button id="tab-my-clan" type="button" class="store-tab" data-clan-tab="my-clan">Mon clan</button>
+            <button id="tab-explore" type="button" class="store-tab is-active" data-clan-tab="explore">Explorer et créer</button>
+        </nav>
 
         <p id="clans-feedback" class="form-message store-feedback" role="status" aria-live="polite" hidden></p>
 
-        <div class="clans-top-grid">
-            <section class="page-content clan-panel" aria-labelledby="my-clan-title">
-                <p class="section-kicker">Mon affiliation</p>
-                <h2 id="my-clan-title">Mon clan</h2>
-                <div id="my-clan-body" class="my-clan-body">
-                    <p class="settings-desc">Chargement de ton clan...</p>
+        <section id="panel-my-clan" class="clan-tab-panel" aria-labelledby="tab-my-clan" hidden>
+            <div id="my-clan-body" class="my-clan-body"></div>
+        </section>
+
+        <section id="panel-explore" class="clan-tab-panel" aria-labelledby="tab-explore">
+            <div id="already-in-clan-banner" class="page-content clan-already-banner" hidden></div>
+
+            <section class="page-content profile-section-card" aria-labelledby="clans-directory-title">
+                <div class="section-heading-row">
+                    <div>
+                        <h2 id="clans-directory-title">Clans actifs sur la fresque</h2>
+                        <p id="clans-count-sub" class="section-sub">Chargement des clans...</p>
+                    </div>
+                    <div class="clan-search-box">
+                        <label for="clan-search-input" class="sr-only">Rechercher un clan</label>
+                        <input id="clan-search-input" type="search" placeholder="Rechercher un clan ou un joueur..." autocomplete="off">
+                    </div>
                 </div>
+                <div id="clans-list" class="clans-grid"></div>
             </section>
 
             <section id="create-clan-panel" class="page-content clan-panel" aria-labelledby="create-clan-title">
-                <p class="section-kicker">Nouveau groupe</p>
-                <h2 id="create-clan-title">Créer un clan</h2>
-                <p class="settings-desc">En créant un clan, tu reçois le grade Chef de clan et ton nom apparaît dans l'annuaire ci-dessous.</p>
+                <div class="section-heading-row">
+                    <div>
+                        <p class="section-kicker">Nouveau groupe</p>
+                        <h2 id="create-clan-title">Créer un clan</h2>
+                    </div>
+                    <span id="create-clan-cost-badge" class="upgrade-lvl-badge">Coût : 1000 pièces</span>
+                </div>
+                <p id="create-clan-hint" class="settings-desc">Fonder un clan coûte 1000 pièces afin d'éviter le spam. Tu reçois automatiquement le grade Chef de clan.</p>
                 <form id="create-clan-form" class="profile-form">
                     <div class="profile-form-row">
                         <div class="profile-field">
@@ -75,23 +102,10 @@
                             <input id="clan-tag-input" name="tag" type="text" maxlength="4" placeholder="BAT" autocomplete="off">
                         </div>
                     </div>
-                    <button id="create-clan-btn" class="place-button profile-save-btn" type="submit">Créer le clan</button>
+                    <button id="create-clan-btn" class="place-button profile-save-btn" type="submit">Créer le clan (1000 pièces)</button>
                 </form>
+                <div id="create-clan-confirm" class="clan-confirm-box" hidden></div>
             </section>
-        </div>
-
-        <section class="page-content profile-section-card" aria-labelledby="clans-directory-title">
-            <div class="section-heading-row">
-                <div>
-                    <h2 id="clans-directory-title">Clans actifs sur la fresque</h2>
-                    <p id="clans-count-sub" class="section-sub">Chargement des clans...</p>
-                </div>
-                <div class="clan-search-box">
-                    <label for="clan-search-input" class="sr-only">Rechercher un clan</label>
-                    <input id="clan-search-input" type="search" placeholder="Rechercher un clan ou un joueur..." autocomplete="off">
-                </div>
-            </div>
-            <div id="clans-list" class="clans-grid"></div>
         </section>
     </main>
 
@@ -103,7 +117,8 @@
         </nav>
     </footer>
 
-    <script src="public/js/main.js?v=20261202b"></script>
-    <script src="public/js/clans.js?v=20261202b" defer></script>
+    <script src="public/js/catalog.js?v=20261202d"></script>
+    <script src="public/js/main.js?v=20261202d"></script>
+    <script src="public/js/clans.js?v=20261202d" defer></script>
 </body>
 </html>

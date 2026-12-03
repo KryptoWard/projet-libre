@@ -12,16 +12,16 @@ const GRADES_CATALOG = [
         label: "Chef de clan",
         className: "grade-leader",
         description: "Fondateur ou dirigeant d'un clan engagé sur les fresques.",
-        checkUnlocked: ({ user }) => Boolean(user),
-        lockedReason: "Connexion requise"
+        checkUnlocked: ({ user, progression }) => Boolean(user && progression?.profile?.clan && progression?.profile?.grade === "clan_leader"),
+        lockedReason: "Crée un clan sur la page Clans"
     },
     {
         id: "clan_member",
         label: "Membre de clan",
         className: "grade-clan",
         description: "Joueur rattaché à un clan pour coordonner les constructions.",
-        checkUnlocked: ({ user }) => Boolean(user),
-        lockedReason: "Connexion requise"
+        checkUnlocked: ({ user, progression }) => Boolean(user && progression?.profile?.clan),
+        lockedReason: "Rejoins un clan sur la page Clans"
     },
     {
         id: "builder",
@@ -53,7 +53,7 @@ const lockNotice = document.querySelector("#profile-lock-notice");
 const customPanel = document.querySelector("#profile-custom-panel");
 const profileForm = document.querySelector("#profile-form");
 const tagInput = document.querySelector("#profile-tag-input");
-const clanInput = document.querySelector("#profile-clan-input");
+const clanDisplayEl = document.querySelector("#profile-clan-display");
 const emblemSelect = document.querySelector("#profile-emblem-select");
 const tagColorSelect = document.querySelector("#profile-tag-color-select");
 const nameColorSelect = document.querySelector("#profile-name-color-select");
@@ -157,7 +157,7 @@ function renderProfilePreview() {
     const pseudo = currentUser?.username || "Invité";
     const initials = currentUser ? pseudo.slice(0, 2).toUpperCase() : "FD";
     const rawTag = currentUser ? (sanitizeTag(tagInput?.value) || "JOUE") : "INVITÉ";
-    const clanText = currentUser ? ((clanInput?.value || "").trim() || "Aucun clan") : "Aucun clan";
+    const clanText = currentUser ? (currentProgression?.profile?.clan || "Aucun clan") : "Aucun clan";
 
     const chosenEmblemId = emblemSelect?.value || "";
     const emblemObj = EMBLEM_COLORS.find((e) => e.id === chosenEmblemId);
@@ -273,7 +273,6 @@ async function saveProfileToServer(customGradeOverride = null) {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 tag: sanitizeTag(tagInput?.value) || "JOUE",
-                clan: (clanInput?.value || "").trim(),
                 grade: targetGrade,
                 emblemColor: emblemSelect?.value || "",
                 tagColor: tagColorSelect?.value || "",
@@ -484,9 +483,8 @@ function hydrateAll(user, progression) {
         tagInput.disabled = !isConnected;
         tagInput.value = isConnected ? (prof.tag || "JOUE") : "";
     }
-    if (clanInput) {
-        clanInput.disabled = !isConnected;
-        clanInput.value = isConnected ? (prof.clan || "") : "";
+    if (clanDisplayEl) {
+        clanDisplayEl.textContent = isConnected ? (prof.clan || "Aucun clan") : "Aucun clan";
     }
     if (saveBtn) {
         saveBtn.disabled = !isConnected;
@@ -505,7 +503,7 @@ function hydrateAll(user, progression) {
     renderUnlockedItemsGrid();
 }
 
-[tagInput, clanInput, emblemSelect, tagColorSelect, nameColorSelect, cursorSelect, quoteSelect].forEach((el) => {
+[tagInput, emblemSelect, tagColorSelect, nameColorSelect, cursorSelect, quoteSelect].forEach((el) => {
     el?.addEventListener("input", () => {
         if (el === tagInput) {
             const clean = sanitizeTag(tagInput.value);

@@ -98,6 +98,26 @@ const lienCompte = document.querySelector(".user-nav .nav-cta");
 const homeCurrencyAmount = document.querySelector(".currency-box .amount");
 const homePlayerStrip = document.querySelector(".player-strip");
 
+function appliquerLienCompte(pseudo) {
+    if (!lienCompte) return;
+    if (pseudo) {
+        lienCompte.textContent = pseudo;
+        lienCompte.href = "inventory.html";
+        lienCompte.setAttribute("aria-label", `Profil de ${pseudo}`);
+    } else {
+        lienCompte.textContent = "Se connecter";
+        lienCompte.href = "connection.html";
+        lienCompte.removeAttribute("aria-label");
+    }
+}
+
+try {
+    const pseudoEnCache = sessionStorage.getItem("fd_session_username");
+    if (pseudoEnCache) {
+        appliquerLienCompte(pseudoEnCache);
+    }
+} catch (_error) {}
+
 function getCatalogThemeHex(list, itemId) {
     if (!itemId || typeof list === "undefined") return "";
     const found = list.find((entry) => entry.id === itemId);
@@ -106,13 +126,17 @@ function getCatalogThemeHex(list, itemId) {
 }
 
 authReady.then((user) => {
-    const pseudo = user?.username;
+    const pseudo = user?.username || "";
 
-    if (pseudo && lienCompte) {
-        lienCompte.textContent = pseudo;
-        lienCompte.href = "parametres.html";
-        lienCompte.setAttribute("aria-label", `Compte de ${pseudo}`);
-    }
+    try {
+        if (pseudo) {
+            sessionStorage.setItem("fd_session_username", pseudo);
+        } else {
+            sessionStorage.removeItem("fd_session_username");
+        }
+    } catch (_error) {}
+
+    appliquerLienCompte(pseudo);
 
     if (!user && homeCurrencyAmount) {
         homeCurrencyAmount.textContent = "?";

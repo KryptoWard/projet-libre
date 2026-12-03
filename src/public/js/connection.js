@@ -150,10 +150,15 @@ if (formConnexion && messageConnexion && boutonConnexion) {
 				if (lienContinuer) lienContinuer.hidden = false;
 
 				const lienCompte = document.querySelector(".user-nav .nav-cta");
-				if (resultat.user?.username && lienCompte) {
-					lienCompte.textContent = resultat.user.username;
-					lienCompte.href = "parametres.html";
-					lienCompte.setAttribute("aria-label", `Compte de ${resultat.user.username}`);
+				if (resultat.user?.username) {
+					try {
+						sessionStorage.setItem("fd_session_username", resultat.user.username);
+					} catch (_error) {}
+					if (lienCompte) {
+						lienCompte.textContent = resultat.user.username;
+						lienCompte.href = "inventory.html";
+						lienCompte.setAttribute("aria-label", `Profil de ${resultat.user.username}`);
+					}
 				}
 			}
 		} catch (_error) {

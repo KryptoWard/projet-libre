@@ -131,6 +131,9 @@ if (logoutButton && logoutMessage) {
                 credentials: "same-origin",
             });
             if (response.ok) {
+                try {
+                    sessionStorage.removeItem("fd_session_username");
+                } catch (_error) {}
                 window.location.href = "connection.html";
                 return;
             }

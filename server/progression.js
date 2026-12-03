@@ -345,9 +345,7 @@ function creerRouteurProgression() {
 			const statsFresque = await lireStatsFresquePrincipale(connexion, utilisateur.id);
 
 			const tagPropre = nettoyerTag(req.body?.tag);
-			const clanPropre = typeof req.body?.clan === "string"
-				? req.body.clan.trim().replace(/[\r\n\t]/g, "").slice(0, 24)
-				: "";
+			const clanActuel = String(ligne.profile_clan || "");
 
 			const setAchats = new Set(idsAchats);
 			const packsPossedes = STORE_PACKS.filter((p) => setAchats.has(p.id));
@@ -357,6 +355,12 @@ function creerRouteurProgression() {
 				: ligne.equipped_grade || "member";
 
 			if (gradeChoisi === "staff" && ligne.equipped_grade !== "staff") {
+				gradeChoisi = "member";
+			}
+			if (gradeChoisi === "clan_leader" && (!clanActuel || ligne.equipped_grade !== "clan_leader")) {
+				gradeChoisi = "member";
+			}
+			if (gradeChoisi === "clan_member" && !clanActuel) {
 				gradeChoisi = "member";
 			}
 			if (gradeChoisi === "builder" && statsFresque.ownedPixels < 5) {
@@ -379,12 +383,11 @@ function creerRouteurProgression() {
 			const cursor = validerCosmetique(req.body?.cursor, CUSTOM_CURSORS);
 
 			await connexion.execute(
-				"UPDATE user_progression SET profile_tag = ?, profile_clan = ?, equipped_grade = ?, equipped_emblem_color = ?, equipped_tag_color = ?, equipped_name_color = ?, equipped_quote = ?, equipped_cursor = ? WHERE user_id = ?",
-				[tagPropre, clanPropre, gradeChoisi, emblemColor, tagColor, nameColor, quote, cursor, utilisateur.id],
+				"UPDATE user_progression SET profile_tag = ?, equipped_grade = ?, equipped_emblem_color = ?, equipped_tag_color = ?, equipped_name_color = ?, equipped_quote = ?, equipped_cursor = ? WHERE user_id = ?",
+				[tagPropre, gradeChoisi, emblemColor, tagColor, nameColor, quote, cursor, utilisateur.id],
 			);
 
 			ligne.profile_tag = tagPropre;
-			ligne.profile_clan = clanPropre;
 			ligne.equipped_grade = gradeChoisi;
 			ligne.equipped_emblem_color = emblemColor;
 			ligne.equipped_tag_color = tagColor;

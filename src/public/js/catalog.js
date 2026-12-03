@@ -9,6 +9,7 @@ const BASE_COLORS = [
 const MAX_PIXEL_STOCK = 1000;
 const REWARD_PIXELS_STEP = 500;
 const REWARD_COINS_AMOUNT = 100;
+const CLAN_CREATION_COST = 1000;
 
 const REGEN_LEVELS = [
     {
@@ -271,6 +272,7 @@ if (typeof module !== "undefined" && module.exports) {
         MAX_PIXEL_STOCK,
         REWARD_PIXELS_STEP,
         REWARD_COINS_AMOUNT,
+        CLAN_CREATION_COST,
         REGEN_LEVELS,
         SOLIDIFY_LEVELS,
         STORE_PACKS,

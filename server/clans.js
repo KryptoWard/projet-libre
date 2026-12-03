@@ -3,6 +3,7 @@ const express = require("express");
 const rateLimit = require("express-rate-limit");
 const db = require("./db");
 const { synchroniserProgressionUtilisateur } = require("./progression");
+const { CLAN_CREATION_COST = 1000 } = require("../src/public/js/catalog");
 
 const actionClanLimitee = rateLimit({
 	windowMs: 60 * 1000,
@@ -121,6 +122,14 @@ async function chargerListeClans(connexion) {
 	return liste;
 }
 
+function determinerEstChef(clans, nomClan, username, grade) {
+	if (!nomClan) return false;
+	if (grade === "clan_leader") return true;
+	const clan = clans.find((c) => c.name.toLowerCase() === nomClan.toLowerCase());
+	if (!clan) return false;
+	return clan.leader === username;
+}
+
 function creerRouteurClans() {
 	const routeur = express.Router();
 
@@ -134,19 +143,36 @@ function creerRouteurClans() {
 			const clans = await chargerListeClans(connexion);
 			let monClan = "";
 			let monGrade = "member";
+			let mesPieces = 250;
 
 			if (utilisateur) {
 				const [lignes] = await connexion.execute(
-					"SELECT profile_clan, equipped_grade FROM user_progression WHERE user_id = ? LIMIT 1",
+					"SELECT coins, profile_clan, equipped_grade FROM user_progression WHERE user_id = ? LIMIT 1",
 					[utilisateur.id],
 				);
-				monClan = lignes[0]?.profile_clan || "";
-				monGrade = lignes[0]?.equipped_grade || "member";
+				if (lignes[0]) {
+					monClan = lignes[0].profile_clan || "";
+					monGrade = lignes[0].equipped_grade || "member";
+					mesPieces = Number(lignes[0].coins ?? 250);
+				}
 			}
+
+			const estChef = utilisateur
+				? determinerEstChef(clans, monClan, utilisateur.username, monGrade)
+				: false;
 
 			return res.json({
 				clans,
-				currentUser: utilisateur ? { username: utilisateur.username, clan: monClan, grade: monGrade } : null,
+				clanCreationCost: CLAN_CREATION_COST,
+				currentUser: utilisateur
+					? {
+						username: utilisateur.username,
+						clan: monClan,
+						grade: monGrade,
+						coins: mesPieces,
+						isLeader: estChef,
+					}
+					: null,
 			});
 		} catch (error) {
 			console.error("Lecture des clans impossible :", error.code || "erreur base de données");
@@ -179,6 +205,23 @@ function creerRouteurClans() {
 			transactionOuverte = true;
 			const { ligne } = await synchroniserProgressionUtilisateur(connexion, utilisateur.id);
 
+			if (ligne.profile_clan) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(409).json({
+					message: `Tu appartiens déjà au clan « ${ligne.profile_clan} ». Quitte-le ou supprime-le d'abord.`,
+				});
+			}
+
+			const piecesActuelles = Number(ligne.coins || 0);
+			if (piecesActuelles < CLAN_CREATION_COST) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(400).json({
+					message: `Il faut ${CLAN_CREATION_COST} pièces pour créer un clan (solde actuel : ${piecesActuelles}).`,
+				});
+			}
+
 			const [existants] = await connexion.execute(
 				"SELECT user_id FROM user_progression WHERE LOWER(profile_clan) = LOWER(?) LIMIT 1",
 				[nomClan],
@@ -189,21 +232,29 @@ function creerRouteurClans() {
 				return res.status(409).json({ message: "Un clan porte déjà ce nom. Choisis-en un autre ou rejoins-le." });
 			}
 
+			const nouveauSolde = piecesActuelles - CLAN_CREATION_COST;
 			const gradeFinal = ligne.equipped_grade === "staff" ? "staff" : "clan_leader";
 			const tagFinal = tagClan || ligne.profile_tag || "JOUE";
 
 			await connexion.execute(
-				"UPDATE user_progression SET profile_clan = ?, profile_tag = ?, equipped_grade = ? WHERE user_id = ?",
-				[nomClan, tagFinal, gradeFinal, utilisateur.id],
+				"UPDATE user_progression SET coins = ?, profile_clan = ?, profile_tag = ?, equipped_grade = ? WHERE user_id = ?",
+				[nouveauSolde, nomClan, tagFinal, gradeFinal, utilisateur.id],
 			);
 			await connexion.commit();
 			transactionOuverte = false;
 
 			const clans = await chargerListeClans(connexion);
 			return res.status(201).json({
-				message: `Clan « ${nomClan} » créé. Tu es maintenant chef de ce clan.`,
+				message: `Clan « ${nomClan} » créé pour ${CLAN_CREATION_COST} pièces. Tu es maintenant chef de ce clan.`,
 				clans,
-				currentUser: { username: utilisateur.username, clan: nomClan, grade: gradeFinal },
+				clanCreationCost: CLAN_CREATION_COST,
+				currentUser: {
+					username: utilisateur.username,
+					clan: nomClan,
+					grade: gradeFinal,
+					coins: nouveauSolde,
+					isLeader: true,
+				},
 			});
 		} catch (error) {
 			if (connexion && transactionOuverte) await connexion.rollback().catch(() => {});
@@ -236,6 +287,14 @@ function creerRouteurClans() {
 			transactionOuverte = true;
 			const { ligne } = await synchroniserProgressionUtilisateur(connexion, utilisateur.id);
 
+			if (ligne.profile_clan) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(409).json({
+					message: `Tu appartiens déjà au clan « ${ligne.profile_clan} ». Quitte-le (ou supprime-le si tu es chef) avant d'en rejoindre un autre.`,
+				});
+			}
+
 			const [cibles] = await connexion.execute(
 				"SELECT profile_clan FROM user_progression WHERE LOWER(profile_clan) = LOWER(?) LIMIT 1",
 				[nomDemande],
@@ -260,7 +319,14 @@ function creerRouteurClans() {
 			return res.json({
 				message: `Tu as rejoint le clan « ${nomExact} ».`,
 				clans,
-				currentUser: { username: utilisateur.username, clan: nomExact, grade: gradeFinal },
+				clanCreationCost: CLAN_CREATION_COST,
+				currentUser: {
+					username: utilisateur.username,
+					clan: nomExact,
+					grade: gradeFinal,
+					coins: Number(ligne.coins || 0),
+					isLeader: false,
+				},
 			});
 		} catch (error) {
 			if (connexion && transactionOuverte) await connexion.rollback().catch(() => {});
@@ -287,6 +353,22 @@ function creerRouteurClans() {
 			transactionOuverte = true;
 			const { ligne } = await synchroniserProgressionUtilisateur(connexion, utilisateur.id);
 
+			if (!ligne.profile_clan) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(400).json({ message: "Tu n'appartiens actuellement à aucun clan." });
+			}
+
+			const clansAvant = await chargerListeClans(connexion);
+			const estChef = determinerEstChef(clansAvant, ligne.profile_clan, utilisateur.username, ligne.equipped_grade);
+			if (estChef) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(409).json({
+					message: "En tant que chef, utilise l'option « Supprimer le clan » pour dissoudre ton clan.",
+				});
+			}
+
 			const gradeFinal = (ligne.equipped_grade === "clan_leader" || ligne.equipped_grade === "clan_member")
 				? "member"
 				: (ligne.equipped_grade || "member");
@@ -302,12 +384,89 @@ function creerRouteurClans() {
 			return res.json({
 				message: "Tu as quitté ton clan.",
 				clans,
-				currentUser: { username: utilisateur.username, clan: "", grade: gradeFinal },
+				clanCreationCost: CLAN_CREATION_COST,
+				currentUser: {
+					username: utilisateur.username,
+					clan: "",
+					grade: gradeFinal,
+					coins: Number(ligne.coins || 0),
+					isLeader: false,
+				},
 			});
 		} catch (error) {
 			if (connexion && transactionOuverte) await connexion.rollback().catch(() => {});
 			console.error("Départ du clan impossible :", error.code || "erreur base de données");
 			return res.status(500).json({ message: "Impossible de quitter ton clan pour le moment." });
+		} finally {
+			if (connexion) connexion.release();
+		}
+	});
+
+	routeur.post("/delete", actionClanLimitee, async (req, res) => {
+		res.set("Cache-Control", "no-store");
+		let connexion;
+		let transactionOuverte = false;
+
+		try {
+			connexion = await db.getConnection();
+			const utilisateur = await lireSessionUtilisateur(connexion, req);
+			if (!utilisateur) {
+				return res.status(401).json({ message: "Connecte-toi pour gérer ton clan." });
+			}
+
+			await connexion.beginTransaction();
+			transactionOuverte = true;
+			const { ligne } = await synchroniserProgressionUtilisateur(connexion, utilisateur.id);
+
+			if (!ligne.profile_clan) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(400).json({ message: "Tu n'as aucun clan à supprimer." });
+			}
+
+			const clansAvant = await chargerListeClans(connexion);
+			const estChef = determinerEstChef(clansAvant, ligne.profile_clan, utilisateur.username, ligne.equipped_grade);
+			if (!estChef) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(403).json({ message: "Seul le chef de clan peut supprimer ce clan." });
+			}
+
+			const nomSupprime = ligne.profile_clan;
+			const gradeFinal = (ligne.equipped_grade === "clan_leader" || ligne.equipped_grade === "clan_member")
+				? "member"
+				: (ligne.equipped_grade || "member");
+
+			await connexion.execute(
+				`UPDATE user_progression
+				SET profile_clan = '',
+					equipped_grade = CASE
+						WHEN equipped_grade IN ('clan_leader', 'clan_member') THEN 'member'
+						ELSE equipped_grade
+					END
+				WHERE LOWER(profile_clan) = LOWER(?)`,
+				[nomSupprime],
+			);
+			await connexion.commit();
+			transactionOuverte = false;
+
+			const clans = await chargerListeClans(connexion);
+			return res.json({
+				message: `Le clan « ${nomSupprime} » a été supprimé.`,
+				clans,
+				clanCreationCost: CLAN_CREATION_COST,
+				currentUser: {
+					username: utilisateur.username,
+					clan: "",
+					grade: gradeFinal,
+					coins: Number(ligne.coins || 0),
+					isLeader: false,
+				},
+			});
+		} catch (error) {
+			if (connexion && transactionOuverte) await connexion.rollback().catch(() => {});
+			console.error("Suppression de clan impossible :", error.code || "erreur base de données");
+			return res.status(500).json({ message: "Impossible de supprimer ce clan pour le moment." });
 		} finally {
 			if (connexion) connexion.release();
 		}

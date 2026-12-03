@@ -208,7 +208,8 @@ input:focus-visible {
 }
 
 .nav-cta {
-    max-width: 190px;
+    width: 148px;
+    text-align: center;
     overflow: hidden;
     text-overflow: ellipsis;
     vertical-align: bottom;
@@ -1111,7 +1112,9 @@ footer p {
 }
 
 .topbar-drawer .nav-cta {
+    width: auto;
     max-width: none;
+    text-align: left;
 }
 
 .drawer-status {
@@ -1417,6 +1420,7 @@ footer p {
     }
 
     .site-topbar .nav-cta {
+        width: auto;
         max-width: none;
     }
 }
@@ -2965,6 +2969,193 @@ html:has(.canvas-fullscreen-page) {
 
 .clan-more-members {
     color: var(--text-muted);
+}
+
+.clan-tab-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.clan-tab-panel[hidden] {
+    display: none;
+}
+
+.clan-already-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    min-height: 0;
+    padding: 14px 18px;
+    border-color: var(--accent);
+}
+
+.clan-already-banner[hidden] {
+    display: none;
+}
+
+.clan-already-banner p {
+    margin: 0;
+    font-family: var(--font-pixel);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.clan-hero-card {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-height: 0;
+}
+
+.clan-hero-card.is-active-clan {
+    border-color: var(--accent);
+}
+
+.clan-hero-title-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.clan-hero-title-group h2 {
+    margin: 0;
+    font-size: 24px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.clan-stat-value {
+    font-size: 20px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.clan-hero-roster {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.clan-hero-roster h3 {
+    margin: 0;
+    font-size: 15px;
+    text-transform: uppercase;
+    color: var(--gold);
+}
+
+.clan-hero-member-list {
+    gap: 8px;
+    padding: 12px 14px;
+}
+
+.clan-hero-member-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.clan-hero-member-row:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.clan-member-identity {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.clan-member-stats {
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.clan-you-tag {
+    display: inline-block;
+    padding: 1px 6px;
+    font-size: 10px;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+}
+
+.clan-switch-btn {
+    cursor: pointer;
+}
+
+.clan-confirm-box {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--bg-surface-alt);
+    border: 2px solid var(--accent);
+    box-shadow: 3px 3px 0 var(--shadow-hard);
+}
+
+.clan-confirm-box[hidden] {
+    display: none;
+}
+
+.clan-confirm-box p {
+    margin: 0;
+    font-family: var(--font-pixel);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-main);
+}
+
+.clan-confirm-compact {
+    padding: 10px 12px;
+    gap: 8px;
+}
+
+.clan-confirm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.clan-confirm-submit {
+    width: auto;
+    min-height: 38px;
+    padding: 8px 14px;
+    font-size: 13px;
+}
+
+.profile-clan-readonly {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 40px;
+    padding: 6px 10px;
+    border: 2px solid var(--border-subtle);
+    background: var(--bg-surface-alt);
+    font-family: var(--font-pixel);
+    font-size: 13px;
+    color: var(--text-main);
+}
+
+.profile-clan-readonly span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.profile-clan-link {
+    padding: 4px 10px;
+    font-size: 12px;
 }
 
 @media (max-width: 900px) {
