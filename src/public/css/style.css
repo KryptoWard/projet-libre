@@ -3445,3 +3445,76 @@ html:has(.canvas-fullscreen-page) {
         border-left: 0;
     }
 }
+
+/*Tutoriel */
+.tuto-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+}
+
+.tuto-card {
+    min-height: auto;
+}
+
+.tuto-card .tag-badge {
+    margin-bottom: 10px;
+}
+
+.tuto-sandbox {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 24px;
+    align-items: center;
+    min-height: auto;
+}
+
+.tuto-colors {
+    display: grid;
+    grid-template-columns: repeat(8, 34px);
+    gap: 6px;
+    margin: 16px 0 20px;
+}
+
+.tuto-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.tuto-actions .auth-submit {
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+}
+
+.tuto-board {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    width: 260px;
+    height: 260px;
+    border: 2px solid var(--border-strong);
+    background: #ffffff;
+}
+
+.tuto-cell {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 1px solid #d0d0d0;
+    background: #ffffff;
+    cursor: pointer;
+}
+
+@media (max-width: 700px) {
+    .tuto-sandbox {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        text-align: center;
+    }
+    .tuto-colors,
+    .tuto-actions {
+        justify-content: center;
+    }
+}

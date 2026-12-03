@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fight &amp; Draw — Tutoriel</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css?v=20261202d">
+    <link rel="stylesheet" href="public/css/style.css">
 </head>
 <body>
     <header class="site-topbar">
@@ -13,12 +13,9 @@
             <img class="nav-logo" src="public/assets/logo.svg" alt="Logo Fight &amp; Draw">
             <span>Fight &amp; Draw</span>
         </a>
-
-        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="topbar-menus" aria-label="Ouvrir le menu">
-            <span class="burger-icon" aria-hidden="true"></span>
-            <span class="nav-toggle-label">Menu</span>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="topbar-menus">
+            Menu
         </button>
-
         <div class="topbar-menus" id="topbar-menus">
             <nav class="main-nav" aria-label="Navigation principale">
                 <ul>
@@ -29,7 +26,6 @@
                     <li><a href="equipe.html">Clans</a></li>
                 </ul>
             </nav>
-
             <nav class="user-nav" aria-label="Compte et paramètres">
                 <ul>
                     <li><a href="connection.html" class="nav-cta">Se connecter</a></li>
@@ -46,17 +42,57 @@
             <a href="accueil.html" class="back-link">Retour à l'accueil</a>
         </div>
 
-        <section class="page-content" aria-label="Tutoriel"></section>
+        <section class="tuto-grid" aria-label="Étapes du jeu">
+            <article class="page-content tuto-card">
+                <span class="tag-badge">Étape 1</span>
+                <h2>Créer un compte</h2>
+                <p>Si tu souhaites poser des pixels sur la fresque principale et sauvegarder ta progression, tu dois téinscrire et valider ton adresse courriel.</p>
+            </article>
+
+            <article class="page-content tuto-card">
+                <span class="tag-badge">Étape 2</span>
+                <h2>Naviguer sur la fresque</h2>
+                <p>Utilise la molette (ou les boutons + / -) pour zoomer ou dézoomer, et maintiens le clic glissé pour te déplacer sur la toile de 250 × 120 pixels.</p>
+            </article>
+
+            <article class="page-content tuto-card">
+                <span class="tag-badge">Étape 3</span>
+                <h2>Gérer ta réserve</h2>
+                <p>Ta réserve se recharge automatiquement (1 pixel/10 s par défaut). Tu peux aussi déplacer le curseur avec les flèches du clavier et valider avec Entrée.</p>
+            </article>
+
+            <article class="page-content tuto-card">
+                <span class="tag-badge">Étape 4</span>
+                <h2>Pièces &amp Solidification</h2>
+                <p>Tu gagnes 100 pièces tous les 500 pixels posés. Tu peux les dépenser dans la boutique pour débloquer des packs de couleurs, améliorer ta vitesse de recharge 
+                    ou solidifier tes pixels contre les ennemis !</p>
+            </article>
+        </section>
+
+        <!-- mini-grille interactive -->
+        <section class="page-content tuto-sandbox" aria-labelledby="sandbox-title">
+            <div class="sandbox-info">
+                <h2 id="sandbox-title">Entraînement rapide (8 × 8)</h2>
+                <p id="tuto-status" class="settings-desc">Clique sur une case de la mini-grille pour tester la pose de pixel</p>
+
+                <div class="tuto-colors" id="tuto-palette"></div>
+
+                <div class="tuto-actions">
+                    <button id="tuto-reset" class="back-link" type="button">Effacer la grille</button>
+                    <a href="index.html" class="auth-submit">Aller sur la fresque principale &rarr;</a>
+                </div>
+            </div>
+
+            <div class="tuto-board-wrapper">
+                <div id="tuto-grid" class="tuto-board" aria-label="Grille d'entraînement"></div>
+            </div>
+        </section>
     </main>
 
     <footer class="site-footer">
         <p>&copy; 2026 Fight &amp; Draw</p>
-        <nav class="footer-links" aria-label="Liens de pied de page">
-            <a href="mentions-legales.html">Mentions légales</a>
-            <a href="contact.html">Contact</a>
-        </nav>
     </footer>
-
-    <script src="public/js/main.js?v=20261202d"></script>
+    <script src="public/js/main.js"></script>
+    <script src="public/js/tuto.js" defer></script>
 </body>
 </html>
