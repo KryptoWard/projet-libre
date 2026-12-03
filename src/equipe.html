@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fight &amp; Draw | Clans</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css?v=20261202d">
+    <link rel="stylesheet" href="public/css/style.css?v=20261202e">
 </head>
 <body>
     <header class="site-topbar">
@@ -63,6 +63,26 @@
 
         <section id="panel-my-clan" class="clan-tab-panel" aria-labelledby="tab-my-clan" hidden>
             <div id="my-clan-body" class="my-clan-body"></div>
+
+            <section id="clan-chat-section" class="page-content clan-chat-panel" aria-labelledby="clan-chat-title" hidden>
+                <header class="clan-chat-heading">
+                    <p class="section-kicker">Entre membres</p>
+                    <h2 id="clan-chat-title">Messagerie du clan</h2>
+                    <p id="clan-chat-status" class="section-sub clan-chat-status" role="status" aria-live="polite">Connexion à la messagerie...</p>
+                </header>
+
+                <button id="clan-chat-older" class="back-link clan-chat-older" type="button" hidden>Charger les anciens messages</button>
+                <ol id="clan-chat-messages" class="clan-chat-messages" role="log" aria-label="Messages du clan" aria-live="polite" aria-relevant="additions text"></ol>
+
+                <form id="clan-chat-form" class="clan-chat-form">
+                    <label for="clan-chat-input">Écrire un message</label>
+                    <textarea id="clan-chat-input" name="message" rows="3" maxlength="500" placeholder="Ton message au clan..." required></textarea>
+                    <div class="clan-chat-form-footer">
+                        <p class="section-sub">500 caractères maximum</p>
+                        <button id="clan-chat-send" class="place-button profile-save-btn" type="submit">Envoyer</button>
+                    </div>
+                </form>
+            </section>
         </section>
 
         <section id="panel-explore" class="clan-tab-panel" aria-labelledby="tab-explore">
@@ -119,6 +139,7 @@
 
     <script src="public/js/catalog.js?v=20261202d"></script>
     <script src="public/js/main.js?v=20261202d"></script>
-    <script src="public/js/clans.js?v=20261202d" defer></script>
+    <script src="/api/socket.io/socket.io.js" defer></script>
+    <script src="public/js/clans.js?v=20261202e" defer></script>
 </body>
 </html>

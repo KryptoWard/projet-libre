@@ -19,6 +19,14 @@ const createClanConfirmEl = document.querySelector("#create-clan-confirm");
 const clansListEl = document.querySelector("#clans-list");
 const clansCountSubEl = document.querySelector("#clans-count-sub");
 const clanSearchInput = document.querySelector("#clan-search-input");
+const clanChatSectionEl = document.querySelector("#clan-chat-section");
+const clanChatTitleEl = document.querySelector("#clan-chat-title");
+const clanChatStatusEl = document.querySelector("#clan-chat-status");
+const clanChatOlderBtn = document.querySelector("#clan-chat-older");
+const clanChatMessagesEl = document.querySelector("#clan-chat-messages");
+const clanChatFormEl = document.querySelector("#clan-chat-form");
+const clanChatInputEl = document.querySelector("#clan-chat-input");
+const clanChatSendBtn = document.querySelector("#clan-chat-send");
 
 const CLAN_GRADE_LABELS = {
     staff: "Staff",
@@ -40,6 +48,267 @@ let hasInitializedTab = false;
 let pendingMyClanAction = null;
 let pendingJoinClanName = null;
 let pendingCreateData = null;
+let clanSocket = null;
+let clanChatActiveName = "";
+let clanChatMessageIds = new Set();
+let clanChatOldestId = "";
+let clanChatNewestId = "";
+let clanChatHasMore = false;
+let clanChatHistoryReady = false;
+let clanChatHistoryPending = false;
+let clanChatOlderPending = false;
+let clanChatSyncPending = false;
+let clanChatSyncAgain = false;
+let clanChatSendPending = false;
+let clanChatGeneration = 0;
+
+function showClanChatStatus(text, isError = false) {
+    if (!clanChatStatusEl) return;
+    clanChatStatusEl.textContent = text;
+    clanChatStatusEl.classList.toggle("is-error", isError);
+}
+
+function compareMessageIds(firstId, secondId) {
+    // les identifiants sql restent des chaînes pour garder toute leur précision.
+    const first = String(firstId || "").replace(/^0+(?=\d)/, "");
+    const second = String(secondId || "").replace(/^0+(?=\d)/, "");
+    if (first.length !== second.length) return first.length - second.length;
+    return first.localeCompare(second);
+}
+
+function createClanMessageElement(message) {
+    const item = document.createElement("li");
+    item.className = "clan-chat-message";
+    item.dataset.messageId = String(message.id);
+
+    const heading = document.createElement("p");
+    heading.className = "clan-chat-message-heading";
+    const username = document.createElement("strong");
+    username.textContent = message.username || "Membre du clan";
+    const time = document.createElement("time");
+    time.dateTime = message.createdAt || "";
+    const date = new Date(message.createdAt);
+    time.textContent = Number.isNaN(date.getTime())
+        ? ""
+        : new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" }).format(date);
+    heading.append(username, time);
+
+    // textcontent affiche le message sans interpréter le html qu'il pourrait contenir.
+    const content = document.createElement("p");
+    content.textContent = message.message || "";
+    item.append(heading, content);
+    return item;
+}
+
+function addClanMessages(messages, position = "append") {
+    // une réponse de l'api et une notification peuvent viser le même message.
+    if (!clanChatMessagesEl || !Array.isArray(messages)) return 0;
+    const fragment = document.createDocumentFragment();
+    let added = 0;
+
+    messages.forEach((message) => {
+        const id = String(message.id || "");
+        if (!id || clanChatMessageIds.has(id)) return;
+        clanChatMessageIds.add(id);
+        fragment.append(createClanMessageElement(message));
+        if (!clanChatOldestId || compareMessageIds(id, clanChatOldestId) < 0) clanChatOldestId = id;
+        if (!clanChatNewestId || compareMessageIds(id, clanChatNewestId) > 0) clanChatNewestId = id;
+        added += 1;
+    });
+
+    if (added > 0) clanChatMessagesEl.querySelector(".clan-chat-empty")?.remove();
+    if (position === "prepend") clanChatMessagesEl.prepend(fragment);
+    else clanChatMessagesEl.append(fragment);
+    return added;
+}
+
+function updateClanChatOlderButton() {
+    if (!clanChatOlderBtn) return;
+    clanChatOlderBtn.hidden = !clanChatHasMore;
+    clanChatOlderBtn.disabled = clanChatOlderPending;
+    clanChatOlderBtn.textContent = clanChatOlderPending ? "Chargement..." : "Charger les anciens messages";
+}
+
+async function requestClanMessages(query = "") {
+    const response = await fetch(`/api/clans/messages${query}`, {
+        credentials: "same-origin",
+        cache: "no-store"
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result) {
+        throw new Error(result?.message || "Impossible de charger les messages du clan.");
+    }
+    return result;
+}
+
+async function loadClanChatHistory() {
+    // la page commence par les messages récents et garde un repère pour demander la suite.
+    if (!clanChatActiveName || clanChatHistoryReady || clanChatHistoryPending) return;
+    const generation = clanChatGeneration;
+    clanChatHistoryPending = true;
+    try {
+        const result = await requestClanMessages();
+        if (generation !== clanChatGeneration) return;
+        clanChatMessagesEl?.replaceChildren();
+        clanChatMessageIds = new Set();
+        clanChatOldestId = "";
+        clanChatNewestId = "";
+        addClanMessages(result.messages || []);
+        if (!(result.messages || []).length && clanChatMessagesEl) {
+            const emptyMessage = document.createElement("li");
+            emptyMessage.className = "clan-chat-empty";
+            emptyMessage.textContent = "Aucun message pour le moment.";
+            clanChatMessagesEl.append(emptyMessage);
+        }
+        clanChatHasMore = Boolean(result.hasMore);
+        clanChatHistoryReady = true;
+        updateClanChatOlderButton();
+        if (clanChatMessagesEl) clanChatMessagesEl.scrollTop = clanChatMessagesEl.scrollHeight;
+        showClanChatStatus(clanSocket?.connected ? "En ligne" : "Messages chargés, connexion en cours...");
+    } catch (error) {
+        if (generation === clanChatGeneration) showClanChatStatus(error.message, true);
+    } finally {
+        if (generation === clanChatGeneration) clanChatHistoryPending = false;
+    }
+}
+
+async function loadOlderClanMessages() {
+    // conserver le défilement évite que la liste saute quand on ajoute les anciens messages.
+    if (!clanChatHasMore || !clanChatOldestId || clanChatOlderPending) return;
+    const generation = clanChatGeneration;
+    clanChatOlderPending = true;
+    updateClanChatOlderButton();
+    const oldHeight = clanChatMessagesEl?.scrollHeight || 0;
+    const oldTop = clanChatMessagesEl?.scrollTop || 0;
+
+    try {
+        const result = await requestClanMessages(`?before=${encodeURIComponent(clanChatOldestId)}`);
+        if (generation !== clanChatGeneration) return;
+        addClanMessages(result.messages || [], "prepend");
+        clanChatHasMore = Boolean(result.hasMore);
+        if (clanChatMessagesEl) clanChatMessagesEl.scrollTop = oldTop + clanChatMessagesEl.scrollHeight - oldHeight;
+    } catch (error) {
+        if (generation === clanChatGeneration) showClanChatStatus(error.message, true);
+    } finally {
+        if (generation === clanChatGeneration) {
+            clanChatOlderPending = false;
+            updateClanChatOlderButton();
+        }
+    }
+}
+
+async function syncNewClanMessages() {
+    // la page ne recharge que les messages plus récents que le dernier déjà affiché.
+    if (!clanChatActiveName) return;
+    if (clanChatSyncPending) {
+        clanChatSyncAgain = true;
+        return;
+    }
+    const generation = clanChatGeneration;
+    clanChatSyncPending = true;
+    clanChatSyncAgain = false;
+    try {
+        if (!clanChatHistoryReady) {
+            while (clanChatHistoryPending && generation === clanChatGeneration) {
+                await new Promise((resolve) => window.setTimeout(resolve, 40));
+            }
+            if (generation !== clanChatGeneration) return;
+        }
+        if (!clanChatHistoryReady) {
+            await loadClanChatHistory();
+            if (!clanChatHistoryReady) return;
+        }
+
+        let lotsRecus = 0;
+        let nombreRecus = 0;
+        do {
+            const query = clanChatNewestId ? `?after=${encodeURIComponent(clanChatNewestId)}` : "";
+            const result = await requestClanMessages(query);
+            if (generation !== clanChatGeneration) return;
+            nombreRecus = (result.messages || []).length;
+            lotsRecus += 1;
+            const etaitEnBas = clanChatMessagesEl
+                && clanChatMessagesEl.scrollHeight - clanChatMessagesEl.scrollTop - clanChatMessagesEl.clientHeight < 80;
+            addClanMessages(result.messages || []);
+            if (etaitEnBas && clanChatMessagesEl) clanChatMessagesEl.scrollTop = clanChatMessagesEl.scrollHeight;
+        } while (nombreRecus === 50 && lotsRecus < 5);
+    } catch (error) {
+        if (generation === clanChatGeneration) showClanChatStatus(error.message, true);
+    } finally {
+        if (generation === clanChatGeneration) {
+            clanChatSyncPending = false;
+            const shouldSyncAgain = clanChatSyncAgain;
+            clanChatSyncAgain = false;
+            if (shouldSyncAgain) syncNewClanMessages();
+        }
+    }
+}
+
+function stopClanChat() {
+    clanChatGeneration += 1;
+    if (clanSocket) {
+        clanSocket.removeAllListeners();
+        clanSocket.disconnect();
+    }
+    clanSocket = null;
+    clanChatActiveName = "";
+    clanChatMessageIds = new Set();
+    clanChatOldestId = "";
+    clanChatNewestId = "";
+    clanChatHasMore = false;
+    clanChatHistoryReady = false;
+    clanChatHistoryPending = false;
+    clanChatOlderPending = false;
+    clanChatSyncPending = false;
+    clanChatSyncAgain = false;
+    clanChatMessagesEl?.replaceChildren();
+    updateClanChatOlderButton();
+}
+
+function updateClanChat() {
+    if (!clanChatSectionEl) return;
+    if (clanLoadState !== "ready" || !clanUser?.clan) {
+        clanChatSectionEl.hidden = true;
+        stopClanChat();
+        return;
+    }
+
+    clanChatSectionEl.hidden = false;
+    if (clanChatTitleEl) clanChatTitleEl.textContent = `Messagerie de ${clanUser.clan}`;
+    if (clanChatActiveName.toLowerCase() === clanUser.clan.toLowerCase()) return;
+
+    stopClanChat();
+    clanChatActiveName = clanUser.clan;
+    showClanChatStatus("Connexion à la messagerie...");
+    loadClanChatHistory();
+
+    if (typeof window.io !== "function") {
+        showClanChatStatus("La connexion en direct n'est pas disponible. Recharge la page pour réessayer.", true);
+        return;
+    }
+
+    clanSocket = window.io({ path: "/api/socket.io/" });
+    clanSocket.on("connect", () => {
+        // l'api vérifie le clan du compte avant d'autoriser l'écoute des notifications.
+        clanSocket.emit("clan:join", {}, (result) => {
+            if (!result?.ok) {
+                showClanChatStatus(result?.message || "Impossible de rejoindre la messagerie du clan.", true);
+                return;
+            }
+            showClanChatStatus("En ligne");
+            syncNewClanMessages();
+        });
+    });
+    clanSocket.on("disconnect", () => showClanChatStatus("Connexion interrompue. Reconnexion...", true));
+    clanSocket.on("connect_error", () => showClanChatStatus("Connexion à la messagerie impossible.", true));
+    // le serveur envoie une notification vide, puis cette route revérifie l'accès au clan.
+    clanSocket.on("clan:message:new", syncNewClanMessages);
+    clanSocket.on("clan:membership-changed", async () => {
+        await chargerClans();
+        renderClansPage();
+        updateClanChat();
+    });
+}
 
 function showClanMessage(text, isError = false) {
     if (!clansFeedbackEl) return;
@@ -661,7 +930,48 @@ function renderClansPage() {
     renderMyClan();
     renderCreateFormState();
     renderDirectory();
+    updateClanChat();
 }
+
+clanChatOlderBtn?.addEventListener("click", loadOlderClanMessages);
+
+clanChatFormEl?.addEventListener("submit", async (event) => {
+    // l'api contrôle le texte, l'enregistre, puis avertit les membres déjà connectés.
+    event.preventDefault();
+    if (clanChatSendPending || !clanUser?.clan) return;
+    const message = (clanChatInputEl?.value || "").trim();
+    if (!message) return;
+
+    clanChatSendPending = true;
+    const generation = clanChatGeneration;
+    if (clanChatSendBtn) clanChatSendBtn.disabled = true;
+    try {
+        const response = await fetch("/api/clans/messages", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message })
+        });
+        const result = await response.json().catch(() => null);
+        if (!response.ok || !result?.message) {
+            throw new Error(result?.message || "Le message n'a pas pu être envoyé.");
+        }
+        if (generation !== clanChatGeneration) return;
+        clanChatInputEl.value = "";
+        const wasAtBottom = clanChatMessagesEl
+            && clanChatMessagesEl.scrollHeight - clanChatMessagesEl.scrollTop - clanChatMessagesEl.clientHeight < 80;
+        addClanMessages([result.message]);
+        if (wasAtBottom && clanChatMessagesEl) clanChatMessagesEl.scrollTop = clanChatMessagesEl.scrollHeight;
+        showClanChatStatus(clanSocket?.connected ? "En ligne" : "Message envoyé");
+    } catch (error) {
+        if (generation === clanChatGeneration) {
+            showClanChatStatus(error.message || "Le serveur ne répond pas. Réessaie dans un instant.", true);
+        }
+    } finally {
+        clanChatSendPending = false;
+        if (clanChatSendBtn) clanChatSendBtn.disabled = false;
+    }
+});
 
 clansTabsNav?.addEventListener("click", (event) => {
     const btn = event.target.closest(".store-tab[data-clan-tab]");

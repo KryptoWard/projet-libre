@@ -76,7 +76,7 @@ app.get("/api/config", (_req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/progression", creerRouteurProgression());
-app.use("/api/clans", creerRouteurClans());
+app.use("/api/clans", creerRouteurClans(io));
 app.use("/api/murals", creerRouteurMural(io));
 app.use(express.static(path.join(__dirname, "..", "src"), { index: "accueil.html" }));
 
