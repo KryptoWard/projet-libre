@@ -923,6 +923,17 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         confirmPlacementButton.focus();
     }
 
+    const sonPosePixel = new Audio("public/assets/pixel-pop.wav");
+    sonPosePixel.volume = 0.5; // Volume
+
+    function jouerSonPosePixel() {
+        // vérifie si l'utilisateur a désactivé les sons dans ses paramètres
+        const savedPrefs = JSON.parse(localStorage.getItem("fd_preferences") || "{}");
+        if (savedPrefs.sound === false) return;
+        sonPosePixel.currentTime = 0; // Remet le son à 0 seconde
+        sonPosePixel.play().catch(() => {}); // joue le fichier .wav (.catch évite une erreur console si le navigateur bloque l'audio)
+    }   
+
     async function enregistrerPixel() {
         const coutTotal = calculerCoutTotal();
         if (!utilisateurConnecte || !fresqueChargee || !selectedCoords || enregistrementEnCours || pixelStock < coutTotal) return;
@@ -979,6 +990,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
                 : "";
             message.textContent = `Pixel enregistré en (${caseChoisie.x}, ${caseChoisie.y})${solidText}.${bonusText}`;
             drawBoard();
+            jouerSonPosePixel();
             canvas.focus({ preventScroll: true });
         } catch (_erreur) {
             message.textContent = "Le pixel n'a pas pu être enregistré. Vérifie ta connexion et réessaie.";

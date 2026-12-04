@@ -411,6 +411,31 @@ function creerRouteurProgression() {
 		}
 	});
 
+	routeur.get("/ranking", async (_req, res) => {
+		res.set("Cache-Control", "no-store");
+		try {
+			const [rows] = await db.execute(`
+				SELECT 
+					u.username,
+					p.pixels_placed_total AS pixels,
+					p.profile_tag AS tag,
+					p.profile_clan AS clan,
+					p.equipped_grade AS grade,
+					p.equipped_name_color AS nameColor,
+					p.equipped_tag_color AS tagColor
+				FROM user_progression p
+				INNER JOIN users u ON u.id = p.user_id
+				WHERE p.pixels_placed_total > 0
+				ORDER BY p.pixels_placed_total DESC, u.username ASC
+				LIMIT 100
+			`);
+			return res.json({ ranking: rows });
+		} catch (error) {
+			console.error("Erreur classement :", error.code || "erreur base de données");
+			return res.status(500).json({ message: "Impossible de charger le classement." });
+		}
+	});
+
 	return routeur;
 }
 

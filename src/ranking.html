@@ -13,12 +13,9 @@
             <img class="nav-logo" src="public/assets/logo.svg" alt="Logo Fight &amp; Draw">
             <span>Fight &amp; Draw</span>
         </a>
-
-        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="topbar-menus" aria-label="Ouvrir le menu">
-            <span class="burger-icon" aria-hidden="true"></span>
-            <span class="nav-toggle-label">Menu</span>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="topbar-menus">
+            Menu
         </button>
-
         <div class="topbar-menus" id="topbar-menus">
             <nav class="main-nav" aria-label="Navigation principale">
                 <ul>
@@ -29,7 +26,6 @@
                     <li><a href="equipe.html">Clans</a></li>
                 </ul>
             </nav>
-
             <nav class="user-nav" aria-label="Compte et paramètres">
                 <ul>
                     <li><a href="connection.html" class="nav-cta">Se connecter</a></li>
@@ -45,18 +41,31 @@
             <h1>Classement</h1>
             <a href="accueil.html" class="back-link">Retour à l'accueil</a>
         </div>
-
-        <section class="page-content" aria-label="Classement"></section>
+        <section class="page-content" aria-labelledby="ranking-title">
+            <h2 id="ranking-title">Top joueurs</h2>
+            <p id="ranking-status" class="settings-desc">Chargement du classement…</p>
+            <div class="ranking-table-wrapper" hidden>
+                <table class="ranking-table">
+                    <thead>
+                        <tr>
+                            <th>Rang</th>
+                            <th>Joueur</th>
+                            <th>Clan</th>
+                            <th>Grade</th>
+                            <th>Pixels posés</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ranking-body"></tbody>
+                </table>
+            </div>
+        </section>
     </main>
 
     <footer class="site-footer">
         <p>&copy; 2026 Fight &amp; Draw</p>
-        <nav class="footer-links" aria-label="Liens de pied de page">
-            <a href="mentions-legales.html">Mentions légales</a>
-            <a href="contact.html">Contact</a>
-        </nav>
     </footer>
-
-    <script src="public/js/main.js?v=20261202d"></script>
+    <script src="public/js/catalog.js"></script>
+    <script src="public/js/main.js"></script>
+    <script src="public/js/ranking.js" defer></script>
 </body>
 </html>
