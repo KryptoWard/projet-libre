@@ -2827,6 +2827,8 @@ html:has(.canvas-fullscreen-page) {
     margin-bottom: 6px;
 }
 
+/* Clans */
+
 .contact-grid,
 .clans-top-grid {
     display: grid;
@@ -3576,4 +3578,35 @@ html:has(.canvas-fullscreen-page) {
     .tuto-actions {
         justify-content: center;
     }
+}
+
+/* Aperçu de la fresque sur la page d'accueil */
+.canvas-card {
+    overflow: hidden;
+}
+
+#home-mural-preview {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    image-rendering: pixelated;
+    opacity: 0.35; /* assombrit l'aperçu pour que le texte reste lisible */
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: none;
+}
+
+.canvas-card:hover #home-mural-preview {
+    opacity: 0.55; /* s'éclaircit au survol de la carte */
+    transform: scale(1.02);
+}
+
+.canvas-card-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-shadow: 2px 2px 0 var(--shadow-hard);
 }

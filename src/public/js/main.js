@@ -247,7 +247,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     const stockTimerEl = document.querySelector("#stock-timer");
 
     let pixelStock = 5;
-    let maxPixelStock = typeof MAX_PIXEL_STOCK !== "undefined" ? MAX_PIXEL_STOCK : 1000;
+    let maxPixelStock = typeof MAX_PIXEL_STOCK !== "undefined" ? MAX_PIXEL_STOCK : 500;
     let regenIntervalMs = 10000;
     let pixelsPerMinute = 6;
     let nextPixelAt = Date.now() + regenIntervalMs;
@@ -1017,4 +1017,47 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         confirmationDialog?.close("confirm");
         enregistrerPixel();
     });
+}
+
+// Aperçu de la fresque sur la page d'accueil
+const homePreviewCanvas = document.querySelector("#home-mural-preview");
+const homePreviewCtx = homePreviewCanvas?.getContext("2d");
+
+if (homePreviewCanvas && homePreviewCtx) {
+    // Fond blanc par défaut
+    homePreviewCtx.fillStyle = "#ffffff";
+    homePreviewCtx.fillRect(0, 0, 250, 120);
+
+    // fonction pour dessiner un seul pixel
+    function dessinerPixelApercu(x, y, colorValue) {
+        if (x < 0 || x >= 250 || y < 0 || y >= 120) return;
+
+        if (colorValue.startsWith("special:") && typeof SPECIAL_STYLES !== "undefined" && SPECIAL_STYLES[colorValue]) {
+            const stops = SPECIAL_STYLES[colorValue].stops;
+            homePreviewCtx.fillStyle = stops[Math.floor(stops.length / 2)] || "#f5d328";
+        } else {
+            homePreviewCtx.fillStyle = colorValue;
+        }
+        homePreviewCtx.fillRect(x, y, 1, 1);
+    }
+
+    // Chargement initial de la fresque depuis le serveur
+    fetch("/api/murals/main/pixels", { credentials: "same-origin" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+            if (!data?.pixels) return;
+            data.pixels.forEach((p) => dessinerPixelApercu(p.x, p.y, p.color));
+        })
+        .catch(() => {});
+
+    // Mise à jour en temps réel via Socket.io dès qu'un joueur pose un pixel
+    if (typeof window.io === "function") {
+        const previewSocket = window.io({ path: "/api/socket.io/" });
+        previewSocket.on("connect", () => {
+            previewSocket.emit("mural:join", "main");
+        });
+        previewSocket.on("pixel:placed", (pixel) => {
+            if (pixel) dessinerPixelApercu(pixel.x, pixel.y, pixel.color);
+        });
+    }
 }

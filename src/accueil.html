@@ -52,23 +52,21 @@
                     <p class="ticker-text">La saison 1 va débuter — Préparez vos pixels pour la grande fresque mensuelle.</p>
                 </div>
             </a>
-
             <!-- Barre Profil Joueur -->
             <a href="inventory.html" class="card player-strip">
                 <span id="home-player-identity"><strong class="player-tag">[INVITÉ]</strong> Non connecté</span>
                 <span><span class="meta-label">Clan :</span> <span id="home-player-clan">Aucun</span></span>
                 <span><span class="meta-label">Grade :</span> <span id="home-player-grade">Visiteur</span></span>
             </a>
-
             <!-- Grille du milieu : Fresque principale à gauche + Évènements à droite -->
             <div class="middle-grid">
                 <!-- Grande carte fresque principale -->
                 <a href="index.html" class="card canvas-card">
+                    <canvas id="home-mural-preview" width="250" height="120" aria-hidden="true"></canvas>
                     <h2>Fresque principale</h2>
                     <p class="canvas-sub">Ouverte — Posez vos pixels en direct</p>
                     <span class="play-cta">Jouer</span>
                 </a>
-
                 <!-- Colonne des évènements à droite de la fresque -->
                 <div class="events-column">
                     <a href="avenir.html" class="card card-upcoming">
@@ -91,7 +89,6 @@
                     <a href="createroom.html" class="card mode">Créer un salon</a>
                     <a href="joinroom.html" class="card mode">Rejoindre</a>
                 </div>
-
                 <a href="archives.html" class="card archives">
                     Archives
                 </a>
@@ -116,6 +113,7 @@
     </footer>
 
     <script src="public/js/catalog.js?v=20261202d"></script>
+    <script src="/api/socket.io/socket.io.js"></script>
     <script src="public/js/main.js?v=20261202d"></script>
 </body>
 </html>
