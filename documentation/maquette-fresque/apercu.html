@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Fight &amp; Draw — Aperçu du bouton événement</title>
+  <style>
+    * { box-sizing: border-box }
+    :root {
+      color-scheme: dark;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: #10171e;
+      color: #fff3d6;
+    }
+    body { margin: 0; min-height: 100svh; display: grid; align-items: center; padding: 28px 18px }
+    main { width: min(952px, 100%); min-width: 0; margin: auto }
+    header, footer, .brand, .scale { display: flex; align-items: center }
+    header, footer { justify-content: space-between; gap: 12px; flex-wrap: wrap }
+    header { margin-bottom: 16px }
+    .brand { gap: 10px }
+    .brand svg { width: 32px; height: 32px; flex: none }
+    .brand strong { font-size: 17px; letter-spacing: -.03em }
+    h1 { margin: 0 0 0 6px; padding-left: 16px; border-left: 1px solid #37434e;
+      color: #b2bec6; font-size: 13px; font-weight: 500 }
+    a { color: #c0cbd0; font-size: 13px; text-underline-offset: 4px }
+    a:hover { color: #fff3d6 }
+    .stage {
+      overflow: auto;
+      border: 1px solid #35424c;
+      background-color: #1b2631;
+      background-image: linear-gradient(#8194a00b 1px, transparent 1px),
+                        linear-gradient(90deg, #8194a00b 1px, transparent 1px);
+      background-size: 20px 20px;
+      scrollbar-color: #637582 #1a232d;
+    }
+    .board { display: grid; place-items: center; min-height: clamp(272px, 45vh, 420px); padding: 18px }
+    .event {
+      display: grid; width: min(424px, 100%); padding: 0; border: 0; appearance: none;
+      aspect-ratio: 106 / 35;
+      background: radial-gradient(ellipse closest-side, #15222a 92%, transparent 100%);
+      cursor: zoom-in;
+    }
+    .event img { width: 100%; height: auto; display: block }
+    [data-zoom="2"] .board { min-width: 884px }
+    [data-zoom="2"] .event { width: 848px; cursor: zoom-out }
+    :focus-visible { outline: 2px solid #f6c67a; outline-offset: 4px }
+    footer { margin-top: 12px; color: #aebbc4; font-size: 13px }
+    output, .switch button { font: 13px ui-monospace, "Cascadia Mono", Consolas, monospace }
+    .scale { gap: 10px }
+    .switch { display: flex; gap: 2px; padding: 3px; border: 1px solid #35424c; background: #141d25 }
+    .switch button { border: 0; padding: 6px 12px; background: transparent; color: #aebbc4; cursor: pointer }
+    .switch button[aria-pressed="true"] { background: #35443e; color: #f3eacb }
+    .switch button:hover { color: #fff3d6 }
+    @media (max-width: 500px) {
+      body { padding: 16px 10px }
+      .brand { column-gap: 6px }
+      .brand svg { width: 26px; height: 26px }
+      .brand strong { font-size: 15px }
+      h1 { padding-left: 8px; margin-left: 2px; font-size: 12px }
+      .board { padding: 10px }
+    }
+  </style>
+</head>
+<body>
+  <main data-zoom="1">
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 256 256" aria-hidden="true" shape-rendering="crispEdges">
+          <path fill="#182129" d="M24 8H216V40H248V232H232V248H24V232H8V24H24Z"/>
+          <path fill="#ff744f" d="M224 8H248V32H224Z"/>
+          <path fill="#fff3d9" d="M32 72H100V96H56V116H92V140H56V184H32Z"/>
+          <path fill="#fff3d9" fill-rule="evenodd" d="M160 72H208V84H220V96H232V160H220V172H208V184H160Z M184 96V160H200V148H208V108H200V96Z"/>
+          <path fill="#ff744f" d="M116 100H132V108H116Z M108 108H116V124H108Z M132 108H140V116H132Z M124 116H132V124H124Z M116 124H124V132H116Z M108 132H116V148H108Z M124 132H132V140H124Z M140 132H148V140H140Z M132 140H140V148H132Z M116 148H132V156H116Z M140 148H148V156H140Z"/>
+        </svg>
+        <strong>Fight &amp; Draw</strong>
+        <h1>Aperçu du bouton</h1>
+      </div>
+      <a href="fresque-evenement.svg">Ouvrir le SVG</a>
+    </header>
+    <div class="stage">
+      <div class="board">
+        <button type="button" class="event" title="Agrandir le bouton">
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcset="fresque-evenement.svg#immobile">
+          <img src="fresque-evenement.svg" width="424" height="140" alt="La Clairière des lucioles">
+          </picture>
+        </button>
+      </div>
+    </div>
+    <footer>
+      <output aria-label="Dimensions affichées">424 × 140 px</output>
+      <div class="scale" role="group" aria-label="Échelle de prévisualisation">
+        <span>Échelle</span>
+        <div class="switch">
+          <button type="button" data-scale="1" aria-pressed="true" aria-label="Taille du jeu">1×</button>
+          <button type="button" data-scale="2" aria-pressed="false" aria-label="Détails en taille double">2×</button>
+        </div>
+      </div>
+    </footer>
+  </main>
+  <script>
+    const preview = document.querySelector("main");
+    const stage = document.querySelector(".stage");
+    const artwork = document.querySelector(".event");
+    const dimensions = document.querySelector("output");
+    const scaleButtons = document.querySelectorAll("[data-scale]");
+
+    function setZoom(scale) {
+      preview.dataset.zoom = scale;
+      for (const button of scaleButtons) {
+        button.setAttribute("aria-pressed", String(button.dataset.scale === scale));
+      }
+      artwork.title = scale === "2" ? "Revenir à la taille du jeu" : "Agrandir le bouton";
+      stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
+    }
+    for (const button of scaleButtons) {
+      button.addEventListener("click", () => setZoom(button.dataset.scale));
+    }
+    artwork.addEventListener("click", () => setZoom(preview.dataset.zoom === "1" ? "2" : "1"));
+    new ResizeObserver(() => {
+      const { width, height } = artwork.getBoundingClientRect();
+      dimensions.value = Math.round(width) + " × " + Math.round(height) + " px";
+    }).observe(artwork);
+  </script>
+</body>
+</html>

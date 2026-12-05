@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS murals (
     width SMALLINT UNSIGNED NOT NULL,
     height SMALLINT UNSIGNED NOT NULL,
     is_open TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+    opens_at_utc DATETIME NULL DEFAULT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY murals_slug_unique (slug),
@@ -78,6 +79,9 @@ CREATE TABLE IF NOT EXISTS murals (
 INSERT IGNORE INTO murals (slug, name, width, height, is_open)
 VALUES ('main', 'Fresque principale', 250, 120, 1);
 
+INSERT IGNORE INTO murals (slug, name, width, height, is_open, opens_at_utc)
+VALUES ('forest', 'La Clairière des lucioles', 100, 100, 1, '2026-12-06 23:00:00');
+
 -- chaque ligne garde la couleur et l'auteur de la dernière pose sur une case.
 CREATE TABLE IF NOT EXISTS mural_pixels (
     mural_id BIGINT UNSIGNED NOT NULL,
@@ -85,6 +89,7 @@ CREATE TABLE IF NOT EXISTS mural_pixels (
     y SMALLINT UNSIGNED NOT NULL,
     color VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     strength TINYINT UNSIGNED NOT NULL DEFAULT 1,
+    version BIGINT UNSIGNED NOT NULL DEFAULT 0,
     user_id BIGINT UNSIGNED NULL,
     placed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (mural_id, x, y),
@@ -107,6 +112,7 @@ CREATE TABLE IF NOT EXISTS user_progression (
     solidify_level TINYINT UNSIGNED NOT NULL DEFAULT 0,
     profile_tag VARCHAR(4) NOT NULL DEFAULT 'JOUE',
     profile_clan VARCHAR(24) NOT NULL DEFAULT '',
+    use_clan_tag TINYINT(1) NOT NULL DEFAULT 0,
     equipped_grade VARCHAR(24) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'member',
     equipped_emblem_color VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT '',
     equipped_tag_color VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT '',
@@ -118,6 +124,14 @@ CREATE TABLE IF NOT EXISTS user_progression (
     CONSTRAINT user_progression_user_fk
         FOREIGN KEY (user_id) REFERENCES users (id)
         ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS clans (
+    name VARCHAR(24) NOT NULL,
+    tag VARCHAR(4) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT '',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS user_purchases (
@@ -141,5 +155,60 @@ CREATE TABLE IF NOT EXISTS clan_messages (
     KEY clan_messages_history_idx (clan_name, id),
     CONSTRAINT clan_messages_user_fk
         FOREIGN KEY (user_id) REFERENCES users (id)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS site_staff (
+    user_id BIGINT UNSIGNED NOT NULL,
+    added_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id),
+    CONSTRAINT site_staff_user_fk
+        FOREIGN KEY (user_id) REFERENCES users (id)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS moderation_actions (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    action_type VARCHAR(24) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    target_user_id BIGINT UNSIGNED NULL,
+    target_username VARCHAR(24) NOT NULL,
+    moderator_user_id BIGINT UNSIGNED NULL,
+    moderator_username VARCHAR(24) NOT NULL,
+    reason VARCHAR(300) NOT NULL,
+    expires_at DATETIME NULL,
+    reversed_at DATETIME NULL,
+    reversed_by BIGINT UNSIGNED NULL,
+    reversed_by_username VARCHAR(24) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY moderation_target_history_idx (target_user_id, id),
+    KEY moderation_active_bans_idx (action_type, target_user_id, reversed_at, expires_at),
+    CONSTRAINT moderation_target_user_fk
+        FOREIGN KEY (target_user_id) REFERENCES users (id)
+        ON DELETE SET NULL,
+    CONSTRAINT moderation_actor_user_fk
+        FOREIGN KEY (moderator_user_id) REFERENCES users (id)
+        ON DELETE SET NULL,
+    CONSTRAINT moderation_reverser_user_fk
+        FOREIGN KEY (reversed_by) REFERENCES users (id)
+        ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS moderation_pixel_snapshots (
+    action_id BIGINT UNSIGNED NOT NULL,
+    mural_id BIGINT UNSIGNED NOT NULL,
+    x SMALLINT UNSIGNED NOT NULL,
+    y SMALLINT UNSIGNED NOT NULL,
+    color VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    strength TINYINT UNSIGNED NOT NULL,
+    placed_at DATETIME NOT NULL,
+    cleared_version BIGINT UNSIGNED NOT NULL,
+    PRIMARY KEY (action_id, mural_id, x, y),
+    KEY moderation_snapshot_cell_idx (mural_id, x, y),
+    CONSTRAINT moderation_snapshot_action_fk
+        FOREIGN KEY (action_id) REFERENCES moderation_actions (id)
+        ON DELETE CASCADE,
+    CONSTRAINT moderation_snapshot_mural_fk
+        FOREIGN KEY (mural_id) REFERENCES murals (id)
         ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

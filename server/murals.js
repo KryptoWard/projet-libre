@@ -40,15 +40,50 @@ function creerRouteurMural(io) {
 		);
 	}
 
+	async function lireFresque(connexion, slug) {
+		const [fresques] = await connexion.execute(
+			`SELECT id, slug, width, height, is_open,
+				opens_at_utc > UTC_TIMESTAMP(3) AS is_scheduled,
+				DATE_FORMAT(opens_at_utc, '%Y-%m-%dT%H:%i:%sZ') AS opens_at,
+				TIMESTAMPDIFF(MICROSECOND, '1970-01-01 00:00:00', UTC_TIMESTAMP(3)) DIV 1000 AS server_now
+			FROM murals WHERE slug = ? LIMIT 1`,
+			[slug],
+		);
+		return fresques[0];
+	}
+
+	function decrireFresque(fresque) {
+		const isScheduled = Boolean(fresque.is_open && fresque.is_scheduled);
+		return {
+			slug: fresque.slug,
+			width: fresque.width,
+			height: fresque.height,
+			isOpen: Boolean(fresque.is_open) && !isScheduled,
+			isScheduled,
+			opensAt: fresque.opens_at,
+			serverNow: Number(fresque.server_now),
+		};
+	}
+
+	routeur.get("/:slug/status", async (req, res) => {
+		res.set("Cache-Control", "no-store");
+		try {
+			const fresque = await lireFresque(db, req.params.slug);
+			if (!fresque) {
+				return res.status(404).json({ message: "Cette fresque n'existe pas." });
+			}
+			return res.json({ mural: decrireFresque(fresque) });
+		} catch (error) {
+			console.error("Lecture de l'état de la fresque impossible :", error.code || "erreur base de données");
+			return res.status(500).json({ message: "L'état de la fresque n'a pas pu être chargé." });
+		}
+	});
+
 	routeur.get("/:slug/pixels", async (req, res) => {
 		res.set("Cache-Control", "no-store");
 
 		try {
-			const [fresques] = await db.execute(
-				"SELECT id, slug, width, height FROM murals WHERE slug = ? LIMIT 1",
-				[req.params.slug],
-			);
-			const fresque = fresques[0];
+			const fresque = await lireFresque(db, req.params.slug);
 			if (!fresque) {
 				return res.status(404).json({ message: "Cette fresque n'existe pas." });
 			}
@@ -60,7 +95,7 @@ function creerRouteurMural(io) {
 			);
 
 			return res.json({
-				mural: { slug: fresque.slug, width: fresque.width, height: fresque.height },
+				mural: decrireFresque(fresque),
 				pixels,
 			});
 		} catch (error) {
@@ -112,11 +147,7 @@ function creerRouteurMural(io) {
 			}
 
 			// la vérification des limites évite d'enregistrer une case hors de la grille.
-			const [fresques] = await connexion.execute(
-				"SELECT id, width, height, is_open FROM murals WHERE slug = ? LIMIT 1",
-				[req.params.slug],
-			);
-			const fresque = fresques[0];
+			const fresque = await lireFresque(connexion, req.params.slug);
 			if (!fresque) {
 				await connexion.rollback();
 				transactionOuverte = false;
@@ -125,7 +156,12 @@ function creerRouteurMural(io) {
 			if (!fresque.is_open) {
 				await connexion.rollback();
 				transactionOuverte = false;
-				return res.status(403).json({ message: "Cette fresque est fermée aux nouvelles poses." });
+				return res.status(403).json({ code: "MURAL_CLOSED", message: "Cette fresque est fermée aux nouvelles poses." });
+			}
+			if (fresque.is_scheduled) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(403).json({ code: "MURAL_SCHEDULED", message: "Cette fresque n'est pas encore ouverte." });
 			}
 			if (x >= fresque.width || y >= fresque.height) {
 				await connexion.rollback();
@@ -134,6 +170,19 @@ function creerRouteurMural(io) {
 			}
 
 			const { ligne, idsAchats, maintenant } = await synchroniserProgressionUtilisateur(connexion, utilisateur.id);
+			const [bannissements] = await connexion.execute(
+				`SELECT id FROM moderation_actions
+				WHERE target_user_id = ? AND action_type = 'pixel_ban'
+					AND reversed_at IS NULL
+					AND (expires_at IS NULL OR expires_at > UTC_TIMESTAMP())
+				LIMIT 1`,
+				[utilisateur.id],
+			);
+			if (bannissements[0]) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(403).json({ message: "Ton compte ne peut plus poser de pixels." });
+			}
 
 			if (!couleurDebloqueePourJoueur(couleur, idsAchats)) {
 				await connexion.rollback();
@@ -188,7 +237,7 @@ function creerRouteurMural(io) {
 
 			// une case déjà occupée garde une seule ligne, mise à jour à chaque nouvelle pose.
 			await connexion.execute(
-				"INSERT INTO mural_pixels (mural_id, x, y, color, strength, user_id, placed_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE color = VALUES(color), strength = VALUES(strength), user_id = VALUES(user_id), placed_at = VALUES(placed_at)",
+				"INSERT INTO mural_pixels (mural_id, x, y, color, strength, version, user_id, placed_at) VALUES (?, ?, ?, ?, ?, 1, ?, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE color = VALUES(color), strength = VALUES(strength), version = version + 1, user_id = VALUES(user_id), placed_at = VALUES(placed_at)",
 				[fresque.id, x, y, couleur, nouvelleSolidite, utilisateur.id],
 			);
 			await connexion.commit();

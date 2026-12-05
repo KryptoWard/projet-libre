@@ -19,7 +19,7 @@ async function chargerClassement() {
         rankingWrapper.hidden = false;
         rankingBody.innerHTML = "";
 
-        list.forEach((entry, index) => {
+        data.ranking.forEach((entry, index) => {
             const rank = index + 1;
             const tr = document.createElement("tr");
 

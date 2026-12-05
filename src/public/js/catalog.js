@@ -127,6 +127,13 @@ const STORE_PACKS = [
         colors: ["#2d4c1e", "#6b8e23", "#d2b48c", "#a0522d", "#36454f"]
     },
     {
+        id: "pack_earth_2",
+        name: "Pack Forêt & Minéraux II",
+        description: "Vert jeune feuille, marron écorce et jaune lanterne.",
+        price: null,
+        colors: ["#bfd78a", "#583d2c", "#ffe167"]
+    },
+    {
         id: "pack_gradient",
         name: "Pack Dégradés Arc-en-ciel",
         description: "3 cases dégradées bicolores pour des effets lumineux.",

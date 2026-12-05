@@ -1182,7 +1182,7 @@ footer p {
     display: none;
 }
 
-.controls.is-locked .palette {
+.controls.is-locked .color-choice {
     opacity: 0.4;
     filter: grayscale(85%);
     pointer-events: none;
@@ -1239,11 +1239,11 @@ footer p {
     outline-offset: -3px;
 }
 
-/* Six colonnes gardent la palette compacte dans le panneau de commandes. */
+/* les nuances apparaissent dans la grille sans déplacer les autres familles. */
 .palette {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 6px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
     min-width: 0;
     margin: 0 0 20px;
     padding: 0;
@@ -1252,17 +1252,68 @@ footer p {
 
 .palette legend {
     grid-column: 1 / -1;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
     font-family: var(--font-pixel);
     font-weight: bold;
     text-transform: uppercase;
 }
 
 .color-choice {
+    position: relative;
+    display: block;
     width: 100%;
     aspect-ratio: 1;
     border: 2px solid var(--bg-topbar);
+    padding: 0;
     cursor: pointer;
+    transition: transform 0.1s ease;
+}
+
+.color-choice:hover:not(:disabled) {
+    z-index: 3;
+    transform: scale(1.07);
+}
+
+.color-choice:disabled {
+    cursor: not-allowed;
+}
+
+/* le triangle distingue une couleur principale des nuances qu'elle ouvre. */
+.color-choice.base-swatch.is-expandable::after {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    border-width: 0 0 7px 7px;
+    border-color: transparent transparent rgba(255, 255, 255, 0.85) transparent;
+    content: "";
+    pointer-events: none;
+}
+
+.color-choice.base-swatch.is-expandable.is-expanded::after {
+    top: 2px;
+    right: 2px;
+    bottom: auto;
+    border-width: 7px 7px 0 0;
+    border-color: rgba(255, 255, 255, 0.85) transparent transparent transparent;
+}
+
+.color-choice.in-expanded-group {
+    box-shadow: 0 3px 0 -1px var(--border-subtle);
+}
+
+@keyframes palette-variant-arrive {
+    from {
+        opacity: 0.65;
+        transform: scale(0.82);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.color-choice.variant-swatch {
+    animation: palette-variant-arrive 0.15s ease-out both;
 }
 
 :root[data-theme="light"] .color-choice {
@@ -1270,8 +1321,17 @@ footer p {
 }
 
 .color-choice.is-selected {
-    outline: 3px solid var(--border-strong);
+    z-index: 4;
+    outline: 3px solid var(--text-main);
     outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .color-choice,
+    .color-choice.variant-swatch {
+        transition: none;
+        animation: none;
+    }
 }
 
 .place-button {
@@ -3330,6 +3390,62 @@ html:has(.canvas-fullscreen-page) {
     border: 1px solid var(--accent);
 }
 
+.clan-tag-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--bg-surface-alt);
+    border: 1px solid var(--border-subtle);
+}
+
+.clan-tag-controls h3 {
+    margin: 0;
+    font-size: 15px;
+    text-transform: uppercase;
+    color: var(--gold);
+}
+
+.clan-tag-form,
+.clan-tag-preference-form {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.clan-tag-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: min(100%, 320px);
+    font-family: var(--font-pixel);
+    font-size: 12px;
+}
+
+.clan-tag-form input {
+    width: 100%;
+}
+
+.clan-tag-choice-list {
+    display: grid;
+    gap: 8px;
+}
+
+.clan-tag-choice {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.clan-tag-choice input {
+    width: auto;
+    margin: 0;
+    accent-color: var(--accent);
+}
+
 .clan-switch-btn {
     cursor: pointer;
 }
@@ -3609,4 +3725,143 @@ html:has(.canvas-fullscreen-page) {
     flex-direction: column;
     align-items: center;
     text-shadow: 2px 2px 0 var(--shadow-hard);
+}
+
+/* les trois zones de modération s'empilent sans réduire la lisibilité sur téléphone. */
+.moderation-console {
+    display: grid;
+    gap: 20px;
+}
+
+.moderation-console[hidden],
+.moderation-target[hidden] {
+    display: none;
+}
+
+.moderation-panel {
+    min-height: 0;
+}
+
+.moderation-search-form,
+.moderation-target {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.moderation-search-row,
+.moderation-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.moderation-search-row input {
+    flex: 1 1 240px;
+    min-width: 0;
+}
+
+.moderation-panel textarea {
+    width: 100%;
+    min-height: 84px;
+    padding: 10px 12px;
+    color: var(--text-main);
+    background: var(--bg-surface-alt);
+    border: 2px solid var(--border-strong);
+    font: inherit;
+    resize: vertical;
+}
+
+.moderation-user-results,
+.moderation-pixel-list,
+.moderation-action-list {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.moderation-user-result,
+.moderation-action-item,
+.moderation-pixel-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px;
+    background: var(--bg-surface-alt);
+    border: 1px solid var(--border-subtle);
+}
+
+.moderation-user-result-details,
+.moderation-pixel-list li,
+.moderation-action-summary {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+
+.moderation-user-result-details span,
+.moderation-pixel-list li span,
+.moderation-pixel-list li time,
+.moderation-action-state {
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.moderation-target-identity {
+    margin-bottom: 0;
+    color: var(--gold);
+    font-weight: bold;
+}
+
+.moderation-select-button {
+    flex: 0 0 auto;
+    cursor: pointer;
+}
+
+.moderation-pixels {
+    margin-top: 12px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border-subtle);
+}
+
+.moderation-pixels h3 {
+    margin-bottom: 8px;
+}
+
+.moderation-load-more {
+    margin-top: 12px;
+}
+
+.moderation-action-item {
+    align-items: flex-start;
+}
+
+.moderation-action-summary {
+    overflow-wrap: anywhere;
+}
+
+.moderation-action-summary p {
+    margin: 0;
+}
+
+.moderation-empty-state {
+    padding: 10px 0;
+    color: var(--text-muted);
+}
+
+@media (max-width: 600px) {
+    .moderation-user-result,
+    .moderation-action-item,
+    .moderation-pixel-list li {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .moderation-select-button {
+        width: 100%;
+    }
 }

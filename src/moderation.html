@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fight &amp; Draw | Modération</title>
+    <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
+    <link rel="stylesheet" href="public/css/style.css?v=20261205-moderation">
+</head>
+<body>
+    <header class="site-topbar">
+        <a href="accueil.html" class="brand-home">
+            <img class="nav-logo" src="public/assets/logo.svg" alt="Logo Fight &amp; Draw">
+            <span>Fight &amp; Draw</span>
+        </a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="topbar-menus" aria-label="Ouvrir le menu">
+            <span class="burger-icon" aria-hidden="true"></span>
+            <span class="nav-toggle-label">Menu</span>
+        </button>
+        <div class="topbar-menus" id="topbar-menus">
+            <nav class="main-nav" aria-label="Navigation principale">
+                <ul>
+                    <li><a href="index.html">Jouer</a></li>
+                    <li><a href="store.html">Boutique</a></li>
+                    <li><a href="inventory.html">Inventaire</a></li>
+                    <li><a href="ranking.html">Classement</a></li>
+                    <li><a href="equipe.html">Clans</a></li>
+                </ul>
+            </nav>
+            <nav class="user-nav" aria-label="Compte et paramètres">
+                <ul>
+                    <li><a href="connection.html" class="nav-cta">Se connecter</a></li>
+                    <li><a href="parametres.html">Paramètres</a></li>
+                    <li><a href="#notifications" aria-label="Notifications">Notifs</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main class="page-shell">
+        <div class="page-header">
+            <h1>Modération</h1>
+            <a href="parametres.html" class="back-link">Retour aux paramètres</a>
+        </div>
+
+        <p id="moderation-access-message" class="form-message" role="status" aria-live="polite">Vérification des droits...</p>
+
+        <div id="moderation-console" class="moderation-console" hidden>
+            <section class="page-content moderation-panel" aria-labelledby="moderation-search-title">
+                <h2 id="moderation-search-title">Rechercher un joueur</h2>
+                <form id="moderation-search-form" class="moderation-search-form">
+                    <label for="moderation-search-input">Pseudo</label>
+                    <div class="moderation-search-row">
+                        <input id="moderation-search-input" type="search" minlength="2" maxlength="24" autocomplete="off" required>
+                        <button class="place-button" type="submit">Rechercher</button>
+                    </div>
+                </form>
+                <ul id="moderation-search-results" class="moderation-user-results" aria-label="Résultats de la recherche"></ul>
+                <p id="moderation-feedback" class="form-message" role="status" aria-live="polite" hidden></p>
+            </section>
+
+            <section id="moderation-target" class="page-content moderation-panel moderation-target" aria-labelledby="moderation-target-title" hidden>
+                <h2 id="moderation-target-title">Dossier du joueur</h2>
+                <p id="moderation-target-identity" class="moderation-target-identity"></p>
+                <p id="moderation-target-status" class="settings-desc"></p>
+
+                <label for="moderation-reason">Motif de l'action</label>
+                <textarea id="moderation-reason" maxlength="300" rows="3" placeholder="Explique brièvement la décision."></textarea>
+                <div class="moderation-actions-row">
+                    <button id="moderation-ban" class="logout-button" type="button">Bannir de la pose</button>
+                    <button id="moderation-clear-pixels" class="place-button" type="button">Retirer ses pixels</button>
+                    <button id="moderation-unban" class="back-link" type="button" hidden>Lever le bannissement</button>
+                </div>
+
+                <section class="moderation-pixels" aria-labelledby="moderation-pixels-title">
+                    <h3 id="moderation-pixels-title">Pixels encore présents</h3>
+                    <p id="moderation-pixels-note" class="settings-desc"></p>
+                    <ul id="moderation-pixels-list" class="moderation-pixel-list"></ul>
+                    <button id="moderation-load-more-pixels" class="back-link moderation-load-more" type="button" hidden>Afficher les pixels suivants</button>
+                </section>
+            </section>
+
+            <section class="page-content moderation-panel moderation-history" aria-labelledby="moderation-history-title">
+                <h2 id="moderation-history-title">Actions récentes</h2>
+                <ol id="moderation-actions-list" class="moderation-action-list"></ol>
+            </section>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; 2026 Fight &amp; Draw</p>
+        <nav class="footer-links" aria-label="Liens de pied de page">
+            <a href="mentions-legales.html">Mentions légales</a>
+            <a href="contact.html">Contact</a>
+        </nav>
+    </footer>
+
+    <script src="public/js/main.js?v=20261205-moderation"></script>
+    <script src="public/js/moderation.js?v=20261205-moderation" defer></script>
+</body>
+</html>

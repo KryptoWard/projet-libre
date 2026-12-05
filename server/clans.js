@@ -3,6 +3,7 @@ const express = require("express");
 const rateLimit = require("express-rate-limit");
 const db = require("./db");
 const { synchroniserProgressionUtilisateur } = require("./progression");
+const contientMotInterdit = require("./chat-filter");
 const { CLAN_CREATION_COST = 1000 } = require("../src/public/js/catalog");
 
 const actionClanLimitee = rateLimit({
@@ -166,11 +167,14 @@ async function chargerListeClans(connexion) {
 			u.username,
 			up.profile_clan,
 			up.profile_tag,
+			COALESCE(c.tag, '') AS clan_tag,
+			up.use_clan_tag,
 			up.equipped_grade,
 			up.pixels_placed_total,
 			COALESCE(mp.owned_pixels, 0) AS owned_pixels
 		FROM user_progression up
 		JOIN users u ON u.id = up.user_id
+		LEFT JOIN clans c ON c.name = up.profile_clan
 		LEFT JOIN (
 			SELECT mural_pixels.user_id, COUNT(*) AS owned_pixels
 			FROM mural_pixels
@@ -191,6 +195,7 @@ async function chargerListeClans(connexion) {
 		if (!parCle.has(cle)) {
 			parCle.set(cle, {
 				name: nomClan,
+				tag: ligne.clan_tag || "",
 				leader: null,
 				membersCount: 0,
 				totalPixelsPlaced: 0,
@@ -211,7 +216,10 @@ async function chargerListeClans(connexion) {
 		}
 		clan.members.push({
 			username: ligne.username,
-			tag: ligne.profile_tag || "JOUE",
+			tag: Number(ligne.use_clan_tag || 0) === 1 && ligne.clan_tag
+				? ligne.clan_tag
+				: (ligne.profile_tag || "JOUE"),
+			usesClanTag: Number(ligne.use_clan_tag || 0) === 1 && Boolean(ligne.clan_tag),
 			grade: ligne.equipped_grade || "member",
 			pixelsPlacedTotal: placed,
 			ownedPixels: owned,
@@ -241,6 +249,21 @@ function determinerEstChef(clans, nomClan, username, grade) {
 	return clan.leader === username;
 }
 
+function construireUtilisateurClan(utilisateur, ligne, clans) {
+	const nomClan = String(ligne.profile_clan || "");
+	const clan = clans.find((element) => element.name.toLowerCase() === nomClan.toLowerCase());
+	const tagClan = clan?.tag || "";
+	return {
+		username: utilisateur.username,
+		clan: nomClan,
+		grade: ligne.equipped_grade || "member",
+		coins: Number(ligne.coins ?? 250),
+		isLeader: determinerEstChef(clans, nomClan, utilisateur.username, ligne.equipped_grade),
+		clanTag: tagClan,
+		useClanTag: Number(ligne.use_clan_tag || 0) === 1 && Boolean(tagClan),
+	};
+}
+
 function creerRouteurClans(io) {
 	const routeur = express.Router();
 	enregistrerMessagerie(io);
@@ -256,16 +279,24 @@ function creerRouteurClans(io) {
 			let monClan = "";
 			let monGrade = "member";
 			let mesPieces = 250;
+			let monTagClan = "";
+			let utiliseTagClan = false;
 
 			if (utilisateur) {
 				const [lignes] = await connexion.execute(
-					"SELECT coins, profile_clan, equipped_grade FROM user_progression WHERE user_id = ? LIMIT 1",
+					`SELECT up.coins, up.profile_clan, up.equipped_grade, up.use_clan_tag,
+						COALESCE(clans.tag, '') AS clan_tag
+					FROM user_progression up
+					LEFT JOIN clans ON clans.name = up.profile_clan
+					WHERE up.user_id = ? LIMIT 1`,
 					[utilisateur.id],
 				);
 				if (lignes[0]) {
 					monClan = lignes[0].profile_clan || "";
 					monGrade = lignes[0].equipped_grade || "member";
 					mesPieces = Number(lignes[0].coins ?? 250);
+					monTagClan = lignes[0].clan_tag || "";
+					utiliseTagClan = Number(lignes[0].use_clan_tag || 0) === 1 && Boolean(monTagClan);
 				}
 			}
 
@@ -283,6 +314,8 @@ function creerRouteurClans(io) {
 						grade: monGrade,
 						coins: mesPieces,
 						isLeader: estChef,
+						clanTag: monTagClan,
+						useClanTag: utiliseTagClan,
 					}
 					: null,
 			});
@@ -297,10 +330,14 @@ function creerRouteurClans(io) {
 	routeur.post("/create", actionClanLimitee, async (req, res) => {
 		res.set("Cache-Control", "no-store");
 		const nomClan = nettoyerNomClan(req.body?.name);
-		const tagClan = nettoyerTag(req.body?.tag);
+		const tagSoumis = typeof req.body?.tag === "string" ? req.body.tag.trim() : "";
+		const tagClan = nettoyerTag(tagSoumis);
 
 		if (nomClan.length < 3 || nomClan.length > 24) {
 			return res.status(400).json({ message: "Le nom du clan doit contenir entre 3 et 24 caractères." });
+		}
+		if (tagSoumis && !tagClan) {
+			return res.status(400).json({ message: "Le tag du clan doit contenir 2 à 4 lettres ou chiffres." });
 		}
 
 		let connexion;
@@ -335,7 +372,7 @@ function creerRouteurClans(io) {
 			}
 
 			const [existants] = await connexion.execute(
-				"SELECT user_id FROM user_progression WHERE LOWER(profile_clan) = LOWER(?) LIMIT 1",
+				"SELECT name FROM clans WHERE name = ? LIMIT 1",
 				[nomClan],
 			);
 			if (existants[0]) {
@@ -346,11 +383,14 @@ function creerRouteurClans(io) {
 
 			const nouveauSolde = piecesActuelles - CLAN_CREATION_COST;
 			const gradeFinal = ligne.equipped_grade === "staff" ? "staff" : "clan_leader";
-			const tagFinal = tagClan || ligne.profile_tag || "JOUE";
+			await connexion.execute(
+				"INSERT INTO clans (name, tag) VALUES (?, ?)",
+				[nomClan, tagClan],
+			);
 
 			await connexion.execute(
-				"UPDATE user_progression SET coins = ?, profile_clan = ?, profile_tag = ?, equipped_grade = ? WHERE user_id = ?",
-				[nouveauSolde, nomClan, tagFinal, gradeFinal, utilisateur.id],
+				"UPDATE user_progression SET coins = ?, profile_clan = ?, use_clan_tag = 0, equipped_grade = ? WHERE user_id = ?",
+				[nouveauSolde, nomClan, gradeFinal, utilisateur.id],
 			);
 			await connexion.commit();
 			transactionOuverte = false;
@@ -367,6 +407,8 @@ function creerRouteurClans(io) {
 					grade: gradeFinal,
 					coins: nouveauSolde,
 					isLeader: true,
+					clanTag: tagClan,
+					useClanTag: false,
 				},
 			});
 		} catch (error) {
@@ -409,7 +451,7 @@ function creerRouteurClans(io) {
 			}
 
 			const [cibles] = await connexion.execute(
-				"SELECT profile_clan FROM user_progression WHERE LOWER(profile_clan) = LOWER(?) LIMIT 1",
+				"SELECT name, tag FROM clans WHERE name = ? LIMIT 1",
 				[nomDemande],
 			);
 			if (!cibles[0]) {
@@ -418,12 +460,19 @@ function creerRouteurClans(io) {
 				return res.status(404).json({ message: "Ce clan n'existe pas encore." });
 			}
 
-			const nomExact = cibles[0].profile_clan;
+			const nomExact = cibles[0].name;
+			const tagClan = cibles[0].tag || "";
+			const useClanTag = req.body?.useClanTag === true;
+			if (useClanTag && !tagClan) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(400).json({ message: "Ce clan n'a pas de tag à utiliser." });
+			}
 			const gradeFinal = ligne.equipped_grade === "staff" ? "staff" : "clan_member";
 
 			await connexion.execute(
-				"UPDATE user_progression SET profile_clan = ?, equipped_grade = ? WHERE user_id = ?",
-				[nomExact, gradeFinal, utilisateur.id],
+				"UPDATE user_progression SET profile_clan = ?, use_clan_tag = ?, equipped_grade = ? WHERE user_id = ?",
+				[nomExact, useClanTag ? 1 : 0, gradeFinal, utilisateur.id],
 			);
 			await connexion.commit();
 			transactionOuverte = false;
@@ -440,12 +489,143 @@ function creerRouteurClans(io) {
 					grade: gradeFinal,
 					coins: Number(ligne.coins || 0),
 					isLeader: false,
+					clanTag,
+					useClanTag,
 				},
 			});
 		} catch (error) {
 			if (connexion && transactionOuverte) await connexion.rollback().catch(() => {});
 			console.error("Adhésion au clan impossible :", error.code || "erreur base de données");
 			return res.status(500).json({ message: "Impossible de rejoindre ce clan pour le moment." });
+		} finally {
+			if (connexion) connexion.release();
+		}
+	});
+
+	routeur.post("/tag", actionClanLimitee, async (req, res) => {
+		res.set("Cache-Control", "no-store");
+		const tagSoumis = typeof req.body?.tag === "string" ? req.body.tag.trim() : "";
+		const tagClan = nettoyerTag(tagSoumis);
+		if (tagSoumis && !tagClan) {
+			return res.status(400).json({ message: "Le tag du clan doit contenir 2 à 4 lettres ou chiffres." });
+		}
+		let connexion;
+		let transactionOuverte = false;
+
+		try {
+			connexion = await db.getConnection();
+			const utilisateur = await lireSessionUtilisateur(connexion, req);
+			if (!utilisateur) return res.status(401).json({ message: "Connecte-toi pour modifier le tag du clan." });
+
+			await connexion.beginTransaction();
+			transactionOuverte = true;
+			const { ligne } = await synchroniserProgressionUtilisateur(connexion, utilisateur.id);
+			if (!ligne.profile_clan) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(400).json({ message: "Tu n'appartiens actuellement à aucun clan." });
+			}
+
+			const clansAvant = await chargerListeClans(connexion);
+			if (!determinerEstChef(clansAvant, ligne.profile_clan, utilisateur.username, ligne.equipped_grade)) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(403).json({ message: "Seul le chef du clan peut modifier son tag." });
+			}
+
+			const [existants] = await connexion.execute(
+				"SELECT name FROM clans WHERE name = ? FOR UPDATE",
+				[ligne.profile_clan],
+			);
+			if (!existants[0]) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(409).json({ message: "Le clan n'a pas de configuration de tag." });
+			}
+
+			await connexion.execute(
+				"UPDATE clans SET tag = ? WHERE name = ?",
+				[tagClan, ligne.profile_clan],
+			);
+			if (!tagClan) {
+				await connexion.execute(
+					"UPDATE user_progression SET use_clan_tag = 0 WHERE profile_clan = ?",
+					[ligne.profile_clan],
+				);
+				ligne.use_clan_tag = 0;
+			}
+			await connexion.commit();
+			transactionOuverte = false;
+
+			const clans = await chargerListeClans(connexion);
+			return res.json({
+				message: tagClan ? `Le tag du clan est maintenant [${tagClan}].` : "Le tag du clan a été retiré.",
+				clans,
+				clanCreationCost: CLAN_CREATION_COST,
+				currentUser: construireUtilisateurClan(utilisateur, ligne, clans),
+			});
+		} catch (error) {
+			if (connexion && transactionOuverte) await connexion.rollback().catch(() => {});
+			console.error("Modification du tag de clan impossible :", error.code || "erreur base de données");
+			return res.status(500).json({ message: "Le tag du clan n'a pas pu être modifié." });
+		} finally {
+			if (connexion) connexion.release();
+		}
+	});
+
+	routeur.post("/tag-preference", actionClanLimitee, async (req, res) => {
+		res.set("Cache-Control", "no-store");
+		if (typeof req.body?.useClanTag !== "boolean") {
+			return res.status(400).json({ message: "Choisis si tu veux afficher le tag du clan." });
+		}
+
+		let connexion;
+		let transactionOuverte = false;
+		try {
+			connexion = await db.getConnection();
+			const utilisateur = await lireSessionUtilisateur(connexion, req);
+			if (!utilisateur) return res.status(401).json({ message: "Connecte-toi pour modifier ton tag affiché." });
+
+			await connexion.beginTransaction();
+			transactionOuverte = true;
+			const { ligne } = await synchroniserProgressionUtilisateur(connexion, utilisateur.id);
+			if (!ligne.profile_clan) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(400).json({ message: "Rejoins un clan avant de choisir son tag." });
+			}
+
+			const [clans] = await connexion.execute(
+				"SELECT tag FROM clans WHERE name = ? LIMIT 1",
+				[ligne.profile_clan],
+			);
+			const tagClan = clans[0]?.tag || "";
+			if (req.body.useClanTag && !tagClan) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(400).json({ message: "Ce clan n'a pas défini de tag." });
+			}
+
+			await connexion.execute(
+				"UPDATE user_progression SET use_clan_tag = ? WHERE user_id = ?",
+				[req.body.useClanTag ? 1 : 0, utilisateur.id],
+			);
+			ligne.use_clan_tag = req.body.useClanTag ? 1 : 0;
+			ligne.clan_tag = tagClan;
+			await connexion.commit();
+			transactionOuverte = false;
+
+			const listeClans = await chargerListeClans(connexion);
+			return res.json({
+				message: req.body.useClanTag ? `Ton tag affiché est maintenant [${tagClan}].` : "Ton tag personnel est de nouveau affiché.",
+				clans: listeClans,
+				clanCreationCost: CLAN_CREATION_COST,
+				currentUser: construireUtilisateurClan(utilisateur, ligne, listeClans),
+			});
+		} catch (error) {
+			if (connexion && transactionOuverte) await connexion.rollback().catch(() => {});
+			console.error("Préférence de tag de clan impossible :", error.code || "erreur base de données");
+			return res.status(500).json({ message: "Ton choix de tag n'a pas pu être enregistré." });
 		} finally {
 			if (connexion) connexion.release();
 		}
@@ -488,7 +668,7 @@ function creerRouteurClans(io) {
 				: (ligne.equipped_grade || "member");
 
 			await connexion.execute(
-				"UPDATE user_progression SET profile_clan = '', equipped_grade = ? WHERE user_id = ?",
+				"UPDATE user_progression SET profile_clan = '', use_clan_tag = 0, equipped_grade = ? WHERE user_id = ?",
 				[gradeFinal, utilisateur.id],
 			);
 			await connexion.commit();
@@ -506,6 +686,8 @@ function creerRouteurClans(io) {
 					grade: gradeFinal,
 					coins: Number(ligne.coins || 0),
 					isLeader: false,
+					clanTag: "",
+					useClanTag: false,
 				},
 			});
 		} catch (error) {
@@ -559,6 +741,7 @@ function creerRouteurClans(io) {
 			await connexion.execute(
 				`UPDATE user_progression
 				SET profile_clan = '',
+					use_clan_tag = 0,
 					equipped_grade = CASE
 						WHEN equipped_grade IN ('clan_leader', 'clan_member') THEN 'member'
 						ELSE equipped_grade
@@ -569,6 +752,10 @@ function creerRouteurClans(io) {
 			// un clan recréé avec le même nom ne doit pas retrouver les anciens échanges.
 			await connexion.execute(
 				"DELETE FROM clan_messages WHERE LOWER(clan_name) = LOWER(?)",
+				[nomSupprime],
+			);
+			await connexion.execute(
+				"DELETE FROM clans WHERE name = ?",
 				[nomSupprime],
 			);
 			await connexion.commit();
@@ -586,6 +773,8 @@ function creerRouteurClans(io) {
 					grade: gradeFinal,
 					coins: Number(ligne.coins || 0),
 					isLeader: false,
+					clanTag: "",
+					useClanTag: false,
 				},
 			});
 		} catch (error) {
@@ -640,13 +829,16 @@ function creerRouteurClans(io) {
 		if (!message || message.length > 500) {
 			return res.status(400).json({ message: "Le message doit contenir entre 1 et 500 caractères." });
 		}
-
 		let connexion;
 		let transactionOuverte = false;
 		try {
 			connexion = await db.getConnection();
 			const utilisateur = await lireSessionUtilisateur(connexion, req);
 			if (!utilisateur) return res.status(401).json({ message: "Connecte-toi pour écrire dans la messagerie." });
+			// le filtre bloque le message avant son enregistrement et son envoi au clan.
+			if (contientMotInterdit(message)) {
+				return res.status(400).json({ message: "Ton message contient un mot qui ne peut pas être envoyé." });
+			}
 
 			await connexion.beginTransaction();
 			transactionOuverte = true;

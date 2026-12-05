@@ -242,11 +242,14 @@ function createBuyButton(item) {
     btn.className = "auth-submit store-buy-btn";
 
     const unavailableLabel = getUnavailablePurchaseLabel(item.price);
-    if (unavailableLabel) {
-        btn.textContent = unavailableLabel;
-        btn.disabled = true;
-    } else if (owned) {
+    if (owned) {
         btn.textContent = "Débloqué";
+        btn.disabled = true;
+    } else if (!Number.isInteger(item.price) || item.price < 0) {
+        btn.textContent = "Pas encore en vente";
+        btn.disabled = true;
+    } else if (unavailableLabel) {
+        btn.textContent = unavailableLabel;
         btn.disabled = true;
     } else {
         btn.textContent = `Acheter (${item.price} pièces)`;

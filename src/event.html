@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fight &amp; Draw | Fresque évènement</title>
+    <title>Fight &amp; Draw | La Clairière des lucioles</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css">
+    <link rel="stylesheet" href="public/css/style.css?v=20261205-palette">
+    <link rel="stylesheet" href="public/css/event-forest.css?v=20261205-opening">
 </head>
 <body>
     <header class="topbar">
@@ -13,11 +14,11 @@
 
         <div class="brand">
             <img class="nav-logo" src="public/assets/logo.svg" alt="Logo Fight &amp; Draw">
-            <h1>Fresque évènement</h1>
+            <h1>La Clairière des lucioles</h1>
         </div>
 
         <div class="topbar-right">
-            <p class="status">Ouverte</p>
+            <p class="status" data-mural-status>Chargement…</p>
             <button class="nav-toggle burger-always" type="button" aria-expanded="false" aria-controls="topbar-menus" aria-label="Ouvrir le menu">
                 <span class="burger-icon" aria-hidden="true"></span>
                 <span class="nav-toggle-label">Menu</span>
@@ -25,7 +26,7 @@
         </div>
 
         <div class="topbar-drawer" id="topbar-menus">
-            <p class="drawer-status">Ouverte</p>
+            <p class="drawer-status" data-mural-status>Chargement…</p>
             <nav class="main-nav" aria-label="Navigation principale">
                 <ul>
                     <li><a href="accueil.html">Accueil</a></li>
@@ -47,29 +48,73 @@
         </div>
     </header>
 
-    <main class="layout">
-        <section class="board-panel" aria-label="Fresque principale">
+    <main class="layout event-layout">
+        <section class="event-rules" aria-labelledby="event-rules-title">
+            <h2 id="event-rules-title">Dessine la forêt avec les autres joueurs</h2>
+            <div class="event-opening" data-opening-countdown>
+                <span data-opening-label>Chargement de l’horaire…</span>
+                <strong data-opening-remaining role="timer" hidden></strong>
+            </div>
+            <p>Connecte-toi, choisis une case et une couleur, puis clique sur <strong>Poser le pixel</strong>.</p>
+            <p>Du vert pour le feuillage, du marron pour les troncs et les racines, du jaune pour les fleurs et les lanternes de la clairière. À vous d’imaginer où tout pousse et comment la forêt prend forme.</p>
+        </section>
+
+        <section class="board-panel" aria-label="Grille de La Clairière des lucioles">
             <div class="panel-heading">
                 <h2>Grille</h2>
                 <p class="board-size">100 &times; 100</p>
             </div>
-            <div class="canvas-wrapper">
-                <canvas id="pixel-board" width="200" height="200" aria-label="Grille de pixels"></canvas>
+            <div class="canvas-viewport event-viewport is-locked">
+                <canvas id="pixel-board" data-mural="forest" data-width="100" data-height="100"
+                    tabindex="0" aria-label="Grille de pixels" aria-describedby="selection-message"
+                    aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Enter"></canvas>
+            </div>
+            <div class="zoom-controls" aria-label="Contrôles du zoom">
+                <button id="zoom-in" type="button" aria-label="Zoomer">+</button>
+                <span id="zoom-level">100%</span>
+                <button id="zoom-out" type="button" aria-label="Dézoomer">&minus;</button>
+                <button id="zoom-reset" type="button">Recentrer</button>
             </div>
         </section>
 
-        <aside class="controls" aria-label="Commandes">
+        <aside id="controls-panel" class="controls is-locked" aria-label="Commandes">
             <h2>Commandes</h2>
-            <p id="selection-message" class="hint">Sélectionne une case dans la fresque.</p>
+            <div id="auth-lock-notice" class="controls-lock-notice">
+                <p>Connecte-toi pour poser un pixel sur la fresque.</p>
+                <a href="connection.html" class="auth-continue">Se connecter</a>
+            </div>
+            <div id="pixel-stock-box" class="pixel-stock-box" hidden>
+                <p class="stock-count">Réserve · <strong id="pixel-stock">5</strong> / <span id="pixel-stock-max">1000</span> pixels</p>
+                <p id="stock-timer" class="stock-timer">Prochain pixel dans 10 s</p>
+            </div>
+            <p id="selection-message" class="hint" aria-live="polite">Chargement de la fresque…</p>
+            <p id="live-status" class="live-status" role="status">Connexion en direct…</p>
 
             <fieldset id="palette" class="palette">
                 <legend>Couleur du pixel</legend>
             </fieldset>
 
-            <button id="place-pixel" class="place-button" type="button" disabled>Poser le pixel</button>
-            <p class="prototype-note">Aperçu local — la sauvegarde serveur arrivera plus tard.</p>
+            <button id="place-pixel" class="place-button" type="button" disabled>Connexion requise</button>
         </aside>
     </main>
+
+    <dialog id="pixel-confirmation" class="pixel-confirmation" aria-labelledby="pixel-confirmation-title" aria-describedby="pixel-confirmation-description confirmation-color-label">
+        <h2 id="pixel-confirmation-title">Confirmer la pose</h2>
+        <p id="pixel-confirmation-description">Confirme la couleur de la case sélectionnée.</p>
+        <p class="confirmation-color">
+            <span id="confirmation-color-preview" class="confirmation-color-preview" aria-hidden="true"></span>
+            <span id="confirmation-color-label"></span>
+        </p>
+        <div id="reinforce-box" class="reinforce-box">
+            <p id="reinforce-label" class="reinforce-label">Solidification</p>
+            <div id="reinforce-options" class="reinforce-options"></div>
+            <p id="placement-cost-summary" class="placement-cost-summary">Coût · 1 pixel</p>
+        </div>
+        <div class="confirmation-actions">
+            <button id="cancel-pixel-placement" class="confirmation-cancel" type="button">Annuler</button>
+            <button id="confirm-pixel-placement" class="confirmation-submit" type="button" autofocus>Confirmer la pose</button>
+        </div>
+    </dialog>
 
     <footer class="site-footer">
         <p>&copy; 2026 Fight &amp; Draw</p>
@@ -79,7 +124,8 @@
         </nav>
     </footer>
 
-    <script src="public/js/catalog.js?v=20261202d"></script>
-    <script src="public/js/main.js?v=20261202d"></script>
+    <script src="/api/socket.io/socket.io.js?v=20261202e"></script>
+    <script src="public/js/catalog.js?v=20261205-forest"></script>
+    <script src="public/js/main.js?v=20261205-palette"></script>
 </body>
 </html>

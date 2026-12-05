@@ -183,10 +183,60 @@ progressionReady.then((data) => {
     }
 });
 
-const boardWidth = 250;
-const boardHeight = 120;
-
 let colors = typeof BASE_COLORS !== "undefined" ? [...BASE_COLORS] : ["#ffffff", "#222222"];
+
+const openingCountdown = document.querySelector("[data-opening-countdown]");
+const openingLabel = openingCountdown?.querySelector("[data-opening-label]");
+const openingRemaining = openingCountdown?.querySelector("[data-opening-remaining]");
+let openingTimer;
+
+function afficherCompteARebours(mural, actualiser) {
+    if (!openingLabel || !openingRemaining) return;
+    clearTimeout(openingTimer);
+    const ouvreA = Date.parse(mural.opensAt);
+    if (!mural.isScheduled || !Number.isFinite(ouvreA) || !Number.isFinite(mural.serverNow)) {
+        openingRemaining.hidden = true;
+        openingLabel.textContent = mural.isOpen ? "Événement ouvert" : "Fresque en lecture seule";
+        return;
+    }
+
+    const date = new Intl.DateTimeFormat("fr-CA", {
+        timeZone: "America/New_York",
+        day: "numeric",
+        month: "long",
+        hour: "numeric",
+        minute: "2-digit",
+    }).format(ouvreA);
+    openingLabel.textContent = `Ouverture le ${date} (heure de l’Est)`;
+    openingRemaining.hidden = false;
+    const debut = performance.now();
+    const duree = ouvreA - mural.serverNow;
+
+    async function confirmerOuverture() {
+        if (await actualiser()) return;
+        openingRemaining.textContent = "Vérification de l’ouverture…";
+        openingTimer = setTimeout(confirmerOuverture, 5000);
+    }
+
+    function decompter() {
+        const restant = duree - (performance.now() - debut);
+        if (restant <= 0) {
+            openingRemaining.textContent = "Vérification de l’ouverture…";
+            openingTimer = setTimeout(confirmerOuverture, 250);
+            return;
+        }
+
+        const total = Math.ceil(restant / 1000);
+        const jours = Math.floor(total / 86400);
+        const heures = Math.floor(total / 3600) % 24;
+        const minutes = Math.floor(total / 60) % 60;
+        const secondes = total % 60;
+        openingRemaining.textContent = `${jours ? jours + " j " : ""}${heures} h ${minutes} min ${secondes} s`;
+        openingTimer = setTimeout(decompter, restant - (total - 1) * 1000);
+    }
+
+    decompter();
+}
 
 const canvas = document.querySelector("#pixel-board");
 const ctx = canvas?.getContext("2d");
@@ -236,6 +286,12 @@ if (toggleControlsBtn && controlsPanel) {
 }
 
 if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
+    const muralSlug = canvas.dataset.mural || "main";
+    const muralUrl = `/api/murals/${encodeURIComponent(muralSlug)}/pixels`;
+    const boardWidth = Number(canvas.dataset.width) || 250;
+    const boardHeight = Number(canvas.dataset.height) || 120;
+    const muralStatus = document.querySelectorAll("[data-mural-status]");
+    const fitViewport = viewport.classList.contains("event-viewport");
     const message = selectionMessageEl;
     const cellSize = 12;
     canvas.width = boardWidth * cellSize;
@@ -261,6 +317,8 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     let selectedColor = colors[0];
     let utilisateurConnecte = null;
     let fresqueChargee = false;
+    let fresqueOuverte = true;
+    let fresqueProgrammee = false;
     let erreurChargementFresque = false;
     let enregistrementEnCours = false;
     let socketFresque = null;
@@ -283,6 +341,20 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     let pinchStartMidX = 0;
     let pinchStartMidY = 0;
     let suppressClickUntil = 0;
+    const expandedFamilies = new Set();
+
+    const colorFamilies = [
+        ["Verts", "#91c94d #4caf50 #4d6c27 #b8e0d2 #2d4c1e #6b8e23 #39ff14 #568203 #bfd78a"],
+        ["Marrons", "#8d5a3b #4e342e #ffe0bd #ffcd94 #eac086 #c68642 #5c3818 #d2b48c #a0522d #7b3f00 #583d2c"],
+        ["Jaunes", "#fff380 #f5d328 #c29b0c #f9c80e #fff01f #e1ad01 #ffe167"],
+        ["Neutres", "#ffffff #222222 #d9d9d9 #b3b3b3 #8c8c8c #666666 #404040 #36454f"],
+        ["Rouges", "#ff6b6b #e51400 #dc143c #ff073a"],
+        ["Oranges", "#ffb347 #ff8c00 #cc5500 #ffd6a5"],
+        ["Bleus", "#80deea #56c6c6 #00838f #64b5f6 #1976d2 #0d47a1 #a2d2ff #00f5d4 #00f3ff #40e0d0"],
+        ["Violets", "#6610f2 #7138a8 #4a148c #cdb4db #1b003a #7b2cbf"],
+        ["Roses", "#ff7ab6 #e91e63 #880e4f #ffb5c2 #ff2a85 #fe019a"],
+        ["Effets", "special:gold special:silver special:bronze special:sunset special:ocean special:galaxy"]
+    ];
 
     function syncProgressionState(progression) {
         if (!progression) return;
@@ -332,7 +404,10 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
 
         // Met à jour l'état du bouton Poser le pixel
         if (utilisateurConnecte) {
-            if (pixelStock <= 0) {
+            if (!fresqueOuverte) {
+                placeButton.disabled = true;
+                placeButton.textContent = fresqueProgrammee ? "Bientôt ouverte" : "Lecture seule";
+            } else if (pixelStock <= 0) {
                 placeButton.disabled = true;
                 placeButton.textContent = "Aucun pixel en réserve";
             } else {
@@ -369,7 +444,9 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
 
     function updateTransform() {
         // On redimensionne réellement le canvas au lieu de l'étirer avec scale()
-        const baseWidth = 900; // Largeur d'affichage à 100%
+        const baseWidth = fitViewport
+            ? Math.max(1, Math.min(viewport.clientWidth - 8, (viewport.clientHeight - 8) * boardWidth / boardHeight))
+            : 900;
         const baseHeight = baseWidth * (boardHeight / boardWidth);
 
         canvas.style.width = `${baseWidth * scale}px`;
@@ -380,6 +457,8 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             zoomLevelLabel.textContent = `${Math.round(scale * 100)}%`;
         }
     }
+
+    if (fitViewport) new ResizeObserver(updateTransform).observe(viewport);
 
     function setZoom(newScale) {
         scale = Math.min(Math.max(newScale, 0.5), 8); // Zoom entre 50% et 800%
@@ -566,51 +645,80 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
 
     function rebuildPalette() {
         const legend = palette.querySelector("legend");
-        palette.innerHTML = "";
-        if (legend) palette.append(legend);
+        palette.replaceChildren(legend);
+        const available = new Set(colors.map((color) => color.toLowerCase()));
+        if (!available.has(selectedColor)) selectedColor = available.values().next().value;
 
-        if (!colors.includes(selectedColor)) {
-            selectedColor = colors[0];
+        const families = new Map();
+        for (const [name, shades] of colorFamilies) {
+            const unlocked = shades.split(" ").filter((color) => available.delete(color));
+            if (unlocked.length) families.set(name, unlocked);
+        }
+        if (available.size) families.set("Autres", [...available]);
+
+        for (const name of expandedFamilies) {
+            if (!families.has(name)) expandedFamilies.delete(name);
         }
 
-        colors.forEach((color, index) => {
-            const choice = document.createElement("button");
-            choice.className = "color-choice";
-            choice.type = "button";
-            choice.disabled = !utilisateurConnecte || !fresqueChargee || enregistrementEnCours;
+        // chaque famille garde sa place dans la grille et révèle ses nuances à côté de sa couleur principale.
+        for (const [name, shades] of families) {
+            const isExpanded = expandedFamilies.has(name);
+            const canExpand = shades.length > 1;
+            const visibleShades = isExpanded ? shades : shades.slice(0, 1);
 
-            if (color.startsWith("special:") && typeof SPECIAL_STYLES !== "undefined" && SPECIAL_STYLES[color]) {
-                choice.style.background = SPECIAL_STYLES[color].css;
-                choice.title = SPECIAL_STYLES[color].label;
-                choice.setAttribute("aria-label", SPECIAL_STYLES[color].label);
-            } else {
-                choice.style.backgroundColor = color;
-                choice.setAttribute("aria-label", "Couleur " + (index + 1));
-            }
+            visibleShades.forEach((color, index) => {
+                const isBase = index === 0;
+                const choice = document.createElement("button");
+                const style = typeof SPECIAL_STYLES !== "undefined" ? SPECIAL_STYLES[color] : null;
+                const colorLabel = style?.label || color.toUpperCase();
 
-            if (color === selectedColor) choice.classList.add("is-selected");
+                choice.type = "button";
+                choice.className = `color-choice ${isBase ? "base-swatch" : "variant-swatch"}`;
+                choice.dataset.color = color;
+                choice.dataset.family = name;
+                choice.disabled = !utilisateurConnecte || !fresqueChargee || !fresqueOuverte || enregistrementEnCours;
+                choice.style.background = style?.css || color;
+                choice.title = isBase
+                    ? `${colorLabel} · ${canExpand ? `${isExpanded ? "réduire" : "afficher"} les nuances ${name}` : `famille ${name}`}`
+                    : `${name} · ${colorLabel}`;
+                choice.setAttribute("aria-label", isBase
+                    ? `Couleur ${colorLabel}, famille ${name}${canExpand ? `. ${isExpanded ? "Réduire" : "Afficher"} les nuances.` : ""}`
+                    : `Nuance ${name}, ${colorLabel}`);
 
-            choice.addEventListener("click", () => {
-                if (!utilisateurConnecte || !fresqueChargee || enregistrementEnCours) return;
+                if (isExpanded) choice.classList.add("in-expanded-group");
 
-                const previousChoice = palette.querySelector(".color-choice.is-selected");
-                if (previousChoice) previousChoice.classList.remove("is-selected");
-                choice.classList.add("is-selected");
-                selectedColor = color;
-                message.textContent = selectedCoords
-                    ? decrireCaseSelectionnee(selectedCoords.x, selectedCoords.y)
-                    : "Couleur choisie. Clique une case ou utilise une flèche pour placer le curseur.";
-                canvas.focus({ preventScroll: true });
+                if (isBase && canExpand) {
+                    choice.classList.add("is-expandable");
+                    choice.classList.toggle("is-expanded", isExpanded);
+                    choice.setAttribute("aria-expanded", String(isExpanded));
+                }
+
+                choice.setAttribute("aria-pressed", String(color === selectedColor));
+                if (color === selectedColor) choice.classList.add("is-selected");
+
+                choice.addEventListener("click", () => {
+                    selectedColor = color;
+                    if (isBase && canExpand) {
+                        if (isExpanded) expandedFamilies.delete(name);
+                        else expandedFamilies.add(name);
+                    }
+
+                    rebuildPalette();
+                    message.textContent = selectedCoords
+                        ? decrireCaseSelectionnee(selectedCoords.x, selectedCoords.y)
+                        : "Couleur choisie. Clique une case ou utilise une flèche pour placer le curseur.";
+                    canvas.focus({ preventScroll: true });
+                });
+
+                palette.append(choice);
             });
-
-            palette.append(choice);
-        });
+        }
     }
 
     function mettreAJourEtatConnexion(estConnecte) {
         if (controlsPanel) controlsPanel.classList.toggle("is-locked", !estConnecte);
         if (viewport) viewport.classList.toggle("is-locked", !estConnecte);
-        if (authLockNotice) authLockNotice.hidden = estConnecte;
+        if (authLockNotice) authLockNotice.hidden = estConnecte || !fresqueOuverte;
         if (stockBox) stockBox.hidden = !estConnecte;
 
         if (estConnecte) {
@@ -619,20 +727,27 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         }
 
         palette.querySelectorAll(".color-choice").forEach((choice) => {
-            choice.disabled = !estConnecte || !fresqueChargee || enregistrementEnCours;
+            choice.disabled = !estConnecte || !fresqueChargee || !fresqueOuverte || enregistrementEnCours;
         });
 
+        const messageFermeture = fresqueProgrammee
+            ? "Tu pourras poser des pixels dès l’ouverture."
+            : "Les poses sont fermées. La fresque reste visible.";
         if (!estConnecte) {
             selectedCoords = null;
             placeButton.disabled = true;
-            placeButton.textContent = "Connexion requise";
-            message.textContent = "Connecte-toi pour sélectionner une case et poser un pixel.";
+            placeButton.textContent = fresqueOuverte ? "Connexion requise" : fresqueProgrammee ? "Bientôt ouverte" : "Lecture seule";
+            message.textContent = fresqueOuverte
+                ? "Connecte-toi pour sélectionner une case et poser un pixel."
+                : messageFermeture;
             drawBoard();
         } else {
             if (erreurChargementFresque) {
                 message.textContent = "La fresque n'a pas pu être chargée. Recharge la page pour réessayer.";
             } else if (!fresqueChargee) {
                 message.textContent = "Chargement de la fresque…";
+            } else if (!fresqueOuverte) {
+                message.textContent = messageFermeture;
             } else if (selectedCoords) {
                 message.textContent = decrireCaseSelectionnee(selectedCoords.x, selectedCoords.y);
             } else {
@@ -645,10 +760,15 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     updateTransform();
     drawBoard();
 
+    function afficherEtatFresque() {
+        const statut = fresqueProgrammee ? "Ouverture prévue" : fresqueOuverte ? "Ouverte" : "Lecture seule";
+        muralStatus.forEach((element) => { element.textContent = statut; });
+    }
+
     // le navigateur reçoit seulement les cases modifiées, les cases blanches restant implicites.
     async function chargerFresque() {
         try {
-            const reponse = await fetch("/api/murals/main/pixels", { credentials: "same-origin" });
+            const reponse = await fetch(muralUrl, { credentials: "same-origin" });
             const resultat = await reponse.json();
 
             if (!reponse.ok) {
@@ -674,11 +794,20 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             });
 
             fresqueChargee = true;
+            fresqueOuverte = resultat.mural.isOpen !== false;
+            fresqueProgrammee = resultat.mural.isScheduled === true;
             erreurChargementFresque = false;
+            afficherEtatFresque();
+            afficherCompteARebours(resultat.mural, chargerFresque);
             drawBoard();
             return true;
         } catch (erreur) {
             erreurChargementFresque = true;
+            if (!fresqueChargee) {
+                muralStatus.forEach((element) => { element.textContent = "Indisponible"; });
+                if (liveStatus) liveStatus.textContent = "La fresque n’a pas pu être chargée.";
+                if (openingLabel) openingLabel.textContent = "Horaire temporairement indisponible";
+            }
             console.error("Chargement de la fresque impossible :", erreur.message);
             return false;
         } finally {
@@ -729,7 +858,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             }
 
             // l'abonnement démarre avant cette lecture, les poses reçues entre-temps sont mises en attente.
-            socketFresque.timeout(5000).emit("mural:join", "main", async (erreur, resultat) => {
+            socketFresque.timeout(5000).emit("mural:join", muralSlug, async (erreur, resultat) => {
                 if (erreur || !resultat?.ok) {
                     synchronisationEnCours = false;
                     pixelsRecusPendantSynchronisation = [];
@@ -768,6 +897,25 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             }
         });
 
+        socketFresque.on("mural:refresh", async (miseAJour) => {
+            if (miseAJour?.slug !== muralSlug) return;
+
+            synchronisationEnCours = true;
+            pixelsRecusPendantSynchronisation = [];
+            const fresqueActualisee = await chargerFresque();
+            pixelsRecusPendantSynchronisation.forEach(appliquerPixelRecu);
+            pixelsRecusPendantSynchronisation = [];
+            synchronisationEnCours = false;
+
+            if (liveStatus) {
+                liveStatus.textContent = fresqueActualisee
+                    ? "Mises à jour en direct actives."
+                    : "La fresque n'a pas pu être resynchronisée.";
+                liveStatus.classList.toggle("is-error", !fresqueActualisee);
+                liveStatus.classList.toggle("is-connected", fresqueActualisee);
+            }
+        });
+
         socketFresque.on("disconnect", () => {
             synchronisationEnCours = true;
             if (liveStatus) {
@@ -791,7 +939,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
 
     // le clic place d'abord le curseur, puis le clavier peut le déplacer case par case.
     canvas.addEventListener("click", (event) => {
-        if (!utilisateurConnecte || !fresqueChargee || enregistrementEnCours || dragMoved || Date.now() < suppressClickUntil) return;
+        if (!utilisateurConnecte || !fresqueChargee || !fresqueOuverte || enregistrementEnCours || dragMoved || Date.now() < suppressClickUntil) return;
 
         const rect = canvas.getBoundingClientRect();
         const x = Math.floor(((event.clientX - rect.left) / rect.width) * boardWidth);
@@ -808,7 +956,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
 
     // la sélection reste dans les limites de la fresque lorsque le joueur utilise les flèches.
     canvas.addEventListener("keydown", (event) => {
-        if (!utilisateurConnecte || !fresqueChargee || enregistrementEnCours) return;
+        if (!utilisateurConnecte || !fresqueChargee || !fresqueOuverte || enregistrementEnCours) return;
 
         const mouvements = {
             ArrowUp: { x: 0, y: -1 },
@@ -909,7 +1057,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     }
 
     function ouvrirConfirmationPose() {
-        if (!utilisateurConnecte || !fresqueChargee || !selectedCoords || enregistrementEnCours || pixelStock <= 0 || !confirmationDialog) return;
+        if (!utilisateurConnecte || !fresqueChargee || !fresqueOuverte || !selectedCoords || enregistrementEnCours || pixelStock <= 0 || !confirmationDialog) return;
 
         // le dialogue montre la case et sa couleur avant toute écriture dans la base.
         const couleurSpeciale = typeof SPECIAL_STYLES !== "undefined" ? SPECIAL_STYLES[selectedColor] : null;
@@ -936,7 +1084,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
 
     async function enregistrerPixel() {
         const coutTotal = calculerCoutTotal();
-        if (!utilisateurConnecte || !fresqueChargee || !selectedCoords || enregistrementEnCours || pixelStock < coutTotal) return;
+        if (!utilisateurConnecte || !fresqueChargee || !fresqueOuverte || !selectedCoords || enregistrementEnCours || pixelStock < coutTotal) return;
 
         // le pixel ne change dans la grille qu'après la confirmation du serveur.
         const caseChoisie = { ...selectedCoords };
@@ -950,7 +1098,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         message.textContent = "Enregistrement du pixel…";
 
         try {
-            const reponse = await fetch("/api/murals/main/pixels", {
+            const reponse = await fetch(muralUrl, {
                 method: "POST",
                 credentials: "same-origin",
                 headers: { "Content-Type": "application/json" },
@@ -967,6 +1115,12 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
                 if (reponse.status === 401) {
                     utilisateurConnecte = null;
                     selectedCoords = null;
+                }
+                if (resultat.code === "MURAL_CLOSED" || resultat.code === "MURAL_SCHEDULED") {
+                    fresqueOuverte = false;
+                    fresqueProgrammee = resultat.code === "MURAL_SCHEDULED";
+                    afficherEtatFresque();
+                    void chargerFresque();
                 }
                 message.textContent = resultat.message || "Le pixel n'a pas pu être enregistré.";
                 return;
@@ -1001,7 +1155,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
                 mettreAJourEtatConnexion(false);
             } else {
                 palette.querySelectorAll(".color-choice").forEach((choice) => {
-                    choice.disabled = !fresqueChargee;
+                    choice.disabled = !fresqueChargee || !fresqueOuverte;
                 });
                 updateStockUI();
             }
@@ -1016,6 +1170,24 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     confirmPlacementButton?.addEventListener("click", () => {
         confirmationDialog?.close("confirm");
         enregistrerPixel();
+    });
+}
+
+const featuredMural = openingCountdown?.dataset.mural;
+if (featuredMural) {
+    async function chargerHoraireEvenement() {
+        try {
+            const response = await fetch(`/api/murals/${encodeURIComponent(featuredMural)}/status`);
+            if (!response.ok) return false;
+            const { mural } = await response.json();
+            afficherCompteARebours(mural, chargerHoraireEvenement);
+            return true;
+        } catch (_error) {
+            return false;
+        }
+    }
+    chargerHoraireEvenement().then((success) => {
+        if (!success && openingLabel) openingLabel.textContent = "Horaire temporairement indisponible";
     });
 }
 

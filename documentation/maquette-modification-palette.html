@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sélecteur de Couleur Pixel — Flux Continu</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-panel: #11161e;
+      --border-dark: #090c10;
+      --text-cream: #f3eed9;
+      --btn-bg: #1c2430;
+      --btn-border: #323e4f;
+      --btn-text: #7a899e;
+      --swatch-size: 38px;
+      --gap: 8px;
+      --cols: 6; /* 6 colonnes comme sur votre maquette d'origine */
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #0b0e14;
+      font-family: 'Press Start 2P', monospace;
+      color: var(--text-cream);
+    }
+
+    .pixel-panel {
+      background-color: var(--bg-panel);
+      padding: 20px;
+      border: 2px solid #1e2633;
+      width: fit-content;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      letter-spacing: 1px;
+      margin: 0 0 18px 0;
+      color: var(--text-cream);
+    }
+
+    /* Grille stricte : toutes les cases s'enchaînent sans jamais laisser de trou */
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(var(--cols), var(--swatch-size));
+      gap: var(--gap);
+    }
+
+    /* Case de couleur */
+    .swatch {
+      width: var(--swatch-size);
+      height: var(--swatch-size);
+      border: 2px solid var(--border-dark);
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.1s ease;
+    }
+
+    .swatch:hover {
+      transform: scale(1.07);
+      z-index: 3;
+    }
+
+    /* Petit triangle discret en bas à droite sur les couleurs de base */
+    .swatch.base-swatch::after {
+      content: '';
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      width: 0;
+      height: 0;
+      border-style: solid;
+      border-width: 0 0 5px 5px;
+      border-color: transparent transparent rgba(255, 255, 255, 0.85) transparent;
+      mix-blend-mode: difference;
+    }
+
+    /* Triangle inversé quand la famille est ouverte */
+    .swatch.base-swatch.is-expanded::after {
+      border-width: 5px 5px 0 0;
+      border-color: rgba(255, 255, 255, 0.85) transparent transparent transparent;
+    }
+
+    /* Subtil filet sous les cases d'une famille étendue pour garder le lien visuel */
+    .swatch.in-expanded-group {
+      box-shadow: 0 3px 0 -1px rgba(243, 238, 217, 0.28);
+    }
+
+    /* Animation douce à l'apparition d'une variante */
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: scale(0.75);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .swatch.variant-swatch {
+      animation: popIn 0.15s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+    }
+
+    /* Sélection active */
+    .swatch.active {
+      outline: 3px solid var(--text-cream);
+      outline-offset: 2px;
+      z-index: 4;
+    }
+
+    /* Bouton du bas */
+    .action-btn {
+      margin-top: 20px;
+      width: 100%;
+      padding: 14px 10px;
+      background-color: var(--btn-bg);
+      border: 2px solid var(--btn-border);
+      color: var(--btn-text);
+      font-family: inherit;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .action-btn:hover {
+      border-color: var(--text-cream);
+      color: var(--text-cream);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="pixel-panel">
+    <h2 class="panel-title">COULEUR DU PIXEL</h2>
+
+    <div class="palette-grid" id="paletteGrid"></div>
+
+    <button class="action-btn" id="placeBtn">POSER LE PIXEL</button>
+  </div>
+
+  <script>
+    const colorFamilies = [
+      { name: 'Neutre',  colors: ['#ffffff', '#222222'] },
+      { name: 'Rouge',   colors: ['#d91400', '#ff5e57', '#dc143c'] },
+      { name: 'Orange',  colors: ['#f58200', '#ffa93a', '#c85200'] },
+      { name: 'Jaune',   colors: ['#f2d024', '#fff078', '#c9a30c'] },
+      { name: 'Vert',    colors: ['#449e35', '#8cc63f', '#4b6b26'] },
+      { name: 'Cyan',    colors: ['#56c2c2', '#7ee0e6', '#008088'] },
+      { name: 'Bleu',    colors: ['#1576d1', '#5da9f6', '#0d4ca3'] },
+      { name: 'Violet',  colors: ['#6c14e8', '#7542a6', '#561b8d'] },
+      { name: 'Rose',    colors: ['#ed1c5b', '#ff74b8', '#8e094d'] },
+      { name: 'Marron',  colors: ['#8a552f', '#4d3629'] }
+    ];
+
+    const paletteGrid = document.getElementById('paletteGrid');
+    const placeBtn = document.getElementById('placeBtn');
+
+    let selectedColor = colorFamilies[0].colors[0];
+    const expandedFamilies = new Set();
+
+    function renderPalette() {
+      paletteGrid.innerHTML = '';
+
+      colorFamilies.forEach((family, familyIndex) => {
+        const isExpanded = expandedFamilies.has(familyIndex);
+        const colorsToShow = isExpanded ? family.colors : [family.colors[0]];
+
+        colorsToShow.forEach((hex, colorIndex) => {
+          const isBase = colorIndex === 0;
+          const swatch = document.createElement('div');
+          swatch.className = 'swatch';
+
+          if (isBase) {
+            swatch.classList.add('base-swatch');
+            if (isExpanded) swatch.classList.add('is-expanded');
+            swatch.title = isExpanded ? `Rétracter ${family.name}` : `Étendre ${family.name}`;
+          } else {
+            swatch.classList.add('variant-swatch');
+          }
+
+          if (isExpanded) {
+            swatch.classList.add('in-expanded-group');
+          }
+
+          if (selectedColor === hex) {
+            swatch.classList.add('active');
+          }
+
+          swatch.style.backgroundColor = hex;
+
+          swatch.addEventListener('click', () => {
+            if (isBase) {
+              if (expandedFamilies.has(familyIndex)) {
+                expandedFamilies.delete(familyIndex);
+              } else {
+                expandedFamilies.add(familyIndex);
+                selectedColor = hex;
+              }
+            } else {
+              selectedColor = hex;
+            }
+            renderPalette();
+          });
+
+          paletteGrid.appendChild(swatch);
+        });
+      });
+    }
+
+    placeBtn.addEventListener('click', () => {
+      placeBtn.style.borderColor = selectedColor;
+      placeBtn.style.color = selectedColor;
+      placeBtn.textContent = `PIXEL POSÉ (${selectedColor})`;
+      setTimeout(() => {
+        placeBtn.style.borderColor = '';
+        placeBtn.style.color = '';
+        placeBtn.textContent = 'POSER LE PIXEL';
+      }, 1200);
+    });
+
+    renderPalette();
+  </script>
+</body>
+</html>

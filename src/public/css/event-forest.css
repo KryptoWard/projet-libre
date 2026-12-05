@@ -1,0 +1,90 @@
+/* Bouton forêt enchantée de la page d'accueil. */
+.events-column .card-event-featured {
+    display: block;
+    width: 100%;
+    flex: 0 0 auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.card-event-featured img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.events-column .card-event-featured:hover {
+    box-shadow: none;
+}
+
+.card-event-featured:focus-visible {
+    outline: 2px solid #f6c67a;
+    outline-offset: 3px;
+}
+
+.event-opening {
+    display: grid;
+    gap: 4px;
+    color: var(--text-main);
+    font-size: 14px;
+}
+
+.card-event-featured .event-opening {
+    justify-items: center;
+    padding: 6px 8px;
+    text-align: center;
+}
+
+.event-rules .event-opening {
+    margin-bottom: 12px;
+}
+
+.event-opening strong {
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+}
+
+.event-rules {
+    grid-column: 1 / -1;
+    padding: 16px 18px;
+    background: var(--bg-surface);
+    border: 2px solid var(--border-subtle);
+    border-left: 4px solid var(--green);
+    box-shadow: 4px 4px 0 var(--shadow-hard);
+}
+
+.event-rules h2,
+.event-rules p {
+    margin: 0 0 8px;
+}
+
+.event-rules p:last-child {
+    margin-bottom: 0;
+}
+
+.event-viewport {
+    height: clamp(240px, 56vh, 680px);
+    background: var(--bg-page);
+}
+
+.event-viewport #pixel-board {
+    flex: none;
+    background: #fff;
+    outline-offset: 2px;
+}
+
+.event-layout .zoom-controls {
+    position: static;
+    width: fit-content;
+    max-width: 100%;
+    flex-wrap: wrap;
+    margin-top: 12px;
+}
+
+@media (max-width: 700px) {
+    .event-viewport {
+        height: clamp(220px, 40svh, 390px);
+    }
+}

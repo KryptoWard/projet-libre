@@ -47,6 +47,7 @@ let activeClanTab = "explore";
 let hasInitializedTab = false;
 let pendingMyClanAction = null;
 let pendingJoinClanName = null;
+let pendingJoinUseClanTag = false;
 let pendingCreateData = null;
 let clanSocket = null;
 let clanChatActiveName = "";
@@ -320,6 +321,7 @@ function showClanMessage(text, isError = false) {
 function clearPendingConfirmations() {
     pendingMyClanAction = null;
     pendingJoinClanName = null;
+    pendingJoinUseClanTag = false;
     pendingCreateData = null;
 }
 
@@ -334,6 +336,20 @@ function sanitizeClanTag(raw) {
         .toUpperCase()
         .replace(/[^A-Z0-9_-]/g, "")
         .slice(0, 4);
+}
+
+function createTagChoice(name, value, text, checked) {
+    const label = document.createElement("label");
+    label.className = "clan-tag-choice";
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = name;
+    input.value = value;
+    input.checked = checked;
+    const caption = document.createElement("span");
+    caption.textContent = text;
+    label.append(input, caption);
+    return { label, input };
 }
 
 async function sendClanAction(url, body = {}) {
@@ -443,6 +459,97 @@ function renderAlreadyInClanBanner() {
     alreadyInClanBannerEl.append(text, goMyClanBtn);
 }
 
+function renderClanTagSettings(clan) {
+    const section = document.createElement("section");
+    section.className = "clan-tag-controls";
+
+    const title = document.createElement("h3");
+    title.textContent = "Tag du clan";
+    section.append(title);
+
+    const tag = clan?.tag || clanUser.clanTag || "";
+    if (clanUser.isLeader) {
+        const form = document.createElement("form");
+        form.className = "profile-form clan-tag-form";
+        const label = document.createElement("label");
+        label.textContent = "Tag partagé (2 à 4 caractères, vide pour le retirer)";
+        const input = document.createElement("input");
+        input.type = "text";
+        input.maxLength = 4;
+        input.autocomplete = "off";
+        input.placeholder = "BAT";
+        input.value = tag;
+        label.append(input);
+
+        const help = document.createElement("p");
+        help.className = "settings-desc";
+        help.textContent = "Les membres peuvent choisir de l'afficher ou de garder leur tag personnel.";
+        const save = document.createElement("button");
+        save.type = "submit";
+        save.className = "place-button profile-save-btn";
+        save.disabled = clanActionPending;
+        save.textContent = "Enregistrer le tag";
+
+        form.addEventListener("submit", (event) => {
+            event.preventDefault();
+            const normalized = sanitizeClanTag(input.value);
+            if (input.value.trim() && normalized.length < 2) {
+                showClanMessage("Le tag doit contenir 2 à 4 lettres ou chiffres.", true);
+                return;
+            }
+            sendClanAction("/api/clans/tag", { tag: normalized });
+        });
+        form.append(label, help, save);
+        section.append(form);
+    }
+
+    if (!tag) {
+        const hint = document.createElement("p");
+        hint.className = "settings-desc";
+        hint.textContent = clanUser.isLeader
+            ? "Aucun tag n'est défini pour ce clan."
+            : "Ce clan n'a pas de tag; ton tag personnel reste affiché.";
+        section.append(hint);
+        return section;
+    }
+
+    const preferenceForm = document.createElement("form");
+    preferenceForm.className = "clan-tag-preference-form";
+    const legend = document.createElement("p");
+    legend.className = "settings-desc";
+    legend.textContent = `Choisis le tag affiché avec ton pseudo. Tag du clan : [${tag}].`;
+    const options = document.createElement("div");
+    options.className = "clan-tag-choice-list";
+    const personalChoice = createTagChoice(
+        "my-clan-tag-choice",
+        "personal",
+        "Garder mon tag personnel",
+        !clanUser.useClanTag,
+    );
+    const clanChoice = createTagChoice(
+        "my-clan-tag-choice",
+        "clan",
+        `Afficher le tag du clan [${tag}]`,
+        Boolean(clanUser.useClanTag),
+    );
+    options.append(personalChoice.label, clanChoice.label);
+
+    const savePreference = document.createElement("button");
+    savePreference.type = "submit";
+    savePreference.className = "back-link clan-switch-btn";
+    savePreference.disabled = clanActionPending;
+    savePreference.textContent = "Enregistrer mon choix";
+    preferenceForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        sendClanAction("/api/clans/tag-preference", {
+            useClanTag: clanChoice.input.checked,
+        });
+    });
+    preferenceForm.append(legend, options, savePreference);
+    section.append(preferenceForm);
+    return section;
+}
+
 function renderMyClan() {
     if (!myClanBodyEl) return;
     myClanBodyEl.innerHTML = "";
@@ -530,6 +637,12 @@ function renderMyClan() {
     const nameEl = document.createElement("h2");
     nameEl.textContent = clanUser.clan;
     nameRow.append(rankBadge, nameEl);
+    if (myClanObj?.tag) {
+        const clanTagBadge = document.createElement("strong");
+        clanTagBadge.className = "player-tag";
+        clanTagBadge.textContent = `[${myClanObj.tag}]`;
+        nameRow.append(clanTagBadge);
+    }
     titleGroup.append(kicker, nameRow);
 
     const roleBadge = document.createElement("span");
@@ -608,6 +721,7 @@ function renderMyClan() {
         rosterList.append(li);
     });
     rosterSection.append(rosterTitle, rosterList);
+    const clanTagSettings = renderClanTagSettings(myClanObj);
 
     const actions = document.createElement("div");
     actions.className = "clan-actions-row";
@@ -634,7 +748,7 @@ function renderMyClan() {
     });
 
     actions.append(profileLink, otherClansBtn, dangerBtn);
-    heroCard.append(topRow, statsGrid, rosterSection, actions);
+    heroCard.append(topRow, statsGrid, rosterSection, clanTagSettings, actions);
 
     if (pendingMyClanAction) {
         const confirmBox = document.createElement("div");
@@ -822,6 +936,12 @@ function renderDirectory() {
         const title = document.createElement("h3");
         title.textContent = clan.name;
         titleWrap.append(rank, title);
+        if (clan.tag) {
+            const clanTagBadge = document.createElement("strong");
+            clanTagBadge.className = "player-tag";
+            clanTagBadge.textContent = `[${clan.tag}]`;
+            titleWrap.append(clanTagBadge);
+        }
 
         const membersBadge = document.createElement("span");
         membersBadge.className = "clan-members-count";
@@ -868,7 +988,34 @@ function renderDirectory() {
             const confirmBox = document.createElement("div");
             confirmBox.className = "clan-confirm-box clan-confirm-compact";
             const msg = document.createElement("p");
-            msg.textContent = `Rejoindre « ${clan.name} » ?`;
+            msg.textContent = clan.tag
+                ? `Rejoindre « ${clan.name} » ? Choisis le tag qui accompagnera ton pseudo.`
+                : `Rejoindre « ${clan.name} » ? Tu garderas ton tag personnel, car ce clan n'a pas de tag partagé.`;
+            confirmBox.append(msg);
+            if (clan.tag) {
+                const choices = document.createElement("div");
+                choices.className = "clan-tag-choice-list";
+                const personalChoice = createTagChoice(
+                    `join-tag-choice-${rankIndex}`,
+                    "personal",
+                    "Garder mon tag personnel",
+                    !pendingJoinUseClanTag,
+                );
+                const clanChoice = createTagChoice(
+                    `join-tag-choice-${rankIndex}`,
+                    "clan",
+                    `Afficher le tag du clan [${clan.tag}]`,
+                    pendingJoinUseClanTag,
+                );
+                personalChoice.input.addEventListener("change", () => {
+                    if (personalChoice.input.checked) pendingJoinUseClanTag = false;
+                });
+                clanChoice.input.addEventListener("change", () => {
+                    if (clanChoice.input.checked) pendingJoinUseClanTag = true;
+                });
+                choices.append(personalChoice.label, clanChoice.label);
+                confirmBox.append(choices);
+            }
             const row = document.createElement("div");
             row.className = "clan-confirm-actions";
 
@@ -877,7 +1024,10 @@ function renderDirectory() {
             okBtn.className = "place-button clan-confirm-submit";
             okBtn.disabled = clanActionPending;
             okBtn.textContent = "Confirmer";
-            okBtn.addEventListener("click", () => sendClanAction("/api/clans/join", { name: clan.name }));
+            okBtn.addEventListener("click", () => sendClanAction("/api/clans/join", {
+                name: clan.name,
+                useClanTag: pendingJoinUseClanTag,
+            }));
 
             const cancelBtn = document.createElement("button");
             cancelBtn.type = "button";
@@ -886,11 +1036,12 @@ function renderDirectory() {
             cancelBtn.textContent = "Annuler";
             cancelBtn.addEventListener("click", () => {
                 pendingJoinClanName = null;
+                pendingJoinUseClanTag = false;
                 renderDirectory();
             });
 
             row.append(okBtn, cancelBtn);
-            confirmBox.append(msg, row);
+            confirmBox.append(row);
             card.append(top, meta, roster, confirmBox);
         } else {
             const btn = document.createElement("button");
@@ -912,6 +1063,7 @@ function renderDirectory() {
                 btn.disabled = clanActionPending;
                 btn.addEventListener("click", () => {
                     pendingJoinClanName = clan.name;
+                    pendingJoinUseClanTag = false;
                     renderDirectory();
                 });
             }
@@ -1008,6 +1160,10 @@ createClanFormEl?.addEventListener("submit", (event) => {
     const tag = sanitizeClanTag(clanTagInput?.value || "");
     if (name.length < 3) {
         showClanMessage("Le nom du clan doit contenir au moins 3 caractères.", true);
+        return;
+    }
+    if ((clanTagInput?.value || "").trim() && tag.length < 2) {
+        showClanMessage("Le tag du clan doit contenir 2 à 4 lettres ou chiffres.", true);
         return;
     }
     pendingCreateData = { name, tag };

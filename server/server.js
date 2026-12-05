@@ -10,6 +10,7 @@ const authRoutes = require("./auth");
 const creerRouteurMural = require("./murals");
 const { creerRouteurProgression } = require("./progression");
 const creerRouteurClans = require("./clans");
+const creerRouteurModeration = require("./moderation");
 
 const app = express();
 const port = Number(process.env.PORT || 3000);
@@ -78,6 +79,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/progression", creerRouteurProgression());
 app.use("/api/clans", creerRouteurClans(io));
 app.use("/api/murals", creerRouteurMural(io));
+app.use("/api/moderation", creerRouteurModeration(io));
 app.use(express.static(path.join(__dirname, "..", "src"), { index: "accueil.html" }));
 
 async function demarrer() {

@@ -53,6 +53,7 @@ const lockNotice = document.querySelector("#profile-lock-notice");
 const customPanel = document.querySelector("#profile-custom-panel");
 const profileForm = document.querySelector("#profile-form");
 const tagInput = document.querySelector("#profile-tag-input");
+const tagModeHintEl = document.querySelector("#profile-tag-mode-hint");
 const clanDisplayEl = document.querySelector("#profile-clan-display");
 const emblemSelect = document.querySelector("#profile-emblem-select");
 const tagColorSelect = document.querySelector("#profile-tag-color-select");
@@ -158,6 +159,9 @@ function renderProfilePreview() {
     const initials = currentUser ? pseudo.slice(0, 2).toUpperCase() : "FD";
     const rawTag = currentUser ? (sanitizeTag(tagInput?.value) || "JOUE") : "INVITÉ";
     const clanText = currentUser ? (currentProgression?.profile?.clan || "Aucun clan") : "Aucun clan";
+    const displayedTag = currentUser && currentProgression?.profile?.useClanTag && currentProgression.profile.clanTag
+        ? currentProgression.profile.clanTag
+        : rawTag;
 
     const chosenEmblemId = emblemSelect?.value || "";
     const emblemObj = EMBLEM_COLORS.find((e) => e.id === chosenEmblemId);
@@ -181,7 +185,7 @@ function renderProfilePreview() {
 
     const chosenTagColorObj = TAG_COLORS.find((t) => t.id === (tagColorSelect?.value || ""));
     if (previewTag) {
-        previewTag.textContent = `[${rawTag}]`;
+        previewTag.textContent = `[${displayedTag}]`;
         previewTag.style.color = chosenTagColorObj ? getThemeColor(chosenTagColorObj) : "";
     }
 
@@ -294,6 +298,13 @@ async function saveProfileToServer(customGradeOverride = null) {
 
         currentProgression = result.progression;
         selectedGradeId = currentProgression.profile.grade;
+        if (tagInput) tagInput.value = currentProgression.profile.customTag || currentProgression.profile.tag || "JOUE";
+        if (tagModeHintEl) {
+            tagModeHintEl.textContent = currentProgression.profile.useClanTag && currentProgression.profile.clanTag
+                ? `Ton profil affiche le tag du clan [${currentProgression.profile.clanTag}]. Ton tag personnel reste conserv\u00e9 ici.`
+                : "Ton tag personnel est affich\u00e9 sur ton profil.";
+        }
+        renderProfilePreview();
         if (saveMessage) {
             saveMessage.textContent = result.message || "Profil enregistré.";
             saveMessage.classList.remove("form-message-error");
@@ -481,7 +492,12 @@ function hydrateAll(user, progression) {
 
     if (tagInput) {
         tagInput.disabled = !isConnected;
-        tagInput.value = isConnected ? (prof.tag || "JOUE") : "";
+        tagInput.value = isConnected ? (prof.customTag || prof.tag || "JOUE") : "";
+    }
+    if (tagModeHintEl) {
+        tagModeHintEl.textContent = prof.useClanTag && prof.clanTag
+            ? `Ton profil affiche le tag du clan [${prof.clanTag}]. Ton tag personnel reste conserv\u00e9 ici.`
+            : "Ton tag personnel est affich\u00e9 sur ton profil.";
     }
     if (clanDisplayEl) {
         clanDisplayEl.textContent = isConnected ? (prof.clan || "Aucun clan") : "Aucun clan";

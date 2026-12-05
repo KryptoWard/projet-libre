@@ -70,6 +70,9 @@ function construireEtatProgression(ligne, idsAchats, maintenant = Date.now(), st
 		: Math.max(250, palierRegen.intervalMs - (ecouleDepuisMaj % palierRegen.intervalMs));
 	const totalPoses = Number(ligne.pixels_placed_total || 0);
 	const progressionPalier = totalPoses % REWARD_PIXELS_STEP;
+	const tagPersonnel = ligne.profile_tag || "JOUE";
+	const tagClan = ligne.clan_tag || "";
+	const utiliseTagClan = Number(ligne.use_clan_tag || 0) === 1 && Boolean(tagClan);
 
 	return {
 		coins: Number(ligne.coins || 0),
@@ -89,7 +92,10 @@ function construireEtatProgression(ligne, idsAchats, maintenant = Date.now(), st
 		rewardCoins: REWARD_COINS_AMOUNT,
 		purchases: idsAchats,
 		profile: {
-			tag: ligne.profile_tag || "JOUE",
+			tag: utiliseTagClan ? tagClan : tagPersonnel,
+			customTag: tagPersonnel,
+			clanTag: tagClan,
+			useClanTag: utiliseTagClan,
 			clan: ligne.profile_clan || "",
 			grade: ligne.equipped_grade || "member",
 			emblemColor: ligne.equipped_emblem_color || "",
@@ -110,7 +116,10 @@ async function synchroniserProgressionUtilisateur(connexion, userId) {
 	);
 
 	const [lignes] = await connexion.execute(
-		"SELECT * FROM user_progression WHERE user_id = ? FOR UPDATE",
+		`SELECT user_progression.*, COALESCE(clans.tag, '') AS clan_tag
+		FROM user_progression
+		LEFT JOIN clans ON clans.name = user_progression.profile_clan
+		WHERE user_progression.user_id = ? FOR UPDATE`,
 		[userId],
 	);
 	const ligne = lignes[0];
@@ -286,6 +295,11 @@ function creerRouteurProgression() {
 					transactionOuverte = false;
 					return res.status(409).json({ message: "Tu possèdes déjà cet élément." });
 				}
+				if (!Number.isInteger(article.price) || article.price < 0) {
+					await connexion.rollback();
+					transactionOuverte = false;
+					return res.status(403).json({ message: "Cet article n'est pas encore en vente." });
+				}
 				if (Number(ligne.coins) < article.price) {
 					await connexion.rollback();
 					transactionOuverte = false;
@@ -418,13 +432,17 @@ function creerRouteurProgression() {
 				SELECT 
 					u.username,
 					p.pixels_placed_total AS pixels,
-					p.profile_tag AS tag,
+					CASE
+						WHEN p.use_clan_tag = 1 AND COALESCE(c.tag, '') <> '' THEN c.tag
+						ELSE p.profile_tag
+					END AS tag,
 					p.profile_clan AS clan,
 					p.equipped_grade AS grade,
 					p.equipped_name_color AS nameColor,
 					p.equipped_tag_color AS tagColor
 				FROM user_progression p
 				INNER JOIN users u ON u.id = p.user_id
+				LEFT JOIN clans c ON c.name = p.profile_clan
 				WHERE p.pixels_placed_total > 0
 				ORDER BY p.pixels_placed_total DESC, u.username ASC
 				LIMIT 100

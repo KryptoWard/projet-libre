@@ -27,3 +27,6 @@ Desktop.ini
 *.swp
 *.swo
 *.bkp
+
+# Premier aperçu HTML remplacé par la maquette SVG validée.
+/documentation/exemple-evenement-vegetation.html

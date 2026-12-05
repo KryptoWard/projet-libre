@@ -5,9 +5,19 @@ const passwordMessage = document.querySelector("#password-message");
 const logoutButton = document.querySelector("#logout-button");
 const logoutMessage = document.querySelector("#logout-message");
 const currentUsernameEl = document.querySelector("#current-username");
+const moderationEntry = document.querySelector("#moderation-entry");
 
 const prefSound = document.querySelector("#pref-sound");
 const prefThemeLight = document.querySelector("#pref-theme-light");
+
+if (moderationEntry) {
+	// ce lien améliore la navigation, mais l'api vérifie toujours les droits staff.
+    fetch("/api/moderation/me", { credentials: "same-origin", cache: "no-store" })
+        .then((response) => {
+            if (response.ok) moderationEntry.hidden = false;
+        })
+        .catch(() => {});
+}
 
 // charger les préférences sauvegardées dans le navigateur
 let savedPrefs = {};
