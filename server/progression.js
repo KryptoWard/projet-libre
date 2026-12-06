@@ -309,37 +309,45 @@ function creerRouteurProgression() {
 
 	routeur.get("/me", async (req, res) => {
 		res.set("Cache-Control", "no-store");
-		let connexion;
-		let transactionOuverte = false;
+		for (let tentative = 0; tentative < 3; tentative++) {
+			let connexion;
+			let transactionOuverte = false;
 
-		try {
-			connexion = await db.getConnection();
-			const utilisateur = await lireSessionUtilisateur(connexion, req);
-			if (!utilisateur) {
-				return res.status(401).json({ message: "Aucune session active." });
+			try {
+				connexion = await db.getConnection();
+				const utilisateur = await lireSessionUtilisateur(connexion, req);
+				if (!utilisateur) {
+					return res.status(401).json({ message: "Aucune session active." });
+				}
+
+				await connexion.beginTransaction();
+				transactionOuverte = true;
+				const { ligne, idsAchats, maintenant } = await synchroniserProgressionUtilisateur(connexion, utilisateur.id);
+				const statsFresque = await lireStatsFresquePrincipale(connexion, utilisateur.id);
+				const { ids: idsTrophees } = await lireTropheesReclames(connexion, utilisateur.id);
+				await connexion.commit();
+				transactionOuverte = false;
+
+				return res.json({
+					user: utilisateur,
+					progression: construireEtatProgression(ligne, idsAchats, maintenant, statsFresque, idsTrophees),
+				});
+			} catch (error) {
+				if (connexion && transactionOuverte) await connexion.rollback().catch(() => {});
+				if (error?.code === "ER_LOCK_DEADLOCK" && tentative < 2) {
+					// une transaction concurrente peut bloquer cette lecture ; on la relance bri?vement.
+					await new Promise((resolve) => setTimeout(resolve, 40 * (tentative + 1)));
+					continue;
+				}
+				console.error("Lecture de la progression impossible :", error.code || "erreur base de donn?es");
+				return res.status(500).json({ message: "Impossible de charger tes donn?es joueur." });
+			} finally {
+				if (connexion) connexion.release();
 			}
-
-			await connexion.beginTransaction();
-			transactionOuverte = true;
-			const { ligne, idsAchats, maintenant } = await synchroniserProgressionUtilisateur(connexion, utilisateur.id);
-			const statsFresque = await lireStatsFresquePrincipale(connexion, utilisateur.id);
-			const { ids: idsTrophees } = await lireTropheesReclames(connexion, utilisateur.id);
-			await connexion.commit();
-			transactionOuverte = false;
-
-			return res.json({
-				user: utilisateur,
-				progression: construireEtatProgression(ligne, idsAchats, maintenant, statsFresque, idsTrophees),
-			});
-		} catch (error) {
-			if (connexion && transactionOuverte) await connexion.rollback().catch(() => {});
-			console.error("Lecture de la progression impossible :", error.code || "erreur base de données");
-			return res.status(500).json({ message: "Impossible de charger tes données joueur." });
-		} finally {
-			if (connexion) connexion.release();
 		}
-	});
 
+		return res.status(500).json({ message: "Impossible de charger tes donn?es joueur." });
+	});
 	routeur.post("/buy", actionProgressionLimitee, async (req, res) => {
 		res.set("Cache-Control", "no-store");
 		const type = typeof req.body?.type === "string" ? req.body.type : "";
