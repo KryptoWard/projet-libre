@@ -16,3 +16,85 @@
 .pixel-grid-overlay[hidden] {
     display: none;
 }
+
+.pixel-selection-reticle {
+    position: absolute;
+    z-index: 3;
+    top: 50%;
+    left: 50%;
+    pointer-events: none;
+    will-change: transform, width, height;
+}
+
+.pixel-selection-reticle[hidden] {
+    display: none;
+}
+
+.pixel-selection-fill {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+}
+
+.pixel-selection-reticle.is-preview .pixel-selection-fill {
+    opacity: 0.85;
+}
+
+.pixel-selection-frame {
+    position: absolute;
+    inset: -3px;
+}
+
+.reticle-corner {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border: 2px solid #fff3d6;
+    box-shadow: 0 0 0 1px #151c24;
+}
+
+.pixel-selection-reticle.is-preview .reticle-corner {
+    border-color: #ff6b4a;
+}
+
+.reticle-corner.is-tl {
+    top: 0;
+    left: 0;
+    border-right: 0;
+    border-bottom: 0;
+}
+
+.reticle-corner.is-tr {
+    top: 0;
+    right: 0;
+    border-left: 0;
+    border-bottom: 0;
+}
+
+.reticle-corner.is-bl {
+    bottom: 0;
+    left: 0;
+    border-right: 0;
+    border-top: 0;
+}
+
+.reticle-corner.is-br {
+    right: 0;
+    bottom: 0;
+    border-left: 0;
+    border-top: 0;
+}
+
+.canvas-viewport.is-recentering #pixel-board,
+.canvas-viewport.is-recentering .pixel-grid-overlay,
+.canvas-viewport.is-recentering .pixel-selection-reticle {
+    transition: transform 0.22s ease-out, width 0.22s ease-out, height 0.22s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .canvas-viewport.is-recentering #pixel-board,
+    .canvas-viewport.is-recentering .pixel-grid-overlay,
+    .canvas-viewport.is-recentering .pixel-selection-reticle {
+        transition: none;
+    }
+}

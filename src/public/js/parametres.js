@@ -9,6 +9,7 @@ const moderationEntry = document.querySelector("#moderation-entry");
 
 const prefSound = document.querySelector("#pref-sound");
 const prefThemeLight = document.querySelector("#pref-theme-light");
+const prefAutoRecenter = document.querySelector("#pref-auto-recenter");
 
 if (moderationEntry) {
 	// ce lien améliore la navigation, mais l'api vérifie toujours les droits staff.
@@ -42,6 +43,9 @@ authPromise.then((user) => {
 });
 
 if (prefSound && typeof savedPrefs.sound === "boolean") prefSound.checked = savedPrefs.sound;
+if (prefAutoRecenter && typeof savedPrefs.autoRecenter === "boolean") {
+    prefAutoRecenter.checked = savedPrefs.autoRecenter;
+}
 if (prefThemeLight) {
     prefThemeLight.checked = savedPrefs.theme === "light";
     prefThemeLight.addEventListener("change", () => {
@@ -61,6 +65,7 @@ if (prefsForm && prefsMessage && prefSound) {
             ...savedPrefs,
             sound: prefSound.checked,
             theme: prefThemeLight && prefThemeLight.checked ? "light" : "dark",
+            autoRecenter: Boolean(prefAutoRecenter && prefAutoRecenter.checked),
         };
 
         try {

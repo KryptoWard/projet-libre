@@ -331,12 +331,18 @@ const CUSTOM_CURSORS = [
 ];
 
 const PURCHASABLE_QUOTES = [
-    { id: "quote_pixel", name: "Citation L'Artisan", text: "Un pixel après l'autre, la fresque prend vie.", price: 40 },
-    { id: "quote_guard", name: "Citation La Sentinelle", text: "Ce coin de la grille est sous bonne garde.", price: 50 },
-    { id: "quote_night", name: "Citation Veilleur de nuit", text: "Les meilleures fresques se dessinent la nuit.", price: 60 },
-    { id: "quote_solid", name: "Citation Forteresse", text: "Mes pixels sont posés pour durer.", price: 70 },
-    { id: "quote_clan", name: "Citation Esprit de clan", text: "Seul on pose une case, ensemble on tient la fresque.", price: 80 },
-    { id: "quote_conquest", name: "Citation Conquête", text: "Chaque couleur raconte une bataille sur la grille.", price: 90 }
+    { id: "quote_pixel", name: "Citation Végèce", text: "Si vis pacem, para bellum. (Si tu veux la paix, prépare la guerre)", author: "Végèce", price: 50 },
+    { id: "quote_guard", name: "Citation Jules César", text: "Veni, vidi, vici. (Je suis venu, j'ai vu, j'ai vaincu)", author: "Jules César", price: 60 },
+    { id: "quote_night", name: "Citation Brennus", text: "Vae victis. (Malheur aux vaincus)", author: "Brennus", price: 60 },
+    { id: "quote_solid", name: "Citation Platon", text: "Seuls les morts ont vu la fin de la guerre.", author: "Platon", price: 70 },
+    { id: "quote_clan", name: "Citation Benjamin Bayart", text: "L'imprimerie a permis au peuple de lire, Internet va lui permettre d'écrire.", author: "Benjamin Bayart", price: 80 },
+    { id: "quote_conquest", name: "Citation Tim Berners-Lee", text: "This is for everyone. (Le Web est pour tout le monde)", author: "Tim Berners-Lee", price: 70 },
+    { id: "quote_404", name: "Citation Erreur 404", text: "Erreur 404 : pitié introuvable sur cette fresque.", author: "Protocole HTTP", price: 50 },
+    { id: "quote_localhost", name: "Citation Localhost", text: "On n'est jamais aussi bien qu'en 127.0.0.1.", author: "Culture Web", price: 60 },
+    { id: "quote_ctrlz", name: "Citation Sans retour", text: "Pas de Ctrl+Z dans la guerre des pixels.", author: "Raccourci universel", price: 70 },
+    { id: "quote_allbase", name: "Citation Zero Wing", text: "All your pixels are belong to us.", author: "Mème d'Internet", price: 80 },
+    { id: "quote_rplace", name: "Citation Pixel War", text: "Un seul pixel ne fait rien, un million écrit l'histoire d'Internet.", author: "Esprit r/place", price: 90 },
+    { id: "quote_rick", name: "Citation Rickroll", text: "Never gonna give my pixels up, never gonna let this canvas down.", author: "Internet, 1987", price: 100 }
 ];
 
 // Définition visuelle des effets spéciaux

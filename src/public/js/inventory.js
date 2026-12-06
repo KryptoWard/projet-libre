@@ -85,6 +85,32 @@ const previewGradeBadge = document.querySelector("#preview-grade-badge");
 const previewClan = document.querySelector("#preview-clan");
 const previewCursor = document.querySelector("#preview-cursor");
 const previewMotto = document.querySelector("#preview-motto");
+const inventoryCursorPreview = document.querySelector("#inventory-cursor-preview");
+const inventoryCursorIcon = document.querySelector("#inventory-cursor-icon");
+const inventoryCursorName = document.querySelector("#inventory-cursor-name");
+const inventoryCursorHint = document.querySelector("#inventory-cursor-hint");
+
+const DEFAULT_CROSSHAIR_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M11 3h2v7h-2zM11 14h2v7h-2zM3 11h7v2H3zM14 11h7v2h-7z"/><rect x="11" y="11" width="2" height="2" fill="#ff6b4a"/></svg>';
+
+function buildCursorGraphic(cursorObj, size = 24) {
+    if (cursorObj?.asset) {
+        const icon = document.createElement("img");
+        icon.src = cursorObj.asset;
+        icon.alt = "";
+        icon.width = size;
+        icon.height = size;
+        return icon;
+    }
+    const wrapper = document.createElement("span");
+    wrapper.className = "cursor-inline-svg";
+    wrapper.innerHTML = cursorObj?.svg || DEFAULT_CROSSHAIR_SVG;
+    const svgEl = wrapper.querySelector("svg");
+    if (svgEl) {
+        svgEl.setAttribute("width", String(size));
+        svgEl.setAttribute("height", String(size));
+    }
+    return wrapper;
+}
 
 const statRegenLvl = document.querySelector("#stat-regen-lvl");
 const statRegenSub = document.querySelector("#stat-regen-sub");
@@ -223,15 +249,53 @@ function renderProfilePreview() {
     if (previewClan) previewClan.textContent = clanText;
 
     const chosenCursorObj = CUSTOM_CURSORS.find((c) => c.id === (cursorSelect?.value || ""));
+    const cursorLabel = chosenCursorObj ? chosenCursorObj.name.replace("Curseur ", "") : "Croix par défaut";
     if (previewCursor) {
-        previewCursor.textContent = chosenCursorObj ? chosenCursorObj.name.replace("Curseur ", "") : "Croix par défaut";
+        previewCursor.replaceChildren();
+        const miniIcon = document.createElement("span");
+        miniIcon.className = "preview-cursor-mini";
+        miniIcon.setAttribute("aria-hidden", "true");
+        miniIcon.append(buildCursorGraphic(chosenCursorObj, 18));
+        const labelSpan = document.createElement("span");
+        labelSpan.textContent = cursorLabel;
+        previewCursor.append(miniIcon, labelSpan);
+    }
+
+    if (inventoryCursorPreview) {
+        const cssCursor = chosenCursorObj && typeof getCursorCssValue === "function"
+            ? getCursorCssValue(chosenCursorObj.id)
+            : "crosshair";
+        inventoryCursorPreview.style.cursor = cssCursor || "crosshair";
+        if (inventoryCursorIcon) {
+            inventoryCursorIcon.replaceChildren(buildCursorGraphic(chosenCursorObj, 24));
+        }
+        if (inventoryCursorName) {
+            inventoryCursorName.textContent = chosenCursorObj ? chosenCursorObj.name : "Croix par défaut";
+        }
+        if (inventoryCursorHint) {
+            inventoryCursorHint.textContent = chosenCursorObj
+                ? "Survole cette zone pour tester le curseur"
+                : "Curseur standard sur la fresque";
+        }
     }
 
     const chosenQuoteObj = PURCHASABLE_QUOTES.find((q) => q.id === (quoteSelect?.value || ""));
     if (previewMotto) {
-        previewMotto.textContent = chosenQuoteObj
-            ? `« ${chosenQuoteObj.text} »`
-            : "Aucune citation équipée (déblocable dans la boutique).";
+        previewMotto.replaceChildren();
+        if (chosenQuoteObj) {
+            const textSpan = document.createElement("span");
+            textSpan.className = "profile-motto-text";
+            textSpan.textContent = `« ${chosenQuoteObj.text} »`;
+            previewMotto.append(textSpan);
+            if (chosenQuoteObj.author) {
+                const authorCite = document.createElement("cite");
+                authorCite.className = "profile-motto-author";
+                authorCite.textContent = chosenQuoteObj.author;
+                previewMotto.append(authorCite);
+            }
+        } else {
+            previewMotto.textContent = "Aucune citation équipée (déblocable dans la boutique).";
+        }
     }
 }
 
@@ -510,11 +574,28 @@ function renderUnlockedItemsGrid() {
     ownedCosmetics.forEach((item) => {
         const card = document.createElement("article");
         card.className = "page-content store-card inventory-pack-card";
+        if (item.asset || item.svg) {
+            const preview = document.createElement("div");
+            preview.className = "cosmetic-preview-box cursor-preview-zone";
+            if (typeof getCursorCssValue === "function") {
+                preview.style.cursor = getCursorCssValue(item.id);
+            }
+            const iconWrap = document.createElement("span");
+            iconWrap.className = "cursor-svg-display";
+            iconWrap.append(buildCursorGraphic(item, 24));
+            const hint = document.createElement("span");
+            hint.className = "cursor-hover-hint";
+            hint.textContent = "Survole pour tester";
+            preview.append(iconWrap, hint);
+            card.append(preview);
+        }
         const title = document.createElement("h3");
         title.textContent = item.name;
         const desc = document.createElement("p");
         desc.className = "settings-desc";
-        desc.textContent = item.text ? `« ${item.text} »` : item.description;
+        desc.textContent = item.text
+            ? (item.author ? `« ${item.text} » (${item.author})` : `« ${item.text} »`)
+            : item.description;
         const tag = document.createElement("span");
         tag.className = "inventory-owned-tag";
         tag.textContent = "Cosmétique débloqué";

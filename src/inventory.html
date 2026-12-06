@@ -74,7 +74,7 @@
                     </div>
                     <div class="profile-meta-item">
                         <dt>Curseur actif</dt>
-                        <dd id="preview-cursor">Croix par défaut</dd>
+                        <dd id="preview-cursor" class="preview-cursor-value">Croix par défaut</dd>
                     </div>
                 </dl>
 
@@ -121,6 +121,13 @@
                         <div class="profile-field">
                             <label for="profile-cursor-select">Curseur sur la fresque (boutique)</label>
                             <select id="profile-cursor-select" disabled></select>
+                            <div id="inventory-cursor-preview" class="inventory-cursor-preview" aria-live="polite">
+                                <span id="inventory-cursor-icon" class="cursor-svg-display" aria-hidden="true"></span>
+                                <div class="inventory-cursor-meta">
+                                    <strong id="inventory-cursor-name">Croix par défaut</strong>
+                                    <span id="inventory-cursor-hint" class="cursor-hover-hint">Survole ici pour tester le curseur</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
 

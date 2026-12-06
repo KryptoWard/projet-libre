@@ -281,19 +281,48 @@ const reinforceLabel = document.querySelector("#reinforce-label");
 const reinforceOptions = document.querySelector("#reinforce-options");
 const reinforceDefaultBox = document.querySelector("#reinforce-default-box");
 const reinforceDefaultOptions = document.querySelector("#reinforce-default-options");
+const autoRecenterCanvasCheckbox = document.querySelector("#pref-auto-recenter-canvas");
 const placementCostSummary = document.querySelector("#placement-cost-summary");
 const cancelPlacementButton = document.querySelector("#cancel-pixel-placement");
 const confirmPlacementButton = document.querySelector("#confirm-pixel-placement");
 const liveStatus = document.querySelector("#live-status");
 
+function lirePreferencesLocales() {
+    try {
+        const parsed = JSON.parse(localStorage.getItem("fd_preferences") || "{}");
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
+    } catch (_error) {}
+    return {};
+}
+
+function sauvegarderPreferenceLocale(cle, valeur) {
+    try {
+        const prefs = lirePreferencesLocales();
+        prefs[cle] = valeur;
+        localStorage.setItem("fd_preferences", JSON.stringify(prefs));
+    } catch (_error) {}
+}
+
 // bouton pour masquer / réafficher la palette
 if (toggleControlsBtn && controlsPanel) {
+    function mettreAJourLibelleBoutonPalette(isOpen) {
+        const compact = window.innerWidth <= 560;
+        toggleControlsBtn.textContent = isOpen
+            ? (compact ? "Masquer" : "Masquer la palette")
+            : (compact ? "Palette" : "Afficher la palette");
+    }
+
     function setControlsOpen(isOpen) {
         controlsPanel.classList.toggle("is-hidden", !isOpen);
         controlsPanel.setAttribute("aria-hidden", String(!isOpen));
-        toggleControlsBtn.textContent = isOpen ? "Masquer la palette" : "Afficher la palette";
+        mettreAJourLibelleBoutonPalette(isOpen);
         toggleControlsBtn.setAttribute("aria-expanded", String(isOpen));
     }
+
+    mettreAJourLibelleBoutonPalette(!controlsPanel.classList.contains("is-hidden"));
+    window.addEventListener("resize", () => {
+        mettreAJourLibelleBoutonPalette(!controlsPanel.classList.contains("is-hidden"));
+    });
 
     toggleControlsBtn.addEventListener("click", (event) => {
         event.stopPropagation();
@@ -309,6 +338,11 @@ if (toggleControlsBtn && controlsPanel) {
 
 if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     const muralSlug = canvas.dataset.mural || "main";
+    try {
+        if (/^[a-z0-9-]{1,64}$/.test(muralSlug)) {
+            localStorage.setItem("fd_last_mural", muralSlug);
+        }
+    } catch (_error) {}
     const muralUrl = `/api/murals/${encodeURIComponent(muralSlug)}/pixels`;
     let boardWidth = Number(canvas.dataset.width) || 500;
     let boardHeight = Number(canvas.dataset.height) || 240;
@@ -368,6 +402,33 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     gridOverlay.append(gridPath);
     viewport.append(gridOverlay);
 
+    const selectionReticle = document.createElement("div");
+    selectionReticle.className = "pixel-selection-reticle";
+    selectionReticle.setAttribute("aria-hidden", "true");
+    selectionReticle.hidden = true;
+    const selectionFill = document.createElement("span");
+    selectionFill.className = "pixel-selection-fill";
+    const selectionFrame = document.createElement("span");
+    selectionFrame.className = "pixel-selection-frame";
+    ["is-tl", "is-tr", "is-bl", "is-br"].forEach((cornerClass) => {
+        const corner = document.createElement("span");
+        corner.className = `reticle-corner ${cornerClass}`;
+        selectionFrame.append(corner);
+    });
+    selectionReticle.append(selectionFill, selectionFrame);
+    viewport.append(selectionReticle);
+
+    let lastGridWidth = 1;
+    let lastGridHeight = 1;
+    let recenterTransitionTimer = null;
+
+    if (autoRecenterCanvasCheckbox) {
+        autoRecenterCanvasCheckbox.checked = Boolean(lirePreferencesLocales().autoRecenter);
+        autoRecenterCanvasCheckbox.addEventListener("change", () => {
+            sauvegarderPreferenceLocale("autoRecenter", autoRecenterCanvasCheckbox.checked);
+        });
+    }
+
     function reconstruireGrilleSvg() {
         gridOverlay.setAttribute("viewBox", `0 0 ${boardWidth} ${boardHeight}`);
         const gridLines = [];
@@ -400,6 +461,11 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     reconstruireGrilleSvg();
 
     let selectedCoords = null;
+    let preferredColor = "";
+    try {
+        preferredColor = String(localStorage.getItem("fd_last_color") || "").trim().toLowerCase();
+    } catch (_error) {}
+    let restoredSavedColor = false;
     let selectedColor = colors[0];
     let placementPreviewActive = false;
     let utilisateurConnecte = null;
@@ -579,12 +645,39 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         }, 250);
     }
 
-    function updateTransform() {
-        // On redimensionne réellement le canvas au lieu de l'étirer avec scale()
+    function getBaseDimensions() {
         const baseWidth = fitViewport
             ? Math.max(1, Math.min(viewport.clientWidth - fitInset, (viewport.clientHeight - fitInset) * boardWidth / boardHeight))
             : 900;
         const baseHeight = baseWidth * (boardHeight / boardWidth);
+        return { baseWidth, baseHeight };
+    }
+
+    function updateSelectionReticle() {
+        if (!selectedCoords || !fresqueChargee) {
+            selectionReticle.hidden = true;
+            selectionReticle.classList.remove("is-preview");
+            return;
+        }
+        const cellW = lastGridWidth / boardWidth;
+        const cellH = lastGridHeight / boardHeight;
+        const rx = panX - lastGridWidth / 2 + selectedCoords.x * cellW;
+        const ry = panY - lastGridHeight / 2 + selectedCoords.y * cellH;
+
+        selectionReticle.hidden = false;
+        selectionReticle.style.width = `${cellW}px`;
+        selectionReticle.style.height = `${cellH}px`;
+        selectionReticle.style.transform = `translate(${rx}px, ${ry}px)`;
+        selectionReticle.classList.toggle("is-preview", placementPreviewActive);
+        if (placementPreviewActive) {
+            const specialStyle = typeof SPECIAL_STYLES !== "undefined" ? SPECIAL_STYLES[selectedColor] : null;
+            selectionFill.style.background = specialStyle ? specialStyle.css : selectedColor;
+        }
+    }
+
+    function updateTransform() {
+        // On redimensionne réellement le canvas au lieu de l'étirer avec scale()
+        const { baseWidth, baseHeight } = getBaseDimensions();
         const displayWidth = baseWidth * scale;
         const displayHeight = baseHeight * scale;
 
@@ -593,11 +686,14 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         canvas.style.transform = `translate(${panX}px, ${panY}px)`;
         const gridWidth = Math.max(1, displayWidth - canvasBorderWidth);
         const gridHeight = Math.max(1, displayHeight - canvasBorderHeight);
+        lastGridWidth = gridWidth;
+        lastGridHeight = gridHeight;
         gridOverlay.style.width = `${gridWidth}px`;
         gridOverlay.style.height = `${gridHeight}px`;
         gridOverlay.style.transform = `translate(${panX - gridWidth / 2}px, ${panY - gridHeight / 2}px)`;
-        const savedPrefs = JSON.parse(localStorage.getItem("fd_preferences") || "{}");
+        const savedPrefs = lirePreferencesLocales();
         gridOverlay.toggleAttribute("hidden", savedPrefs.grid === false || gridWidth / boardWidth < 2);
+        updateSelectionReticle();
 
         if (zoomLevelLabel) {
             zoomLevelLabel.textContent = `${Math.round(scale * 100)}%`;
@@ -610,7 +706,39 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         return Math.max(8, Math.ceil(boardWidth / 30));
     }
 
+    function getAutoRecenterScale(baseWidth) {
+        const isDesktop = window.innerWidth > 900 && !window.matchMedia("(pointer: coarse)").matches;
+        if (isDesktop) {
+            return Math.min(getMaxZoom(), 4);
+        }
+        const computed = Math.round((8 * boardWidth) / Math.max(1, baseWidth));
+        return Math.min(getMaxZoom(), Math.max(3, Math.min(8, computed)));
+    }
+
+    function recentrerSurCase(x, y) {
+        const { baseWidth, baseHeight } = getBaseDimensions();
+        const targetScale = getAutoRecenterScale(baseWidth);
+        scale = Math.min(getMaxZoom(), Math.max(scale, targetScale));
+
+        const gridWidth = Math.max(1, baseWidth * scale - canvasBorderWidth);
+        const gridHeight = Math.max(1, baseHeight * scale - canvasBorderHeight);
+        panX = -((x + 0.5) / boardWidth - 0.5) * gridWidth;
+        panY = -((y + 0.5) / boardHeight - 0.5) * gridHeight;
+
+        if (window.innerWidth <= 700 && controlsPanel && !controlsPanel.classList.contains("is-hidden")) {
+            panY -= controlsPanel.offsetHeight * 0.35;
+        }
+
+        clearTimeout(recenterTransitionTimer);
+        viewport.classList.add("is-recentering");
+        updateTransform();
+        recenterTransitionTimer = setTimeout(() => {
+            viewport.classList.remove("is-recentering");
+        }, 240);
+    }
+
     function setZoom(newScale) {
+        viewport.classList.remove("is-recentering");
         scale = Math.min(Math.max(newScale, 0.5), getMaxZoom());
         updateTransform();
     }
@@ -633,6 +761,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
 
     // Déplacement de la fresque par glisser-déposer
     viewport.addEventListener("pointerdown", (event) => {
+        viewport.classList.remove("is-recentering");
         activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
         if (event.pointerType === "touch") {
             pointerTapStarts.set(event.pointerId, {
@@ -828,39 +957,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             ctx.restore();
         }
 
-        if (placementPreviewActive && selectedCoords) {
-            const px = selectedCoords.x * cellSize;
-            const py = selectedCoords.y * cellSize;
-            const previewLineWidth = Math.min(1, cellSize * 0.25);
-            ctx.save();
-            // le pixel reste lisible tout en laissant voir la case qu'il va remplacer.
-            ctx.globalAlpha = 0.65;
-            fillPixelCell(selectedCoords.x, selectedCoords.y, selectedColor);
-            ctx.globalAlpha = 1;
-            ctx.strokeStyle = "#fff3d6";
-            ctx.lineWidth = previewLineWidth;
-            ctx.setLineDash([3, 2]);
-            ctx.strokeRect(
-                px + previewLineWidth / 2,
-                py + previewLineWidth / 2,
-                cellSize - previewLineWidth,
-                cellSize - previewLineWidth
-            );
-            ctx.restore();
-        }
-
-        if (selectedCoords) {
-            // une bordure fine evite de remplir la case lorsque le canevas utilise deux points par pixel.
-            const selectionLineWidth = Math.min(1, cellSize * 0.25);
-            ctx.strokeStyle = "#111111";
-            ctx.lineWidth = selectionLineWidth;
-            ctx.strokeRect(
-                selectedCoords.x * cellSize + selectionLineWidth / 2,
-                selectedCoords.y * cellSize + selectionLineWidth / 2,
-                cellSize - selectionLineWidth,
-                cellSize - selectionLineWidth
-            );
-        }
+        updateSelectionReticle();
     }
 
     // le compte à rebours local utilise l'heure fournie par l'api pour rester juste.
@@ -1025,7 +1122,12 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         const legend = palette.querySelector("legend");
         palette.replaceChildren(legend);
         const available = new Set(colors.map((color) => color.toLowerCase()));
-        if (!available.has(selectedColor)) selectedColor = available.values().next().value;
+        const shouldRestoreSaved = Boolean(preferredColor && available.has(preferredColor));
+        if (shouldRestoreSaved) {
+            selectedColor = preferredColor;
+        } else if (!available.has(selectedColor)) {
+            selectedColor = available.values().next().value;
+        }
 
         const families = new Map();
         for (const [name, shades] of colorFamilies) {
@@ -1033,6 +1135,14 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             if (unlocked.length) families.set(name, unlocked);
         }
         if (available.size) families.set("Autres", [...available]);
+
+        if (shouldRestoreSaved && !restoredSavedColor) {
+            for (const [name, shades] of families) {
+                const idx = shades.indexOf(preferredColor);
+                if (idx > 0) expandedFamilies.add(name);
+            }
+            restoredSavedColor = true;
+        }
 
         for (const name of expandedFamilies) {
             if (!families.has(name)) expandedFamilies.delete(name);
@@ -1076,12 +1186,18 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
 
                 choice.addEventListener("click", () => {
                     selectedColor = color;
+                    preferredColor = color;
+                    restoredSavedColor = true;
+                    try {
+                        localStorage.setItem("fd_last_color", color);
+                    } catch (_error) {}
                     if (isBase && canExpand) {
                         if (isExpanded) expandedFamilies.delete(name);
                         else expandedFamilies.add(name);
                     }
 
                     rebuildPalette();
+                    updateSelectionReticle();
                     message.textContent = selectedCoords
                         ? decrireCaseSelectionnee(selectedCoords.x, selectedCoords.y)
                         : "Couleur choisie. Clique une case ou utilise une flèche pour placer le curseur.";
@@ -1600,6 +1716,9 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             message.textContent = `Pixel enregistré en (${caseChoisie.x}, ${caseChoisie.y})${solidText}.${bonusText}`;
             drawBoard();
             jouerSonPosePixel();
+            if (lirePreferencesLocales().autoRecenter === true) {
+                recentrerSurCase(caseChoisie.x, caseChoisie.y);
+            }
             canvas.focus({ preventScroll: true });
         } catch (_erreur) {
             placementPreviewActive = false;
@@ -1666,44 +1785,104 @@ openingCountdowns.forEach((compteur) => {
 // Aperçu de la fresque sur la page d'accueil
 const homePreviewCanvas = document.querySelector("#home-mural-preview");
 const homePreviewCtx = homePreviewCanvas?.getContext("2d");
+const homeBgCanvas = document.querySelector("#home-bg-mural");
+const homeBgCtx = homeBgCanvas?.getContext("2d");
 
-if (homePreviewCanvas && homePreviewCtx) {
-    let previewWidth = homePreviewCanvas.width || 500;
-    let previewHeight = homePreviewCanvas.height || 240;
+if ((homePreviewCanvas && homePreviewCtx) || (homeBgCanvas && homeBgCtx)) {
+    let previewWidth = homePreviewCanvas?.width || 500;
+    let previewHeight = homePreviewCanvas?.height || 240;
+    let bgWidth = homeBgCanvas?.width || 500;
+    let bgHeight = homeBgCanvas?.height || 240;
 
-    // fonction pour dessiner un seul pixel
-    function dessinerPixelApercu(x, y, colorValue) {
-        if (x < 0 || x >= previewWidth || y < 0 || y >= previewHeight) return;
+    let lastVisitedMural = "main";
+    try {
+        const storedSlug = String(localStorage.getItem("fd_last_mural") || "").trim();
+        if (/^[a-z0-9-]{1,64}$/.test(storedSlug)) {
+            lastVisitedMural = storedSlug;
+        }
+    } catch (_error) {}
+
+    let bgSyncedToMain = lastVisitedMural === "main";
+
+    function dessinerPixelDansCanvas(contexte, largeur, hauteur, x, y, colorValue) {
+        if (!contexte || x < 0 || x >= largeur || y < 0 || y >= hauteur) return;
         // Les cases libres laissent apparaître le quadrillage de la carte d’accueil.
-        if (colorValue.toLowerCase() === "#ffffff") {
-            homePreviewCtx.clearRect(x, y, 1, 1);
+        if (String(colorValue || "").toLowerCase() === "#ffffff") {
+            contexte.clearRect(x, y, 1, 1);
             return;
         }
 
         if (colorValue.startsWith("special:") && typeof SPECIAL_STYLES !== "undefined" && SPECIAL_STYLES[colorValue]) {
             const stops = SPECIAL_STYLES[colorValue].stops;
-            homePreviewCtx.fillStyle = stops[Math.floor(stops.length / 2)] || "#f5d328";
+            contexte.fillStyle = stops[Math.floor(stops.length / 2)] || "#f5d328";
         } else {
-            homePreviewCtx.fillStyle = colorValue;
+            contexte.fillStyle = colorValue;
         }
-        homePreviewCtx.fillRect(x, y, 1, 1);
+        contexte.fillRect(x, y, 1, 1);
     }
+
+    // fonction pour dessiner un seul pixel
+    function dessinerPixelApercu(x, y, colorValue) {
+        if (homePreviewCtx) {
+            dessinerPixelDansCanvas(homePreviewCtx, previewWidth, previewHeight, x, y, colorValue);
+        }
+        if (homeBgCtx && bgSyncedToMain) {
+            dessinerPixelDansCanvas(homeBgCtx, bgWidth, bgHeight, x, y, colorValue);
+        }
+    }
+
+    function remplirFondAccueil(data) {
+        if (!homeBgCanvas || !homeBgCtx || !data?.pixels) return;
+        if (data.mural?.width && data.mural?.height) {
+            bgWidth = Number(data.mural.width);
+            bgHeight = Number(data.mural.height);
+            homeBgCanvas.width = bgWidth;
+            homeBgCanvas.height = bgHeight;
+        }
+        homeBgCtx.clearRect(0, 0, bgWidth, bgHeight);
+        data.pixels.forEach((p) => dessinerPixelDansCanvas(homeBgCtx, bgWidth, bgHeight, p.x, p.y, p.color));
+    }
+
+    let mainMuralDataCache = null;
 
     // Chargement initial de la fresque depuis le serveur
     fetch("/api/murals/main/pixels", { credentials: "same-origin" })
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
             if (!data?.pixels) return;
-            if (data.mural?.width && data.mural?.height) {
-                previewWidth = Number(data.mural.width);
-                previewHeight = Number(data.mural.height);
-                homePreviewCanvas.width = previewWidth;
-                homePreviewCanvas.height = previewHeight;
+            mainMuralDataCache = data;
+            if (homePreviewCanvas && homePreviewCtx) {
+                if (data.mural?.width && data.mural?.height) {
+                    previewWidth = Number(data.mural.width);
+                    previewHeight = Number(data.mural.height);
+                    homePreviewCanvas.width = previewWidth;
+                    homePreviewCanvas.height = previewHeight;
+                }
+                homePreviewCtx.clearRect(0, 0, previewWidth, previewHeight);
+                data.pixels.forEach((p) => dessinerPixelDansCanvas(homePreviewCtx, previewWidth, previewHeight, p.x, p.y, p.color));
             }
-            homePreviewCtx.clearRect(0, 0, previewWidth, previewHeight);
-            data.pixels.forEach((p) => dessinerPixelApercu(p.x, p.y, p.color));
+            if (bgSyncedToMain) {
+                remplirFondAccueil(data);
+            }
         })
         .catch(() => {});
+
+    if (homeBgCanvas && homeBgCtx && !bgSyncedToMain) {
+        fetch(`/api/murals/${encodeURIComponent(lastVisitedMural)}/pixels`, { credentials: "same-origin" })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((data) => {
+                if (data?.pixels) {
+                    remplirFondAccueil(data);
+                } else {
+                    bgSyncedToMain = true;
+                    if (mainMuralDataCache) remplirFondAccueil(mainMuralDataCache);
+                }
+            })
+            .catch(() => {
+                bgSyncedToMain = true;
+                if (mainMuralDataCache) remplirFondAccueil(mainMuralDataCache);
+            });
+    }
 
     // Mise à jour en temps réel via Socket.io dès qu'un joueur pose un pixel
     if (typeof window.io === "function") {
@@ -1714,6 +1893,18 @@ if (homePreviewCanvas && homePreviewCtx) {
         previewSocket.on("pixel:placed", (pixel) => {
             if (pixel) dessinerPixelApercu(pixel.x, pixel.y, pixel.color);
         });
+
+        if (homeBgCanvas && homeBgCtx && !bgSyncedToMain) {
+            const bgSocket = window.io({ path: "/api/socket.io/" });
+            bgSocket.on("connect", () => {
+                bgSocket.emit("mural:join", lastVisitedMural);
+            });
+            bgSocket.on("pixel:placed", (pixel) => {
+                if (pixel && !bgSyncedToMain) {
+                    dessinerPixelDansCanvas(homeBgCtx, bgWidth, bgHeight, pixel.x, pixel.y, pixel.color);
+                }
+            });
+        }
     }
 }
 

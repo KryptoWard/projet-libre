@@ -542,7 +542,16 @@ function buildQuotesSection() {
 
         const quoteBox = document.createElement("blockquote");
         quoteBox.className = "store-quote-sample";
-        quoteBox.textContent = `« ${quoteItem.text} »`;
+        const quoteText = document.createElement("p");
+        quoteText.className = "store-quote-text";
+        quoteText.textContent = `« ${quoteItem.text} »`;
+        quoteBox.append(quoteText);
+        if (quoteItem.author) {
+            const quoteAuthor = document.createElement("cite");
+            quoteAuthor.className = "store-quote-author";
+            quoteAuthor.textContent = quoteItem.author;
+            quoteBox.append(quoteAuthor);
+        }
 
         top.append(title, quoteBox);
         card.append(top, createBuyButton(quoteItem));
