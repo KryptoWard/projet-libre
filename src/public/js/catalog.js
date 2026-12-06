@@ -137,8 +137,8 @@ const STORE_PACKS = [
         id: "pack_ocean",
         name: "Mer et Océan",
         description: "Des bleus profonds, des reflets clairs et une touche d'or pour les scènes marines.",
-        price: 150,
-        colors: ["#0b2545", "#126782", "#2c9cb5", "#83d5e1", "#f3f4e8", "special:gold"]
+        price: null,
+        colors: ["#0b2545", "#126782", "#2c9cb5", "#83d5e1", "#f3f4e8", "#c9a227"]
     },
     {
         id: "pack_gradient",
