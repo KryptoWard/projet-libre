@@ -311,7 +311,9 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     const boardWidth = Number(canvas.dataset.width) || 250;
     const boardHeight = Number(canvas.dataset.height) || 120;
     const muralStatus = document.querySelectorAll("[data-mural-status]");
-    const fitViewport = viewport.classList.contains("event-viewport");
+    const eventViewport = viewport.classList.contains("event-viewport");
+    const fitViewport = eventViewport || viewport.hasAttribute("data-fit-board");
+    const fitInset = eventViewport ? 8 : 0;
     const message = selectionMessageEl;
     const cellSize = 4;
     const canvasStyle = getComputedStyle(canvas);
@@ -509,7 +511,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     function updateTransform() {
         // On redimensionne réellement le canvas au lieu de l'étirer avec scale()
         const baseWidth = fitViewport
-            ? Math.max(1, Math.min(viewport.clientWidth - 8, (viewport.clientHeight - 8) * boardWidth / boardHeight))
+            ? Math.max(1, Math.min(viewport.clientWidth - fitInset, (viewport.clientHeight - fitInset) * boardWidth / boardHeight))
             : 900;
         const baseHeight = baseWidth * (boardHeight / boardWidth);
         const displayWidth = baseWidth * scale;
@@ -524,7 +526,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         gridOverlay.style.height = `${gridHeight}px`;
         gridOverlay.style.transform = `translate(${panX - gridWidth / 2}px, ${panY - gridHeight / 2}px)`;
         const savedPrefs = JSON.parse(localStorage.getItem("fd_preferences") || "{}");
-        gridOverlay.hidden = savedPrefs.grid === false || gridWidth / boardWidth < 2;
+        gridOverlay.toggleAttribute("hidden", savedPrefs.grid === false || gridWidth / boardWidth < 2);
 
         if (zoomLevelLabel) {
             zoomLevelLabel.textContent = `${Math.round(scale * 100)}%`;
@@ -710,7 +712,8 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             const px = selectedCoords.x * cellSize;
             const py = selectedCoords.y * cellSize;
             ctx.save();
-            ctx.globalAlpha = 0.55;
+            // le pixel reste lisible tout en laissant voir la case qu'il va remplacer.
+            ctx.globalAlpha = 0.65;
             fillPixelCell(selectedCoords.x, selectedCoords.y, selectedColor);
             ctx.globalAlpha = 1;
             ctx.strokeStyle = "#fff3d6";
@@ -1340,7 +1343,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         const couleurSpeciale = typeof SPECIAL_STYLES !== "undefined" ? SPECIAL_STYLES[selectedColor] : null;
         const meta = cellMeta[selectedCoords.y]?.[selectedCoords.x];
         const infoAuteur = meta?.username ? ` (occupée par ${meta.username})` : "";
-        confirmationDescription.textContent = `Aperçu en transparence sur la case (${selectedCoords.x}, ${selectedCoords.y})${infoAuteur}. Confirme pour poser le pixel :`;
+        confirmationDescription.textContent = `Case (${selectedCoords.x}, ${selectedCoords.y})${infoAuteur}`;
         confirmationColorPreview.style.background = couleurSpeciale ? couleurSpeciale.css : selectedColor;
         confirmationColorLabel.textContent = couleurSpeciale ? couleurSpeciale.label : selectedColor.toUpperCase();
         renderReinforceChoices();

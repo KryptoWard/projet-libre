@@ -1364,43 +1364,49 @@ footer p {
 }
 
 .pixel-confirmation {
-    width: min(390px, calc(100% - 32px));
+    /* la confirmation reste au bord de l'écran pour laisser la fresque visible. */
+    position: fixed;
+    inset: auto 24px 24px auto;
+    z-index: 20;
+    width: min(340px, calc(100vw - 32px));
+    max-height: calc(100dvh - 24px);
     max-width: none;
-    margin: auto;
-    padding: 18px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 14px;
     color: var(--text-main);
-    background: color-mix(in srgb, var(--bg-surface) 74%, transparent);
-    border: 1px solid color-mix(in srgb, var(--border-strong) 65%, transparent);
-    box-shadow: 0 12px 38px rgba(0, 0, 0, 0.26);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background: var(--bg-surface);
+    border: 2px solid var(--border-strong);
+    box-shadow: 5px 5px 0 var(--shadow-hard);
 }
 
 .pixel-confirmation::backdrop {
-    background: rgba(0, 0, 0, 0.14);
+    background: rgba(0, 0, 0, 0.08);
 }
 
 .pixel-confirmation h2 {
-    margin-bottom: 16px;
-    font-size: 20px;
+    margin-bottom: 8px;
+    font-size: 17px;
 }
 
 .pixel-confirmation p {
-    margin-bottom: 16px;
+    margin-bottom: 10px;
 }
 
 .confirmation-color {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 14px;
     font-family: var(--font-pixel);
 }
 
 .confirmation-color-preview {
-    width: 28px;
-    height: 28px;
-    flex: 0 0 28px;
-    border: 2px solid var(--border-strong);
+    /* ce grand carré montre la couleur choisie sans devoir zoomer sur la case. */
+    width: 64px;
+    height: 64px;
+    flex: 0 0 64px;
+    border: 3px solid var(--border-strong);
+    box-shadow: 3px 3px 0 var(--shadow-hard);
 }
 
 .confirmation-actions {
@@ -2073,6 +2079,11 @@ html:has(.canvas-fullscreen-page) {
 }
 
 @media (max-width: 700px) {
+    .pixel-confirmation {
+        inset: auto 12px 12px auto;
+        width: min(340px, calc(100vw - 24px));
+    }
+
     .floating-controls {
         top: auto;
         bottom: 10px;
@@ -2785,6 +2796,22 @@ html:has(.canvas-fullscreen-page) {
 .grade-card.is-equipped .grade-state-label {
     color: var(--accent);
     font-weight: bold;
+}
+
+.grades-filter-button {
+    min-height: 38px;
+    padding: 8px 12px;
+    color: var(--text-main);
+    background: var(--bg-surface-alt);
+    border: 2px solid var(--border-strong);
+    font-family: var(--font-pixel);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.grades-filter-button[aria-pressed="true"] {
+    color: var(--text-dark);
+    background: var(--accent);
 }
 
 .grade-desc {

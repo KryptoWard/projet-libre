@@ -490,6 +490,12 @@ function creerRouteurProgression() {
 			const statsFresque = await lireStatsFresquePrincipale(connexion, utilisateur.id);
 			const { ids: idsTrophees } = await lireTropheesReclames(connexion, utilisateur.id);
 			const titresDebloques = new Set(extraireTitresDebloques(idsTrophees));
+			// seul le registre staff du site autorise l'affichage de ce grade.
+			const [staffActif] = await connexion.execute(
+				"SELECT user_id FROM site_staff WHERE user_id = ? LIMIT 1",
+				[utilisateur.id],
+			);
+			const estStaff = Boolean(staffActif[0]);
 
 			const tagPropre = nettoyerTag(req.body?.tag);
 			const clanActuel = String(ligne.profile_clan || "");
@@ -501,7 +507,7 @@ function creerRouteurProgression() {
 				? req.body.grade
 				: ligne.equipped_grade || "member";
 
-			if (gradeChoisi === "staff" && ligne.equipped_grade !== "staff") {
+			if (gradeChoisi === "staff" && !estStaff) {
 				gradeChoisi = "member";
 			}
 			if (gradeChoisi === "clan_leader" && (!clanActuel || ligne.equipped_grade !== "clan_leader")) {

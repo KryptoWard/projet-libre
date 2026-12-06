@@ -4,7 +4,7 @@ const GRADES_CATALOG = [
         label: "Staff",
         className: "grade-staff",
         description: "Membre de l'équipe d'administration et de modération Fight & Draw.",
-        checkUnlocked: ({ progression }) => progression?.profile?.grade === "staff",
+        checkUnlocked: ({ isStaff }) => isStaff,
         lockedReason: "Réservé à l'équipe du site"
     },
     {
@@ -100,12 +100,14 @@ const statColors = document.querySelector("#stat-colors");
 const statPacksSub = document.querySelector("#stat-packs-sub");
 
 const gradesGrid = document.querySelector("#grades-grid");
+const gradesFilterButton = document.querySelector("#grades-filter-unlocked");
 const inventoryPacksGrid = document.querySelector("#inventory-packs-grid");
 
 let currentUser = null;
 let currentProgression = null;
 let selectedGradeId = "member";
 let savingInFlight = false;
+let showOnlyUnlockedGrades = false;
 
 function sanitizeTag(rawValue) {
     return String(rawValue || "")
@@ -159,7 +161,8 @@ function getGradeContext() {
     return {
         user: currentUser,
         progression: currentProgression,
-        ownedPacksCount: getOwnedPacks().length
+        ownedPacksCount: getOwnedPacks().length,
+        isStaff: Boolean(currentUser?.isStaff)
     };
 }
 
@@ -357,6 +360,7 @@ function renderGrades() {
 
     GRADES_CATALOG.forEach((grade) => {
         const unlocked = grade.checkUnlocked(context);
+        if (showOnlyUnlockedGrades && !unlocked) return;
         const isEquipped = Boolean(currentUser) && activeGrade.id === grade.id;
 
         const card = document.createElement("article");
@@ -404,6 +408,22 @@ function renderGrades() {
         card.append(topRow, desc, actionBtn);
         gradesGrid.append(card);
     });
+
+    if (gradesFilterButton) {
+        gradesFilterButton.setAttribute("aria-pressed", String(showOnlyUnlockedGrades));
+        gradesFilterButton.textContent = showOnlyUnlockedGrades
+            ? "Afficher tous les grades"
+            : "Afficher les grades débloqués";
+    }
+
+    if (gradesGrid.childElementCount === 0) {
+        const emptyState = document.createElement("p");
+        emptyState.className = "section-sub";
+        emptyState.textContent = currentUser
+            ? "Aucun grade débloqué pour le moment."
+            : "Connecte-toi pour voir tes grades débloqués.";
+        gradesGrid.append(emptyState);
+    }
 }
 
 function renderUnlockedItemsGrid() {
@@ -559,6 +579,11 @@ profileForm?.addEventListener("submit", (event) => {
     saveProfileToServer();
 });
 
+gradesFilterButton?.addEventListener("click", () => {
+    showOnlyUnlockedGrades = !showOnlyUnlockedGrades;
+    renderGrades();
+});
+
 hydrateAll(null, null);
 
 async function chargerInventaire() {
@@ -593,6 +618,14 @@ async function chargerInventaire() {
                 if (p) p.textContent = "Ta session est active, mais le serveur de progression n'est pas encore à jour.";
             }
             return;
+        }
+        // cette route confirme le statut du compte sans se fier au clan ou au grade affiché.
+        try {
+            const resStaff = await fetch("/api/moderation/me", { credentials: "same-origin", cache: "no-store" });
+            const dataStaff = await resStaff.json().catch(() => null);
+            user.isStaff = Boolean(resStaff.ok && dataStaff?.isStaff);
+        } catch (_error) {
+            user.isStaff = false;
         }
         hydrateAll(user, dataProg.progression);
         if (syncLabel) syncLabel.textContent = "Synchronisé avec le serveur";

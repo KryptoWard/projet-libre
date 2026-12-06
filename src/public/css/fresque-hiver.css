@@ -1,0 +1,114 @@
+/* La zone de dessin, la palette et le zoom occupent chacun leur propre case. */
+.winter-board {
+    display: grid;
+    grid-template: "scene palette" minmax(0, 1fr) "outils outils" auto / minmax(0, 1fr) clamp(240px, 25%, 290px);
+    gap: 10px 14px;
+    padding: 12px 16px max(10px, env(safe-area-inset-bottom));
+    background: radial-gradient(ellipse at 44% 45%, #162a40, #0b1828 76%);
+}
+.winter-board:has(.floating-controls.is-hidden) {
+    grid-template-columns: minmax(0, 1fr) 0;
+    column-gap: 0;
+}
+.winter-stage {
+    grid-area: scene;
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    place-items: center;
+    container-type: size;
+}
+.winter-frame {
+    position: relative;
+    width: min(100cqw, calc(100cqh * 720 / 426));
+    aspect-ratio: 720 / 426;
+}
+.winter-frame::before {
+    content: "";
+    display: block;
+    position: absolute;
+    inset: 0;
+    background: url("../assets/fresque-hiver.svg") center / contain no-repeat;
+    pointer-events: none;
+    user-select: none;
+}
+/* Même ouverture que le dessin SVG. Son ratio est celui des 250 × 120 cases. */
+.winter-frame .canvas-viewport {
+    position: absolute;
+    left: calc(100% * 74 / 720);
+    top: calc(100% * 99 / 426);
+    width: calc(100% * 560 / 720);
+    height: auto;
+    aspect-ratio: 250 / 120;
+    background: #0c1a2b;
+}
+.winter-board #pixel-board {
+    flex: none;
+    border: 0;
+    box-shadow: none;
+}
+.winter-board #pixel-board:focus-visible { outline-offset: -2px }
+.winter-board .floating-controls {
+    grid-area: palette;
+    position: static;
+    align-self: center;
+    width: 100%;
+    max-height: 100%;
+    min-height: 0;
+}
+.winter-board .floating-controls.is-hidden { display: none }
+.winter-board .palette { grid-template-columns: repeat(auto-fill, 36px); max-width: 246px }
+.winter-toolbar {
+    grid-area: outils;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+.winter-toolbar .zoom-controls, .winter-toolbar .toggle-controls-btn { position: static }
+@media (max-width: 760px), (max-width: 940px) and (orientation: portrait) {
+    .winter-board, .winter-board:has(.floating-controls.is-hidden) {
+        grid-template: "scene" minmax(0, 1fr) "outils" auto "palette" auto / minmax(0, 1fr);
+        gap: 8px;
+        padding: 4px 6px max(8px, env(safe-area-inset-bottom));
+    }
+    .winter-board .floating-controls {
+        max-height: 36dvh;
+        padding: 12px;
+    }
+    .winter-toolbar .zoom-controls { font-size: 12px; padding: 4px; gap: 2px }
+    .winter-toolbar .toggle-controls-btn { font-size: 12px; padding: 6px 8px }
+}
+@media (max-width: 760px) {
+    .winter-frame::before { background-image: url("../assets/fresque-hiver.svg#compact") }
+    .winter-frame .canvas-viewport {
+        left: calc(100% * 42 / 720);
+        top: calc(100% * 100 / 426);
+        width: calc(100% * 636 / 720);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .winter-frame::before { background-image: url("../assets/fresque-hiver.svg#fixe") }
+}
+@media (prefers-reduced-motion: reduce) and (max-width: 760px) {
+    .winter-frame::before { background-image: url("../assets/fresque-hiver.svg#compact-fixe") }
+}
+@media (max-width: 450px) {
+    .winter-toolbar { gap: 5px }
+    .winter-toolbar .zoom-controls { padding: 2px }
+    .winter-toolbar .zoom-controls button { min-height: 32px; padding: 4px 6px; font-size: 11px }
+    .winter-toolbar #zoom-level { min-width: 34px; text-align: center }
+    .winter-toolbar .toggle-controls-btn { min-height: 36px; padding: 5px 6px; font-size: 11px }
+}
+@media (max-height: 480px) {
+    .winter-board { padding-block: 3px; row-gap: 4px }
+    .winter-board .floating-controls { align-self: stretch }
+}
+@media (max-width: 760px) and (max-height: 480px) and (orientation: landscape) {
+    .winter-board {
+        grid-template: "scene palette" minmax(0, 1fr) "outils outils" auto / minmax(0, 1fr) min(34%, 240px);
+    }
+    .winter-board:has(.floating-controls.is-hidden) { grid-template-columns: minmax(0, 1fr) 0; grid-template-areas: "scene palette" "outils outils"; grid-template-rows: minmax(0, 1fr) auto }
+    .winter-board .floating-controls { max-height: 100% }
+}
