@@ -737,26 +737,34 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         if (placementPreviewActive && selectedCoords) {
             const px = selectedCoords.x * cellSize;
             const py = selectedCoords.y * cellSize;
+            const previewLineWidth = Math.min(1, cellSize * 0.25);
             ctx.save();
             // le pixel reste lisible tout en laissant voir la case qu'il va remplacer.
             ctx.globalAlpha = 0.65;
             fillPixelCell(selectedCoords.x, selectedCoords.y, selectedColor);
             ctx.globalAlpha = 1;
             ctx.strokeStyle = "#fff3d6";
-            ctx.lineWidth = 1.5;
+            ctx.lineWidth = previewLineWidth;
             ctx.setLineDash([3, 2]);
-            ctx.strokeRect(px + 1, py + 1, cellSize - 2, cellSize - 2);
+            ctx.strokeRect(
+                px + previewLineWidth / 2,
+                py + previewLineWidth / 2,
+                cellSize - previewLineWidth,
+                cellSize - previewLineWidth
+            );
             ctx.restore();
         }
 
         if (selectedCoords) {
+            // une bordure fine evite de remplir la case lorsque le canevas utilise deux points par pixel.
+            const selectionLineWidth = Math.min(1, cellSize * 0.25);
             ctx.strokeStyle = "#111111";
-            ctx.lineWidth = 1.5;
+            ctx.lineWidth = selectionLineWidth;
             ctx.strokeRect(
-                selectedCoords.x * cellSize + 0.5,
-                selectedCoords.y * cellSize + 0.5,
-                cellSize - 1,
-                cellSize - 1
+                selectedCoords.x * cellSize + selectionLineWidth / 2,
+                selectedCoords.y * cellSize + selectionLineWidth / 2,
+                cellSize - selectionLineWidth,
+                cellSize - selectionLineWidth
             );
         }
     }

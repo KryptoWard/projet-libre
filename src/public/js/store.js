@@ -486,7 +486,16 @@ function buildCursorsSection() {
 
         const iconWrap = document.createElement("span");
         iconWrap.className = "cursor-svg-display";
-        iconWrap.innerHTML = cursorItem.svg;
+        if (cursorItem.asset) {
+            const icon = document.createElement("img");
+            icon.src = cursorItem.asset;
+            icon.alt = "";
+            icon.width = 24;
+            icon.height = 24;
+            iconWrap.append(icon);
+        } else {
+            iconWrap.innerHTML = cursorItem.svg;
+        }
 
         const hint = document.createElement("span");
         hint.className = "cursor-hover-hint";

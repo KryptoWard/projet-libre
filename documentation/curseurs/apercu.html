@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Curseurs thématiques · Fight &amp; Draw</title>
+  <style>
+    @font-face { font-family: Pixel; src: url('../../src/public/fonts/PixelCode.ttf') }
+    * { box-sizing: border-box }
+    body { margin: 0; background: #101923; color: #f5e9ce; font: 16px/1.5 system-ui, sans-serif }
+    main { max-width: 780px; margin: auto; padding: 24px }
+    h1, h2, strong { font-family: Pixel, monospace }
+    h1 { margin: 0; font-size: 26px }
+    h2 { margin: 22px 0 8px; font-size: 17px; color: #acc8d7 }
+    p { margin: 4px 0 20px }
+    .duo { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px }
+    a { cursor: var(--pointeur); text-decoration: none; color: inherit; border: 1px solid #425267; background: #1b2938 }
+    a:is(:hover,:focus-visible) { outline: 2px solid #ffcb82 }
+    .sample { display: grid; place-items: center; padding: 9px; background: linear-gradient(90deg,#24354a 50%,#d9e2e6 50%) }
+    img { image-rendering: pixelated }
+    strong { display: block; padding: 6px 10px; font-size: 14px }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Curseurs thématiques</h1>
+    <p>Survole une carte pour essayer son curseur à taille réelle. Clique pour ouvrir le SVG.</p>
+    <section>
+      <h2>Hiver</h2>
+      <div class="duo">
+        <a href="../../src/public/assets/curseurs/hiver-eclat-de-givre.svg" style="--pointeur: url('../../src/public/assets/curseurs/hiver-eclat-de-givre.svg') 2 2, crosshair">
+          <span class="sample"><img src="../../src/public/assets/curseurs/hiver-eclat-de-givre.svg" alt="" width="72" height="72"></span>
+          <strong>Éclat de givre</strong>
+        </a>
+        <a href="../../src/public/assets/curseurs/hiver-flocon-polaire.svg" style="--pointeur: url('../../src/public/assets/curseurs/hiver-flocon-polaire.svg') 12 12, crosshair">
+          <span class="sample"><img src="../../src/public/assets/curseurs/hiver-flocon-polaire.svg" alt="" width="72" height="72"></span>
+          <strong>Flocon polaire</strong>
+        </a>
+      </div>
+    </section>
+    <section>
+      <h2>La Clairière des lucioles</h2>
+      <div class="duo">
+        <a href="../../src/public/assets/curseurs/foret-feuille-de-charme.svg" style="--pointeur: url('../../src/public/assets/curseurs/foret-feuille-de-charme.svg') 2 2, crosshair">
+          <span class="sample"><img src="../../src/public/assets/curseurs/foret-feuille-de-charme.svg" alt="" width="72" height="72"></span>
+          <strong>Feuille de charme</strong>
+        </a>
+        <a href="../../src/public/assets/curseurs/foret-luciole.svg" style="--pointeur: url('../../src/public/assets/curseurs/foret-luciole.svg') 2 19, crosshair">
+          <span class="sample"><img src="../../src/public/assets/curseurs/foret-luciole.svg" alt="" width="72" height="72"></span>
+          <strong>Luciole ambrée</strong>
+        </a>
+      </div>
+    </section>
+    <section>
+      <h2>Traversée aventureuse</h2>
+      <div class="duo">
+        <a href="../../src/public/assets/curseurs/traversee-sabre-decume.svg" style="--pointeur: url('../../src/public/assets/curseurs/traversee-sabre-decume.svg') 21 2, crosshair">
+          <span class="sample"><img src="../../src/public/assets/curseurs/traversee-sabre-decume.svg" alt="" width="72" height="72"></span>
+          <strong>Sabre d’écume</strong>
+        </a>
+        <a href="../../src/public/assets/curseurs/traversee-rose-des-vents.svg" style="--pointeur: url('../../src/public/assets/curseurs/traversee-rose-des-vents.svg') 12 12, crosshair">
+          <span class="sample"><img src="../../src/public/assets/curseurs/traversee-rose-des-vents.svg" alt="" width="72" height="72"></span>
+          <strong>Rose des vents</strong>
+        </a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

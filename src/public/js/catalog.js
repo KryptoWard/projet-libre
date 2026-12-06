@@ -241,6 +241,62 @@ const NAME_COLORS = [
 
 const CUSTOM_CURSORS = [
     {
+        id: "cursor_67",
+        name: "Curseur 67",
+        price: 67,
+        description: "Un 67 doré et turquoise en pixel art, avec une pointe ivoire pour viser la case.",
+        hotspot: [2, 2],
+        asset: "/public/assets/curseurs/67.svg"
+    },
+    {
+        id: "cursor_frost_shard",
+        name: "Éclat de givre",
+        price: 120,
+        description: "Une pointe de cristal bleu taillée dans la glace.",
+        hotspot: [2, 2],
+        asset: "/public/assets/curseurs/hiver-eclat-de-givre.svg"
+    },
+    {
+        id: "cursor_polar_flake",
+        name: "Flocon polaire",
+        price: 120,
+        description: "Un viseur de neige à six branches, centré sur un grain de glace.",
+        hotspot: [12, 12],
+        asset: "/public/assets/curseurs/hiver-flocon-polaire.svg"
+    },
+    {
+        id: "cursor_charm_leaf",
+        name: "Feuille de charme",
+        price: 120,
+        description: "Une feuille dentelée dont la nervure dorée rejoint la pointe.",
+        hotspot: [2, 2],
+        asset: "/public/assets/curseurs/foret-feuille-de-charme.svg"
+    },
+    {
+        id: "cursor_amber_firefly",
+        name: "Luciole ambrée",
+        price: 120,
+        description: "Les ailes sont ouvertes et le bout lumineux de l’abdomen désigne la case.",
+        hotspot: [2, 19],
+        asset: "/public/assets/curseurs/foret-luciole.svg"
+    },
+    {
+        id: "cursor_foam_saber",
+        name: "Sabre d’écume",
+        price: 120,
+        description: "Un sabre recourbé à garde de laiton, pointé vers la case visée.",
+        hotspot: [21, 2],
+        asset: "/public/assets/curseurs/traversee-sabre-decume.svg"
+    },
+    {
+        id: "cursor_compass_rose",
+        name: "Rose des vents",
+        price: 120,
+        description: "Un viseur de navigation en laiton, au centre d’une boussole marine.",
+        hotspot: [12, 12],
+        asset: "/public/assets/curseurs/traversee-rose-des-vents.svg"
+    },
+    {
         id: "cursor_target",
         name: "Curseur Viseur Tactique",
         price: 80,
@@ -594,6 +650,7 @@ function getAllAchievementTiers() {
 function getCursorCssValue(cursorId) {
     const item = CUSTOM_CURSORS.find((c) => c.id === cursorId);
     if (!item) return "";
+    if (item.asset) return `url("${item.asset}") ${item.hotspot[0]} ${item.hotspot[1]}, crosshair`;
     const encoded = encodeURIComponent(item.svg);
     return `url("data:image/svg+xml,${encoded}") ${item.hotspot[0]} ${item.hotspot[1]}, crosshair`;
 }
