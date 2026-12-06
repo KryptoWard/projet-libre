@@ -308,6 +308,11 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     const fitViewport = viewport.classList.contains("event-viewport");
     const message = selectionMessageEl;
     const cellSize = 4;
+    const canvasStyle = getComputedStyle(canvas);
+    const canvasBorderWidth = parseFloat(canvasStyle.borderLeftWidth)
+        + parseFloat(canvasStyle.borderRightWidth);
+    const canvasBorderHeight = parseFloat(canvasStyle.borderTopWidth)
+        + parseFloat(canvasStyle.borderBottomWidth);
     canvas.width = boardWidth * cellSize;
     canvas.height = boardHeight * cellSize;
 
@@ -332,6 +337,31 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     pixelLayer.width = boardWidth;
     pixelLayer.height = boardHeight;
     const pixelLayerCtx = pixelLayer.getContext("2d");
+    const svgNamespace = "http://www.w3.org/2000/svg";
+    const gridOverlay = document.createElementNS(svgNamespace, "svg");
+    gridOverlay.classList.add("pixel-grid-overlay");
+    gridOverlay.setAttribute("viewBox", `0 0 ${boardWidth} ${boardHeight}`);
+    gridOverlay.setAttribute("preserveAspectRatio", "none");
+    gridOverlay.setAttribute("aria-hidden", "true");
+
+    const gridPath = document.createElementNS(svgNamespace, "path");
+    const gridLines = [];
+    for (let x = 1; x < boardWidth; x++) {
+        gridLines.push(`M ${x} 0 V ${boardHeight}`);
+    }
+    for (let y = 1; y < boardHeight; y++) {
+        gridLines.push(`M 0 ${y} H ${boardWidth}`);
+    }
+    gridPath.setAttribute("d", gridLines.join(" "));
+    gridPath.setAttribute("fill", "none");
+    gridPath.setAttribute("stroke", "#26313d");
+    gridPath.setAttribute("stroke-opacity", "0.28");
+    gridPath.setAttribute("stroke-width", "1");
+    gridPath.setAttribute("vector-effect", "non-scaling-stroke");
+    gridPath.setAttribute("shape-rendering", "crispEdges");
+    gridOverlay.append(gridPath);
+    viewport.append(gridOverlay);
+
     let selectedCoords = null;
     let selectedColor = colors[0];
     let placementPreviewActive = false;
@@ -476,10 +506,19 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             ? Math.max(1, Math.min(viewport.clientWidth - 8, (viewport.clientHeight - 8) * boardWidth / boardHeight))
             : 900;
         const baseHeight = baseWidth * (boardHeight / boardWidth);
+        const displayWidth = baseWidth * scale;
+        const displayHeight = baseHeight * scale;
 
-        canvas.style.width = `${baseWidth * scale}px`;
-        canvas.style.height = `${baseHeight * scale}px`;
+        canvas.style.width = `${displayWidth}px`;
+        canvas.style.height = `${displayHeight}px`;
         canvas.style.transform = `translate(${panX}px, ${panY}px)`;
+        const gridWidth = Math.max(1, displayWidth - canvasBorderWidth);
+        const gridHeight = Math.max(1, displayHeight - canvasBorderHeight);
+        gridOverlay.style.width = `${gridWidth}px`;
+        gridOverlay.style.height = `${gridHeight}px`;
+        gridOverlay.style.transform = `translate(${panX - gridWidth / 2}px, ${panY - gridHeight / 2}px)`;
+        const savedPrefs = JSON.parse(localStorage.getItem("fd_preferences") || "{}");
+        gridOverlay.hidden = savedPrefs.grid === false || gridWidth / boardWidth < 2;
 
         if (zoomLevelLabel) {
             zoomLevelLabel.textContent = `${Math.round(scale * 100)}%`;
@@ -636,22 +675,6 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         // chaque case vient d'un seul pixel du calque. on garde ses bords nets en l'agrandissant.
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(pixelLayer, 0, 0, boardWidth, boardHeight, 0, 0, canvas.width, canvas.height);
-
-        const savedPrefs = JSON.parse(localStorage.getItem("fd_preferences") || "{}");
-        if (savedPrefs.grid !== false) {
-            ctx.strokeStyle = "rgba(0, 0, 0, 0.15)";
-            ctx.lineWidth = 0.5;
-            ctx.beginPath();
-            for (let x = 0; x <= boardWidth; x++) {
-                ctx.moveTo(x * cellSize, 0);
-                ctx.lineTo(x * cellSize, canvas.height);
-            }
-            for (let y = 0; y <= boardHeight; y++) {
-                ctx.moveTo(0, y * cellSize);
-                ctx.lineTo(canvas.width, y * cellSize);
-            }
-            ctx.stroke();
-        }
 
         // le repère suit le zoom comme une couche de pixels, mais ne part jamais au serveur.
         if (showGuide && guideImage?.complete) {

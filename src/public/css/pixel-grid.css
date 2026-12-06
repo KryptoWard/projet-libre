@@ -1,0 +1,18 @@
+/* le quadrillage svg garde une ligne fine et lisible pendant le zoom. */
+.canvas-viewport {
+    position: relative;
+}
+
+.pixel-grid-overlay {
+    display: block;
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    left: 50%;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.pixel-grid-overlay[hidden] {
+    display: none;
+}
