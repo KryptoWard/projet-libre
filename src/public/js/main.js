@@ -1785,7 +1785,26 @@ openingCountdowns.forEach((compteur) => {
 // Aperçu de la fresque sur la page d'accueil
 const homePreviewCanvas = document.querySelector("#home-mural-preview");
 const homePreviewCtx = homePreviewCanvas?.getContext("2d");
-const homeBgCanvas = document.querySelector("#home-bg-mural");
+let homeBgCanvas = document.querySelector("#home-bg-mural");
+if (!homeBgCanvas && document.body.classList.contains("home-page")) {
+    homeBgCanvas = document.createElement("canvas");
+    homeBgCanvas.id = "home-bg-mural";
+    homeBgCanvas.className = "home-bg-mural";
+    homeBgCanvas.width = 500;
+    homeBgCanvas.height = 240;
+    homeBgCanvas.setAttribute("aria-hidden", "true");
+    Object.assign(homeBgCanvas.style, {
+        position: "fixed",
+        inset: "0",
+        zIndex: "0",
+        width: "100%",
+        height: "100%",
+        objectFit: "cover",
+        imageRendering: "pixelated",
+        pointerEvents: "none"
+    });
+    document.body.append(homeBgCanvas);
+}
 const homeBgCtx = homeBgCanvas?.getContext("2d");
 
 if ((homePreviewCanvas && homePreviewCtx) || (homeBgCanvas && homeBgCtx)) {
