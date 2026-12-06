@@ -308,14 +308,14 @@ if (toggleControlsBtn && controlsPanel) {
 if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     const muralSlug = canvas.dataset.mural || "main";
     const muralUrl = `/api/murals/${encodeURIComponent(muralSlug)}/pixels`;
-    const boardWidth = Number(canvas.dataset.width) || 250;
-    const boardHeight = Number(canvas.dataset.height) || 120;
+    let boardWidth = Number(canvas.dataset.width) || 500;
+    let boardHeight = Number(canvas.dataset.height) || 240;
     const muralStatus = document.querySelectorAll("[data-mural-status]");
     const eventViewport = viewport.classList.contains("event-viewport");
     const fitViewport = eventViewport || viewport.hasAttribute("data-fit-board");
     const fitInset = eventViewport ? 8 : 0;
     const message = selectionMessageEl;
-    const cellSize = 4;
+    let cellSize = boardWidth * boardHeight > 60000 ? 2 : 4;
     const canvasStyle = getComputedStyle(canvas);
     const canvasBorderWidth = parseFloat(canvasStyle.borderLeftWidth)
         + parseFloat(canvasStyle.borderRightWidth);
@@ -338,8 +338,8 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     let selectedReinforce = 0;
     let rechargeInterval = null;
 
-    const grid = Array.from({ length: boardHeight }, () => Array(boardWidth).fill("#ffffff"));
-    const cellMeta = Array.from({ length: boardHeight }, () => Array(boardWidth).fill(null));
+    let grid = Array.from({ length: boardHeight }, () => Array(boardWidth).fill("#ffffff"));
+    let cellMeta = Array.from({ length: boardHeight }, () => Array(boardWidth).fill(null));
     // le calque conserve les cases colorées, sans repeindre les 120 000 cases à chaque mise à jour.
     const pixelLayer = document.createElement("canvas");
     pixelLayer.width = boardWidth;
@@ -348,19 +348,10 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     const svgNamespace = "http://www.w3.org/2000/svg";
     const gridOverlay = document.createElementNS(svgNamespace, "svg");
     gridOverlay.classList.add("pixel-grid-overlay");
-    gridOverlay.setAttribute("viewBox", `0 0 ${boardWidth} ${boardHeight}`);
     gridOverlay.setAttribute("preserveAspectRatio", "none");
     gridOverlay.setAttribute("aria-hidden", "true");
 
     const gridPath = document.createElementNS(svgNamespace, "path");
-    const gridLines = [];
-    for (let x = 1; x < boardWidth; x++) {
-        gridLines.push(`M ${x} 0 V ${boardHeight}`);
-    }
-    for (let y = 1; y < boardHeight; y++) {
-        gridLines.push(`M 0 ${y} H ${boardWidth}`);
-    }
-    gridPath.setAttribute("d", gridLines.join(" "));
     gridPath.setAttribute("fill", "none");
     gridPath.setAttribute("stroke", "#26313d");
     gridPath.setAttribute("stroke-opacity", "0.28");
@@ -369,6 +360,37 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     gridPath.setAttribute("shape-rendering", "crispEdges");
     gridOverlay.append(gridPath);
     viewport.append(gridOverlay);
+
+    function reconstruireGrilleSvg() {
+        gridOverlay.setAttribute("viewBox", `0 0 ${boardWidth} ${boardHeight}`);
+        const gridLines = [];
+        for (let x = 1; x < boardWidth; x++) {
+            gridLines.push(`M ${x} 0 V ${boardHeight}`);
+        }
+        for (let y = 1; y < boardHeight; y++) {
+            gridLines.push(`M 0 ${y} H ${boardWidth}`);
+        }
+        gridPath.setAttribute("d", gridLines.join(" "));
+    }
+
+    function redimensionnerPlateau(nouvelleLargeur, nouvelleHauteur) {
+        if (!Number.isInteger(nouvelleLargeur) || !Number.isInteger(nouvelleHauteur)) return;
+        if (nouvelleLargeur <= 0 || nouvelleHauteur <= 0) return;
+        boardWidth = nouvelleLargeur;
+        boardHeight = nouvelleHauteur;
+        cellSize = boardWidth * boardHeight > 60000 ? 2 : 4;
+        canvas.width = boardWidth * cellSize;
+        canvas.height = boardHeight * cellSize;
+        pixelLayer.width = boardWidth;
+        pixelLayer.height = boardHeight;
+        grid = Array.from({ length: boardHeight }, () => Array(boardWidth).fill("#ffffff"));
+        cellMeta = Array.from({ length: boardHeight }, () => Array(boardWidth).fill(null));
+        selectedCoords = null;
+        reconstruireGrilleSvg();
+        updateTransform();
+    }
+
+    reconstruireGrilleSvg();
 
     let selectedCoords = null;
     let selectedColor = colors[0];
@@ -535,8 +557,12 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
 
     if (fitViewport) new ResizeObserver(updateTransform).observe(viewport);
 
+    function getMaxZoom() {
+        return Math.max(8, Math.ceil(boardWidth / 30));
+    }
+
     function setZoom(newScale) {
-        scale = Math.min(Math.max(newScale, 0.5), 8); // Zoom entre 50% et 800%
+        scale = Math.min(Math.max(newScale, 0.5), getMaxZoom());
         updateTransform();
     }
 
@@ -590,7 +616,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             const rect = viewport.getBoundingClientRect();
             const centerX = rect.left + rect.width / 2;
             const centerY = rect.top + rect.height / 2;
-            const newScale = Math.min(Math.max(pinchStartScale * (dist / pinchStartDistance), 0.5), 8);
+            const newScale = Math.min(Math.max(pinchStartScale * (dist / pinchStartDistance), 0.5), getMaxZoom());
             const ratio = newScale / pinchStartScale;
             const relX = pinchStartMidX - centerX;
             const relY = pinchStartMidY - centerY;
@@ -1013,7 +1039,11 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
 
     function afficherEtatFresque() {
         const statut = fresqueProgrammee ? "Ouverture prévue" : fresqueOuverte ? "Ouverte" : "Lecture seule";
-        muralStatus.forEach((element) => { element.textContent = statut; });
+        muralStatus.forEach((element) => {
+            element.textContent = element.hasAttribute("data-mural-dims")
+                ? `${statut} (${boardWidth} × ${boardHeight})`
+                : statut;
+        });
     }
 
     // le navigateur reçoit seulement les cases modifiées, les cases blanches restant implicites.
@@ -1026,7 +1056,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
                 throw new Error(resultat.message || "La fresque n'a pas pu être chargée.");
             }
             if (resultat.mural.width !== boardWidth || resultat.mural.height !== boardHeight) {
-                throw new Error("Les dimensions de la fresque ne correspondent pas à cette page.");
+                redimensionnerPlateau(Number(resultat.mural.width), Number(resultat.mural.height));
             }
 
             for (let y = 0; y < boardHeight; y++) {
@@ -1496,9 +1526,12 @@ const homePreviewCanvas = document.querySelector("#home-mural-preview");
 const homePreviewCtx = homePreviewCanvas?.getContext("2d");
 
 if (homePreviewCanvas && homePreviewCtx) {
+    let previewWidth = homePreviewCanvas.width || 500;
+    let previewHeight = homePreviewCanvas.height || 240;
+
     // fonction pour dessiner un seul pixel
     function dessinerPixelApercu(x, y, colorValue) {
-        if (x < 0 || x >= 250 || y < 0 || y >= 120) return;
+        if (x < 0 || x >= previewWidth || y < 0 || y >= previewHeight) return;
         // Les cases libres laissent apparaître le quadrillage de la carte d’accueil.
         if (colorValue.toLowerCase() === "#ffffff") {
             homePreviewCtx.clearRect(x, y, 1, 1);
@@ -1519,6 +1552,13 @@ if (homePreviewCanvas && homePreviewCtx) {
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
             if (!data?.pixels) return;
+            if (data.mural?.width && data.mural?.height) {
+                previewWidth = Number(data.mural.width);
+                previewHeight = Number(data.mural.height);
+                homePreviewCanvas.width = previewWidth;
+                homePreviewCanvas.height = previewHeight;
+            }
+            homePreviewCtx.clearRect(0, 0, previewWidth, previewHeight);
             data.pixels.forEach((p) => dessinerPixelApercu(p.x, p.y, p.color));
         })
         .catch(() => {});
@@ -1534,3 +1574,290 @@ if (homePreviewCanvas && homePreviewCtx) {
         });
     }
 }
+
+(function initNotificationsCenter() {
+    const notifLinks = Array.from(document.querySelectorAll('.user-nav a[href="#notifications"]'));
+    if (notifLinks.length === 0) return;
+
+    const READ_STORAGE_KEY = "fd_read_notifications";
+    let readIds = new Set();
+    try {
+        const saved = JSON.parse(localStorage.getItem(READ_STORAGE_KEY) || "[]");
+        if (Array.isArray(saved)) readIds = new Set(saved.map(String));
+    } catch (_error) {}
+
+    function saveReadIds() {
+        try {
+            localStorage.setItem(READ_STORAGE_KEY, JSON.stringify(Array.from(readIds).slice(-120)));
+        } catch (_error) {}
+    }
+
+    const badges = notifLinks.map((link) => {
+        link.classList.add("notif-trigger");
+        link.setAttribute("role", "button");
+        link.setAttribute("aria-expanded", "false");
+        link.setAttribute("aria-controls", "notif-panel");
+        const badge = document.createElement("span");
+        badge.className = "notif-badge";
+        badge.hidden = true;
+        link.append(badge);
+        return badge;
+    });
+
+    const panel = document.createElement("aside");
+    panel.id = "notif-panel";
+    panel.className = "notif-panel";
+    panel.setAttribute("aria-label", "Centre de notifications");
+    panel.hidden = true;
+
+    const panelHeader = document.createElement("div");
+    panelHeader.className = "notif-panel-header";
+    const panelTitle = document.createElement("h2");
+    panelTitle.textContent = "Notifications";
+    const headerActions = document.createElement("div");
+    headerActions.className = "notif-header-actions";
+    const markAllBtn = document.createElement("button");
+    markAllBtn.type = "button";
+    markAllBtn.className = "notif-mark-read";
+    markAllBtn.textContent = "Tout lire";
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "controls-close-btn notif-close-btn";
+    closeBtn.setAttribute("aria-label", "Fermer les notifications");
+    closeBtn.textContent = "×";
+    headerActions.append(markAllBtn, closeBtn);
+    panelHeader.append(panelTitle, headerActions);
+
+    const listEl = document.createElement("div");
+    listEl.className = "notif-list";
+
+    const footerEl = document.createElement("div");
+    footerEl.className = "notif-panel-footer";
+    const newsLink = document.createElement("a");
+    newsLink.href = "news.html";
+    newsLink.textContent = "Toutes les annonces";
+    const trophiesLink = document.createElement("a");
+    trophiesLink.href = "achievement.html";
+    trophiesLink.textContent = "Voir les trophées";
+    footerEl.append(newsLink, trophiesLink);
+
+    panel.append(panelHeader, listEl, footerEl);
+    document.body.append(panel);
+
+    let currentItems = [];
+    let isLoaded = false;
+
+    function updateBadges() {
+        const unread = currentItems.filter((item) => !readIds.has(item.id)).length;
+        badges.forEach((badge) => {
+            badge.hidden = unread === 0;
+            badge.textContent = unread > 9 ? "9+" : String(unread);
+        });
+        markAllBtn.disabled = unread === 0;
+    }
+
+    function renderNotifications() {
+        listEl.innerHTML = "";
+        if (!isLoaded) {
+            const p = document.createElement("p");
+            p.className = "notif-empty";
+            p.textContent = "Chargement des notifications…";
+            listEl.append(p);
+            return;
+        }
+
+        if (currentItems.length === 0) {
+            const p = document.createElement("p");
+            p.className = "notif-empty";
+            p.textContent = "Aucune notification pour le moment.";
+            listEl.append(p);
+            updateBadges();
+            return;
+        }
+
+        currentItems.forEach((item) => {
+            const unread = !readIds.has(item.id);
+            const row = document.createElement("a");
+            row.href = item.href;
+            row.className = "notif-item";
+            if (unread) row.classList.add("is-unread");
+
+            const top = document.createElement("div");
+            top.className = "notif-item-top";
+            const tag = document.createElement("span");
+            tag.className = `notif-tag ${item.tagClass || ""}`;
+            tag.textContent = item.tag;
+            top.append(tag);
+            if (unread) {
+                const dot = document.createElement("span");
+                dot.className = "notif-unread-dot";
+                dot.setAttribute("aria-label", "Non lu");
+                top.append(dot);
+            }
+
+            const title = document.createElement("strong");
+            title.className = "notif-item-title";
+            title.textContent = item.title;
+
+            const desc = document.createElement("p");
+            desc.className = "notif-item-desc";
+            desc.textContent = item.description;
+
+            row.append(top, title, desc);
+            row.addEventListener("click", () => {
+                readIds.add(item.id);
+                saveReadIds();
+                updateBadges();
+            });
+            listEl.append(row);
+        });
+
+        updateBadges();
+    }
+
+    async function loadNotifications() {
+        const items = [];
+
+        const [progData, achRes, forestRes, oceanRes] = await Promise.all([
+            progressionReady.catch(() => null),
+            fetch("/api/progression/achievements", { credentials: "same-origin", cache: "no-store" })
+                .then((r) => (r.ok ? r.json() : null))
+                .catch(() => null),
+            fetch("/api/murals/forest/status", { cache: "no-store" })
+                .then((r) => (r.ok ? r.json() : null))
+                .catch(() => null),
+            fetch("/api/murals/traversee-aventureuse/status", { cache: "no-store" })
+                .then((r) => (r.ok ? r.json() : null))
+                .catch(() => null)
+        ]);
+
+        if (achRes?.user && Array.isArray(achRes.readyItems) && achRes.readyItems.length > 0) {
+            const ready = achRes.readyItems;
+            const totalCoins = ready.reduce((sum, entry) => sum + Number(entry.coins || 0), 0);
+            const sampleNames = ready.slice(0, 2).map((entry) => entry.name).join(", ");
+            items.push({
+                id: `trophies-ready:${ready.map((e) => e.id).sort().join(",")}`,
+                tag: "Trophée",
+                tagClass: "is-gold",
+                title: ready.length === 1
+                    ? `Récompense prête : ${ready[0].name}`
+                    : `${ready.length} récompenses de trophées prêtes`,
+                description: ready.length === 1
+                    ? `Réclame +${totalCoins} pièces${ready[0].titleLabel ? ` et le titre ${ready[0].titleLabel}` : ""}.`
+                    : `${sampleNames}${ready.length > 2 ? "…" : ""} (+${totalCoins} pièces à réclamer).`,
+                href: "achievement.html"
+            });
+        }
+
+        if (progData?.progression) {
+            const p = progData.progression;
+            if (Number(p.pixelStock) >= Number(p.maxPixelStock || 50)) {
+                items.push({
+                    id: `stock-full:${p.maxPixelStock}`,
+                    tag: "Réserve",
+                    tagClass: "is-accent",
+                    title: `Réserve pleine (${p.pixelStock} / ${p.maxPixelStock} px)`,
+                    description: "Ta réserve est au maximum. Pose des pixels ou agrandis-la en boutique.",
+                    href: "index.html"
+                });
+            }
+        }
+
+        const eventEntries = [
+            { data: oceanRes?.mural, name: "Traversée aventureuse", href: "event2.html", extra: "avec largages +5 pixels" },
+            { data: forestRes?.mural, name: "La Clairière des lucioles", href: "event.html", extra: "fresque forestière 100 × 100" }
+        ];
+
+        eventEntries.forEach(({ data, name, href, extra }) => {
+            if (!data) return;
+            if (data.isOpen) {
+                items.push({
+                    id: `event:${data.slug}:open`,
+                    tag: "Évènement",
+                    tagClass: "is-green",
+                    title: `${name} est ouverte`,
+                    description: `Participe dès maintenant (${extra}).`,
+                    href
+                });
+            } else if (data.isScheduled) {
+                items.push({
+                    id: `event:${data.slug}:scheduled`,
+                    tag: "À venir",
+                    tagClass: "is-gold",
+                    title: `${name} bientôt ouverte`,
+                    description: "Consulte le compte à rebours avant le lancement.",
+                    href
+                });
+            }
+        });
+
+        items.push(
+            {
+                id: "news:20261206-mural-500x240",
+                tag: "Nouveauté",
+                tagClass: "is-accent",
+                title: "Fresque principale agrandie en 500 × 240",
+                description: "Quatre fois plus d'espace et réserve évolutive de 50 à 300 px en boutique.",
+                href: "index.html"
+            },
+            {
+                id: "news:20261206-trophies",
+                tag: "Nouveauté",
+                tagClass: "",
+                title: "Trophées évolutifs et titres spéciaux",
+                description: "Débloque des pièces et 14 titres spéciaux à équiper sur ton profil.",
+                href: "achievement.html"
+            }
+        );
+
+        currentItems = items;
+        isLoaded = true;
+        renderNotifications();
+    }
+
+    function setPanelOpen(open) {
+        panel.hidden = !open;
+        notifLinks.forEach((link) => {
+            link.setAttribute("aria-expanded", String(open));
+            link.classList.toggle("is-notif-open", open);
+        });
+        if (open) {
+            if (topbarMenus?.classList.contains("is-open")) {
+                topbarMenus.classList.remove("is-open");
+                navToggle?.setAttribute("aria-expanded", "false");
+            }
+            renderNotifications();
+        }
+    }
+
+    notifLinks.forEach((link) => {
+        link.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            setPanelOpen(panel.hidden);
+        });
+    });
+
+    closeBtn.addEventListener("click", () => setPanelOpen(false));
+
+    markAllBtn.addEventListener("click", () => {
+        currentItems.forEach((item) => readIds.add(item.id));
+        saveReadIds();
+        renderNotifications();
+    });
+
+    document.addEventListener("click", (event) => {
+        if (panel.hidden) return;
+        if (panel.contains(event.target)) return;
+        if (notifLinks.some((link) => link.contains(event.target))) return;
+        setPanelOpen(false);
+    });
+
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !panel.hidden) {
+            setPanelOpen(false);
+        }
+    });
+
+    loadNotifications();
+})();

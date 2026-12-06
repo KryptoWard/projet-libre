@@ -548,6 +548,21 @@ footer p {
     pointer-events: none;
 }
 
+:root[data-theme="light"] .canvas-card,
+:root[data-theme="light"] .canvas-card:is(:hover, :active) {
+    background: var(--bg-surface-alt);
+}
+
+:root[data-theme="light"] .home-winter-scene {
+    background: transparent;
+}
+
+:root[data-theme="light"] #home-mural-preview {
+    background-color: #ffffff;
+    background-image: linear-gradient(to right, var(--canvas-grid-line) 1px, transparent 1px),
+                      linear-gradient(to bottom, var(--canvas-grid-line) 1px, transparent 1px);
+}
+
 .canvas-card-content {
     display: flex;
     align-items: center;
@@ -2873,20 +2888,35 @@ html:has(.canvas-fullscreen-page) {
     font-weight: bold;
 }
 
+.grades-heading-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
 .grades-filter-button {
     min-height: 38px;
     padding: 8px 12px;
     color: var(--text-main);
     background: var(--bg-surface-alt);
     border: 2px solid var(--border-strong);
+    box-shadow: 3px 3px 0 var(--shadow-hard);
     font-family: var(--font-pixel);
     font-size: 12px;
+    font-weight: bold;
     cursor: pointer;
+}
+
+.grades-filter-button:hover {
+    border-color: var(--accent);
+    background: var(--bg-surface-hover);
 }
 
 .grades-filter-button[aria-pressed="true"] {
     color: var(--text-dark);
     background: var(--accent);
+    border-color: var(--border-strong);
 }
 
 .grade-desc {
@@ -4474,5 +4504,229 @@ html:has(.canvas-fullscreen-page) {
 @media (max-width: 560px) {
     .trophy-tiers-row {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.notif-trigger {
+    position: relative;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.notif-trigger.is-notif-open {
+    background: var(--bg-surface-hover);
+    border-color: var(--accent) !important;
+}
+
+.notif-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    font-family: var(--font-pixel);
+    font-size: 11px;
+    font-weight: bold;
+    line-height: 1;
+    color: var(--text-dark);
+    background: var(--accent);
+    border: 2px solid var(--border-strong);
+}
+
+.notif-badge[hidden] {
+    display: none;
+}
+
+.notif-panel {
+    position: fixed;
+    top: 68px;
+    right: 16px;
+    z-index: 95;
+    width: min(370px, calc(100vw - 24px));
+    max-height: calc(100vh - 84px);
+    max-height: calc(100dvh - 84px);
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-surface);
+    border: 2px solid var(--border-strong);
+    box-shadow: 6px 6px 0 var(--shadow-hard);
+    color: var(--text-main);
+}
+
+.notif-panel[hidden] {
+    display: none;
+}
+
+.notif-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    background: var(--bg-topbar);
+    border-bottom: 2px solid var(--border-strong);
+}
+
+.notif-panel-header h2 {
+    margin: 0;
+    font-size: 15px;
+    text-transform: uppercase;
+}
+
+.notif-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.notif-mark-read {
+    padding: 5px 8px;
+    font-family: var(--font-pixel);
+    font-size: 11px;
+    font-weight: bold;
+    color: var(--text-main);
+    background: var(--bg-surface);
+    border: 2px solid var(--border-subtle);
+    cursor: pointer;
+}
+
+.notif-mark-read:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.notif-mark-read:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.notif-close-btn {
+    width: 30px;
+    height: 30px;
+    font-size: 18px;
+}
+
+.notif-list {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.notif-empty {
+    margin: 0;
+    padding: 18px 14px;
+    font-family: var(--font-pixel);
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.notif-item {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 12px 14px;
+    text-decoration: none;
+    color: var(--text-main);
+    background: var(--bg-surface);
+    border-bottom: 2px solid var(--border-subtle);
+}
+
+.notif-item:last-child {
+    border-bottom: 0;
+}
+
+.notif-item.is-unread {
+    background: var(--bg-surface-alt);
+}
+
+.notif-item:hover {
+    background: var(--bg-surface-hover);
+}
+
+.notif-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.notif-tag {
+    padding: 2px 6px;
+    font-family: var(--font-pixel);
+    font-size: 10px;
+    font-weight: bold;
+    text-transform: uppercase;
+    border: 2px solid var(--border-subtle);
+    background: var(--bg-surface);
+    color: var(--text-muted);
+}
+
+.notif-tag.is-gold {
+    border-color: var(--gold);
+    color: var(--gold);
+}
+
+.notif-tag.is-accent {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.notif-tag.is-green {
+    border-color: var(--green);
+    color: var(--green);
+}
+
+.notif-unread-dot {
+    width: 10px;
+    height: 10px;
+    background: var(--accent);
+    border: 2px solid var(--border-strong);
+    flex-shrink: 0;
+}
+
+.notif-item-title {
+    font-family: var(--font-pixel);
+    font-size: 13px;
+    color: var(--text-main);
+}
+
+.notif-item-desc {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-muted);
+}
+
+.notif-panel-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--bg-topbar);
+    border-top: 2px solid var(--border-strong);
+    font-family: var(--font-pixel);
+    font-size: 12px;
+}
+
+.notif-panel-footer a {
+    color: var(--text-main);
+    text-decoration: none;
+}
+
+.notif-panel-footer a:hover {
+    color: var(--accent);
+}
+
+@media (max-width: 700px) {
+    .notif-panel {
+        top: 60px;
+        left: 12px;
+        right: 12px;
+        width: auto;
     }
 }

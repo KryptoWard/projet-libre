@@ -86,6 +86,27 @@ function extraireTitresDebloques(idsTrophees) {
 	return titres;
 }
 
+function extraireTropheesPrets(stats, idsReclames) {
+	if (!stats) return [];
+	const setReclames = new Set(idsReclames || []);
+	const prets = [];
+	PALIERS_TROPHEES_MAP.forEach(({ achievement, tier }) => {
+		if (setReclames.has(tier.id)) return;
+		const valeur = Number(stats[achievement.metric] || 0);
+		if (valeur >= tier.target) {
+			const titre = tier.titleId ? TITRES_TROPHEES_MAP.get(tier.titleId) : null;
+			prets.push({
+				id: tier.id,
+				name: achievement.name,
+				rankLabel: tier.rankLabel,
+				coins: Number(tier.coins || 0),
+				titleLabel: titre ? titre.label : null,
+			});
+		}
+	});
+	return prets;
+}
+
 function construireEtatProgression(ligne, idsAchats, maintenant = Date.now(), statsFresque = null, idsTrophees = []) {
 	const niveauRegen = Math.min(Number(ligne.regen_level || 0), REGEN_LEVELS.length - 1);
 	const niveauSolidify = Math.min(Number(ligne.solidify_level || 0), SOLIDIFY_LEVELS.length - 1);
@@ -624,11 +645,15 @@ function creerRouteurProgression() {
 			await connexion.commit();
 			transactionOuverte = false;
 
+			const readyItems = extraireTropheesPrets(stats, claimed);
+
 			return res.json({
 				user: utilisateur,
 				coins: Number(ligne.coins || 0),
 				stats,
 				claimed,
+				readyCount: readyItems.length,
+				readyItems,
 				unlockedTitles: extraireTitresDebloques(claimed),
 				claimsReady: tableDisponible,
 			});

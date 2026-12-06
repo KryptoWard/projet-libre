@@ -4,8 +4,8 @@ const ARCHIVE_MURALS = [
         title: "Fresque principale",
         subtitle: "Toile communautaire permanente de la Saison 1.",
         href: "index.html",
-        fallbackWidth: 250,
-        fallbackHeight: 120
+        fallbackWidth: 500,
+        fallbackHeight: 240
     },
     {
         slug: "forest",

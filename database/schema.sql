@@ -78,7 +78,7 @@ CREATE TABLE IF NOT EXISTS murals (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT IGNORE INTO murals (slug, name, width, height, is_open)
-VALUES ('main', 'Fresque principale', 250, 120, 1);
+VALUES ('main', 'Fresque principale', 500, 240, 1);
 
 INSERT IGNORE INTO murals (slug, name, width, height, is_open, opens_at_utc, closes_at_utc)
 VALUES ('forest', 'La Clairière des lucioles', 100, 100, 1, '2026-12-06 23:00:00', '2026-12-13 23:00:00');
