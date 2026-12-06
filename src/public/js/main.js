@@ -185,57 +185,67 @@ progressionReady.then((data) => {
 
 let colors = typeof BASE_COLORS !== "undefined" ? [...BASE_COLORS] : ["#ffffff", "#222222"];
 
-const openingCountdown = document.querySelector("[data-opening-countdown]");
-const openingLabel = openingCountdown?.querySelector("[data-opening-label]");
-const openingRemaining = openingCountdown?.querySelector("[data-opening-remaining]");
-let openingTimer;
+const openingCountdowns = [...document.querySelectorAll("[data-opening-countdown]")];
+const openingTimers = new WeakMap();
 
 function afficherCompteARebours(mural, actualiser) {
-    if (!openingLabel || !openingRemaining) return;
-    clearTimeout(openingTimer);
-    const ouvreA = Date.parse(mural.opensAt);
-    if (!mural.isScheduled || !Number.isFinite(ouvreA) || !Number.isFinite(mural.serverNow)) {
-        openingRemaining.hidden = true;
-        openingLabel.textContent = mural.isOpen ? "Événement ouvert" : "Fresque en lecture seule";
-        return;
-    }
+    // le temps de référence vient du serveur, pas de l'horloge du téléphone ou de l'ordinateur.
+    const compteurs = openingCountdowns.filter((element) => element.dataset.mural === mural.slug);
+    compteurs.forEach((compteur) => {
+        const label = compteur.querySelector("[data-opening-label]");
+        const restantEl = compteur.querySelector("[data-opening-remaining]");
+        clearTimeout(openingTimers.get(compteur));
+        if (!label || !restantEl) return;
 
-    const date = new Intl.DateTimeFormat("fr-CA", {
-        timeZone: "America/New_York",
-        day: "numeric",
-        month: "long",
-        hour: "numeric",
-        minute: "2-digit",
-    }).format(ouvreA);
-    openingLabel.textContent = `Ouverture le ${date} (heure de l’Est)`;
-    openingRemaining.hidden = false;
-    const debut = performance.now();
-    const duree = ouvreA - mural.serverNow;
-
-    async function confirmerOuverture() {
-        if (await actualiser()) return;
-        openingRemaining.textContent = "Vérification de l’ouverture…";
-        openingTimer = setTimeout(confirmerOuverture, 5000);
-    }
-
-    function decompter() {
-        const restant = duree - (performance.now() - debut);
-        if (restant <= 0) {
-            openingRemaining.textContent = "Vérification de l’ouverture…";
-            openingTimer = setTimeout(confirmerOuverture, 250);
+        const ouvreA = Date.parse(mural.opensAt);
+        const fermeA = Date.parse(mural.closesAt);
+        const cible = mural.isScheduled ? ouvreA : mural.isOpen ? fermeA : NaN;
+        if (!Number.isFinite(cible) || !Number.isFinite(mural.serverNow)) {
+            restantEl.hidden = true;
+            label.textContent = mural.isEnded
+                ? "Événement terminé · fresque en archive"
+                : mural.isOpen ? "Événement ouvert" : "Fresque en lecture seule";
             return;
         }
 
-        const total = Math.ceil(restant / 1000);
-        const jours = Math.floor(total / 86400);
-        const heures = Math.floor(total / 3600) % 24;
-        const minutes = Math.floor(total / 60) % 60;
-        const secondes = total % 60;
-        openingRemaining.textContent = `${jours ? jours + " j " : ""}${heures} h ${minutes} min ${secondes} s`;
-        openingTimer = setTimeout(decompter, restant - (total - 1) * 1000);
-    }
+        const ouverture = mural.isScheduled;
+        const date = new Intl.DateTimeFormat("fr-CA", {
+            timeZone: "America/New_York",
+            day: "numeric",
+            month: "long",
+            hour: "numeric",
+            minute: "2-digit",
+        }).format(cible);
+        label.textContent = `${ouverture ? "Ouverture" : "Fermeture"} le ${date} (heure de l’Est)`;
+        restantEl.hidden = false;
+        const debut = performance.now();
+        const duree = cible - mural.serverNow;
 
-    decompter();
+        async function actualiserEtat() {
+            if (await actualiser()) return;
+            restantEl.textContent = "Vérification de l’horaire…";
+            openingTimers.set(compteur, setTimeout(actualiserEtat, 5000));
+        }
+
+        function decompter() {
+            const restant = duree - (performance.now() - debut);
+            if (restant <= 0) {
+                restantEl.textContent = "Vérification de l’horaire…";
+                openingTimers.set(compteur, setTimeout(actualiserEtat, 250));
+                return;
+            }
+
+            const total = Math.ceil(restant / 1000);
+            const jours = Math.floor(total / 86400);
+            const heures = Math.floor(total / 3600) % 24;
+            const minutes = Math.floor(total / 60) % 60;
+            const secondes = total % 60;
+            restantEl.textContent = `${jours ? jours + " j " : ""}${heures} h ${minutes} min ${secondes} s`;
+            openingTimers.set(compteur, setTimeout(decompter, restant - (total - 1) * 1000));
+        }
+
+        decompter();
+    });
 }
 
 const canvas = document.querySelector("#pixel-board");
@@ -248,6 +258,10 @@ const controlsPanel = document.querySelector("#controls-panel");
 const toggleControlsBtn = document.querySelector("#toggle-controls-btn");
 const closeControlsBtn = document.querySelector("#close-controls-btn");
 const authLockNotice = document.querySelector("#auth-lock-notice");
+const guideToggleButton = document.querySelector("#toggle-guide");
+const claimBombButton = document.querySelector("#claim-bomb");
+const bombStatus = document.querySelector("#bomb-status");
+const bombLoginLink = document.querySelector("#bomb-login");
 
 const zoomInBtn = document.querySelector("#zoom-in");
 const zoomOutBtn = document.querySelector("#zoom-out");
@@ -293,7 +307,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     const muralStatus = document.querySelectorAll("[data-mural-status]");
     const fitViewport = viewport.classList.contains("event-viewport");
     const message = selectionMessageEl;
-    const cellSize = 12;
+    const cellSize = 4;
     canvas.width = boardWidth * cellSize;
     canvas.height = boardHeight * cellSize;
 
@@ -313,8 +327,14 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
 
     const grid = Array.from({ length: boardHeight }, () => Array(boardWidth).fill("#ffffff"));
     const cellMeta = Array.from({ length: boardHeight }, () => Array(boardWidth).fill(null));
+    // le calque conserve les cases colorées, sans repeindre les 120 000 cases à chaque mise à jour.
+    const pixelLayer = document.createElement("canvas");
+    pixelLayer.width = boardWidth;
+    pixelLayer.height = boardHeight;
+    const pixelLayerCtx = pixelLayer.getContext("2d");
     let selectedCoords = null;
     let selectedColor = colors[0];
+    let placementPreviewActive = false;
     let utilisateurConnecte = null;
     let fresqueChargee = false;
     let fresqueOuverte = true;
@@ -324,6 +344,13 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     let socketFresque = null;
     let synchronisationEnCours = false;
     let pixelsRecusPendantSynchronisation = [];
+    let activeBomb = null;
+    let bombPollTimer = null;
+    let bombUiTimer = null;
+    let bombObservedAt = 0;
+    let claimingBomb = false;
+    let showGuide = false;
+    let guideImage = null;
 
     // Variables de Zoom & Déplacement
     let scale = 1;
@@ -347,10 +374,10 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         ["Verts", "#91c94d #4caf50 #4d6c27 #b8e0d2 #2d4c1e #6b8e23 #39ff14 #568203 #bfd78a"],
         ["Marrons", "#8d5a3b #4e342e #ffe0bd #ffcd94 #eac086 #c68642 #5c3818 #d2b48c #a0522d #7b3f00 #583d2c"],
         ["Jaunes", "#fff380 #f5d328 #c29b0c #f9c80e #fff01f #e1ad01 #ffe167"],
-        ["Neutres", "#ffffff #222222 #d9d9d9 #b3b3b3 #8c8c8c #666666 #404040 #36454f"],
+        ["Neutres", "#ffffff #222222 #d9d9d9 #b3b3b3 #8c8c8c #666666 #404040 #36454f #f3f4e8"],
         ["Rouges", "#ff6b6b #e51400 #dc143c #ff073a"],
         ["Oranges", "#ffb347 #ff8c00 #cc5500 #ffd6a5"],
-        ["Bleus", "#80deea #56c6c6 #00838f #64b5f6 #1976d2 #0d47a1 #a2d2ff #00f5d4 #00f3ff #40e0d0"],
+        ["Bleus", "#80deea #56c6c6 #00838f #64b5f6 #1976d2 #0d47a1 #a2d2ff #00f5d4 #00f3ff #40e0d0 #0b2545 #126782 #2c9cb5 #83d5e1"],
         ["Violets", "#6610f2 #7138a8 #4a148c #cdb4db #1b003a #7b2cbf"],
         ["Roses", "#ff7ab6 #e91e63 #880e4f #ffb5c2 #ff2a85 #fe019a"],
         ["Effets", "special:gold special:silver special:bronze special:sunset special:ocean special:galaxy"]
@@ -415,6 +442,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
                 placeButton.disabled = !selectedCoords || !fresqueChargee || enregistrementEnCours;
             }
         }
+        mettreAJourBoutonBombe();
     }
 
     function startPixelRecharge() {
@@ -581,12 +609,31 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         ctx.fillRect(px, py, cellSize, cellSize);
     }
 
-    function drawBoard() {
-        for (let y = 0; y < boardHeight; y++) {
-            for (let x = 0; x < boardWidth; x++) {
-                fillPixelCell(x, y, grid[y][x]);
-            }
+    function dessinerPixelDansCalque(x, y, colorValue) {
+        if (!pixelLayerCtx || x < 0 || x >= boardWidth || y < 0 || y >= boardHeight) return;
+        if (colorValue.toLowerCase() === "#ffffff") {
+            pixelLayerCtx.clearRect(x, y, 1, 1);
+            return;
         }
+
+        if (colorValue.startsWith("special:") && typeof SPECIAL_STYLES !== "undefined" && SPECIAL_STYLES[colorValue]) {
+            const stops = SPECIAL_STYLES[colorValue].stops;
+            const gradient = pixelLayerCtx.createLinearGradient(x, y, x + 1, y + 1);
+            stops.forEach((stopColor, index) => {
+                gradient.addColorStop(index / (stops.length - 1), stopColor);
+            });
+            pixelLayerCtx.fillStyle = gradient;
+        } else {
+            pixelLayerCtx.fillStyle = colorValue;
+        }
+
+        pixelLayerCtx.fillRect(x, y, 1, 1);
+    }
+
+    function drawBoard() {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(pixelLayer, 0, 0, boardWidth, boardHeight, 0, 0, canvas.width, canvas.height);
 
         const savedPrefs = JSON.parse(localStorage.getItem("fd_preferences") || "{}");
         if (savedPrefs.grid !== false) {
@@ -604,6 +651,44 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             ctx.stroke();
         }
 
+        // le repère suit le zoom comme une couche de pixels, mais ne part jamais au serveur.
+        if (showGuide && guideImage?.complete) {
+            ctx.drawImage(guideImage, 0, 0, canvas.width, canvas.height);
+        }
+
+        if (activeBomb) {
+            const centerX = (activeBomb.x + 0.5) * cellSize;
+            const centerY = (activeBomb.y + 0.5) * cellSize;
+            const unit = cellSize / 3;
+            ctx.save();
+            ctx.fillStyle = "#111820";
+            ctx.fillRect(centerX - 2 * unit, centerY - 2 * unit, 4 * unit, 4 * unit);
+            ctx.fillStyle = "#ff6b4a";
+            ctx.fillRect(centerX - 1.5 * unit, centerY - 1.5 * unit, 3 * unit, 3 * unit);
+            ctx.fillStyle = "#f5d328";
+            ctx.fillRect(centerX, centerY - 3 * unit, 1.5 * unit, unit);
+            ctx.fillStyle = "#fff3d6";
+            ctx.fillRect(centerX + unit, centerY - 3.5 * unit, unit, unit);
+            ctx.strokeStyle = "#fff3d6";
+            ctx.lineWidth = Math.max(0.5, unit / 2);
+            ctx.strokeRect(centerX - 2 * unit, centerY - 2 * unit, 4 * unit, 4 * unit);
+            ctx.restore();
+        }
+
+        if (placementPreviewActive && selectedCoords) {
+            const px = selectedCoords.x * cellSize;
+            const py = selectedCoords.y * cellSize;
+            ctx.save();
+            ctx.globalAlpha = 0.55;
+            fillPixelCell(selectedCoords.x, selectedCoords.y, selectedColor);
+            ctx.globalAlpha = 1;
+            ctx.strokeStyle = "#fff3d6";
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([3, 2]);
+            ctx.strokeRect(px + 1, py + 1, cellSize - 2, cellSize - 2);
+            ctx.restore();
+        }
+
         if (selectedCoords) {
             ctx.strokeStyle = "#111111";
             ctx.lineWidth = 1.5;
@@ -614,6 +699,137 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
                 cellSize - 1
             );
         }
+    }
+
+    // le compte à rebours local utilise l'heure fournie par l'api pour rester juste.
+    function mettreAJourBoutonBombe() {
+        if (!activeBomb) {
+            if (bombStatus) bombStatus.hidden = true;
+            if (claimBombButton) claimBombButton.hidden = true;
+            if (bombLoginLink) bombLoginLink.hidden = true;
+            return;
+        }
+
+        const expiration = Date.parse(activeBomb.expiresAt);
+        const secondesRestantes = Number.isFinite(expiration)
+            ? Math.max(0, Math.ceil((expiration - Number(activeBomb.serverNow) - (performance.now() - bombObservedAt)) / 1000))
+            : 0;
+        if (secondesRestantes === 0) {
+            definirBombe(null);
+            void chargerBombe();
+            return;
+        }
+
+        if (bombStatus) {
+            bombStatus.hidden = false;
+            bombStatus.textContent = utilisateurConnecte
+                ? `Une bombe est tombée. Elle disparaît dans ${secondesRestantes} s.`
+                : `Une bombe est tombée. Connecte-toi pour tenter de récupérer les pixels (${secondesRestantes} s).`;
+        }
+        if (claimBombButton) {
+            claimBombButton.hidden = !utilisateurConnecte;
+            claimBombButton.disabled = claimingBomb || !fresqueOuverte || pixelStock >= maxPixelStock;
+            claimBombButton.textContent = pixelStock >= maxPixelStock ? "Réserve de pixels pleine" : `Récupérer +${activeBomb.rewardPixels} pixels`;
+        }
+        if (bombLoginLink) bombLoginLink.hidden = Boolean(utilisateurConnecte);
+    }
+
+    function declencherEffetBombe() {
+        if (!document.body.classList.contains("event-page")) return;
+        document.body.classList.remove("bomb-screen-flash");
+        requestAnimationFrame(() => document.body.classList.add("bomb-screen-flash"));
+        setTimeout(() => document.body.classList.remove("bomb-screen-flash"), 1000);
+    }
+
+    function definirBombe(bombe, effetVisuel = false) {
+        const nouvelId = bombe ? String(bombe.id) : "";
+        const ancienId = activeBomb ? String(activeBomb.id) : "";
+        activeBomb = bombe || null;
+        bombObservedAt = performance.now();
+        clearInterval(bombUiTimer);
+
+        if (activeBomb) {
+            bombUiTimer = setInterval(mettreAJourBoutonBombe, 1000);
+            if (effetVisuel && nouvelId !== ancienId) declencherEffetBombe();
+        }
+
+        mettreAJourBoutonBombe();
+        drawBoard();
+    }
+
+    async function chargerBombe(effetVisuel = false) {
+        try {
+            const reponse = await fetch(`/api/murals/${encodeURIComponent(muralSlug)}/bomb`, { cache: "no-store" });
+            const resultat = await reponse.json();
+            if (!reponse.ok) throw new Error(resultat.message || "Le largage n'a pas pu être chargé.");
+            definirBombe(resultat.bomb, effetVisuel);
+            return true;
+        } catch (_erreur) {
+            if (bombStatus && !activeBomb) {
+                bombStatus.hidden = false;
+                bombStatus.textContent = "Le prochain largage n’a pas pu être chargé.";
+            }
+            return false;
+        }
+    }
+
+    // la réserve n'est modifiée qu'après la confirmation de la transaction côté serveur.
+    async function recupererBombe() {
+        if (!activeBomb || !utilisateurConnecte || claimingBomb || !fresqueOuverte) return;
+        if (pixelStock >= maxPixelStock) {
+            message.textContent = "Ta réserve de pixels est pleine.";
+            return;
+        }
+        claimingBomb = true;
+        mettreAJourBoutonBombe();
+        try {
+            const reponse = await fetch(`/api/murals/${encodeURIComponent(muralSlug)}/bomb/${encodeURIComponent(activeBomb.id)}/claim`, {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: "{}",
+            });
+            const resultat = await reponse.json();
+            if (!reponse.ok) {
+                if (reponse.status === 401) {
+                    utilisateurConnecte = null;
+                    mettreAJourEtatConnexion(false);
+                }
+                if (reponse.status === 410) definirBombe(null);
+                else if (bombStatus) bombStatus.textContent = resultat.message || "Les pixels n'ont pas pu être récupérés.";
+                return;
+            }
+
+            syncProgressionState(resultat.progression);
+            definirBombe(null);
+            message.textContent = `Tu as récupéré ${resultat.pixelsAdded} pixels.`;
+        } catch (_erreur) {
+            if (bombStatus) bombStatus.textContent = "La récupération a échoué. Réessaie avant la fin du largage.";
+        } finally {
+            claimingBomb = false;
+            mettreAJourBoutonBombe();
+        }
+    }
+
+    if (canvas.dataset.guide && guideToggleButton) {
+        // le repère est dessiné à l'écran seulement et ne modifie pas les pixels enregistrés.
+        guideImage = new Image();
+        guideImage.addEventListener("load", drawBoard, { once: true });
+        guideImage.src = canvas.dataset.guide;
+        guideToggleButton.hidden = false;
+        guideToggleButton.addEventListener("click", () => {
+            showGuide = !showGuide;
+            guideToggleButton.setAttribute("aria-pressed", String(showGuide));
+            guideToggleButton.textContent = showGuide ? "Masquer les repères" : "Afficher les repères";
+            drawBoard();
+        });
+    }
+
+    if (canvas.dataset.pickups === "bomb") {
+        // ces vérifications récupèrent aussi les largages manqués pendant une coupure du direct.
+        void chargerBombe(true);
+        bombPollTimer = setInterval(() => { void chargerBombe(true); }, 15000);
+        claimBombButton?.addEventListener("click", recupererBombe);
     }
 
     function calculerCoutBase(x, y) {
@@ -754,6 +970,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
                 message.textContent = "Sélectionne une case dans la fresque.";
             }
         }
+        mettreAJourBoutonBombe();
     }
 
     rebuildPalette();
@@ -782,10 +999,12 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
                 grid[y].fill("#ffffff");
                 cellMeta[y].fill(null);
             }
+            pixelLayerCtx?.clearRect(0, 0, boardWidth, boardHeight);
 
             resultat.pixels.forEach((pixel) => {
                 if (pixel.x >= 0 && pixel.x < boardWidth && pixel.y >= 0 && pixel.y < boardHeight) {
                     grid[pixel.y][pixel.x] = pixel.color;
+                    dessinerPixelDansCalque(pixel.x, pixel.y, pixel.color);
                     cellMeta[pixel.y][pixel.x] = {
                         username: pixel.username || null,
                         strength: Math.max(1, Number(pixel.strength || 1))
@@ -807,6 +1026,10 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
                 muralStatus.forEach((element) => { element.textContent = "Indisponible"; });
                 if (liveStatus) liveStatus.textContent = "La fresque n’a pas pu être chargée.";
             }
+            const compteur = openingCountdowns.find((element) => element.dataset.mural === muralSlug);
+            const labelHoraire = compteur?.querySelector("[data-opening-label]");
+            if (labelHoraire) labelHoraire.textContent = "Horaire indisponible. Nouvelle tentative…";
+            if (compteur) openingTimers.set(compteur, setTimeout(chargerFresque, 15000));
             console.error("Chargement de la fresque impossible :", erreur.message);
             return false;
         } finally {
@@ -824,6 +1047,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         if (!couleurSimpleValide && !couleurSpecialeValide) return;
 
         grid[pixel.y][pixel.x] = pixel.color;
+        dessinerPixelDansCalque(pixel.x, pixel.y, pixel.color);
         cellMeta[pixel.y][pixel.x] = {
             username: pixel.username || null,
             strength: Math.max(1, Number(pixel.strength || 1))
@@ -896,6 +1120,14 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             }
         });
 
+        socketFresque.on("bomb:spawned", (bombe) => {
+            if (canvas.dataset.pickups === "bomb") definirBombe(bombe, true);
+        });
+
+        socketFresque.on("bomb:claimed", (evenement) => {
+            if (activeBomb && String(activeBomb.id) === String(evenement?.id)) definirBombe(null);
+        });
+
         socketFresque.on("mural:refresh", async (miseAJour) => {
             if (miseAJour?.slug !== muralSlug) return;
 
@@ -937,12 +1169,24 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     });
 
     // le clic place d'abord le curseur, puis le clavier peut le déplacer case par case.
+    // un clic sur la bombe récupère le bonus sans sélectionner la case qu'elle recouvre.
     canvas.addEventListener("click", (event) => {
-        if (!utilisateurConnecte || !fresqueChargee || !fresqueOuverte || enregistrementEnCours || dragMoved || Date.now() < suppressClickUntil) return;
+        if (!fresqueChargee || enregistrementEnCours || dragMoved || Date.now() < suppressClickUntil) return;
 
         const rect = canvas.getBoundingClientRect();
         const x = Math.floor(((event.clientX - rect.left) / rect.width) * boardWidth);
         const y = Math.floor(((event.clientY - rect.top) / rect.height) * boardHeight);
+
+        if (x < 0 || x >= boardWidth || y < 0 || y >= boardHeight) return;
+        if (activeBomb && Math.abs(x - activeBomb.x) <= 1 && Math.abs(y - activeBomb.y) <= 1) {
+            if (utilisateurConnecte && fresqueOuverte) void recupererBombe();
+            else if (bombStatus) {
+                bombStatus.hidden = false;
+                bombStatus.textContent = "Connecte-toi pour récupérer les pixels de cette bombe.";
+            }
+            return;
+        }
+        if (!utilisateurConnecte || !fresqueOuverte) return;
 
         if (x >= 0 && x < boardWidth && y >= 0 && y < boardHeight) {
             selectedCoords = { x, y };
@@ -1058,11 +1302,14 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     function ouvrirConfirmationPose() {
         if (!utilisateurConnecte || !fresqueChargee || !fresqueOuverte || !selectedCoords || enregistrementEnCours || pixelStock <= 0 || !confirmationDialog) return;
 
-        // le dialogue montre la case et sa couleur avant toute écriture dans la base.
+        // l'aperçu est dessiné sur la case, sans modifier la grille avant l'accord du serveur.
+        placementPreviewActive = true;
+        drawBoard();
+
         const couleurSpeciale = typeof SPECIAL_STYLES !== "undefined" ? SPECIAL_STYLES[selectedColor] : null;
         const meta = cellMeta[selectedCoords.y]?.[selectedCoords.x];
         const infoAuteur = meta?.username ? ` (occupée par ${meta.username})` : "";
-        confirmationDescription.textContent = `Tu vas modifier la case (${selectedCoords.x}, ${selectedCoords.y})${infoAuteur} avec cette couleur :`;
+        confirmationDescription.textContent = `Aperçu en transparence sur la case (${selectedCoords.x}, ${selectedCoords.y})${infoAuteur}. Confirme pour poser le pixel :`;
         confirmationColorPreview.style.background = couleurSpeciale ? couleurSpeciale.css : selectedColor;
         confirmationColorLabel.textContent = couleurSpeciale ? couleurSpeciale.label : selectedColor.toUpperCase();
         renderReinforceChoices();
@@ -1111,6 +1358,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             const resultat = await reponse.json();
 
             if (!reponse.ok) {
+                placementPreviewActive = false;
                 if (reponse.status === 401) {
                     utilisateurConnecte = null;
                     selectedCoords = null;
@@ -1126,10 +1374,12 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             }
 
             grid[caseChoisie.y][caseChoisie.x] = resultat.pixel.color;
+            dessinerPixelDansCalque(caseChoisie.x, caseChoisie.y, resultat.pixel.color);
             cellMeta[caseChoisie.y][caseChoisie.x] = {
                 username: resultat.pixel.username || utilisateurConnecte?.username || null,
                 strength: Math.max(1, Number(resultat.pixel.strength || 1))
             };
+            placementPreviewActive = false;
 
             if (resultat.progression) {
                 syncProgressionState(resultat.progression);
@@ -1146,9 +1396,12 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             jouerSonPosePixel();
             canvas.focus({ preventScroll: true });
         } catch (_erreur) {
+            placementPreviewActive = false;
             message.textContent = "Le pixel n'a pas pu être enregistré. Vérifie ta connexion et réessaie.";
         } finally {
             enregistrementEnCours = false;
+            placementPreviewActive = false;
+            drawBoard();
 
             if (!utilisateurConnecte) {
                 mettreAJourEtatConnexion(false);
@@ -1165,30 +1418,44 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     confirmationDialog?.addEventListener("close", () => {
         if (utilisateurConnecte) canvas.focus({ preventScroll: true });
     });
-    cancelPlacementButton?.addEventListener("click", () => confirmationDialog?.close("cancel"));
+    function annulerApercuPose() {
+        placementPreviewActive = false;
+        drawBoard();
+        confirmationDialog?.close("cancel");
+        if (utilisateurConnecte) canvas.focus({ preventScroll: true });
+    }
+    cancelPlacementButton?.addEventListener("click", annulerApercuPose);
+    confirmationDialog?.addEventListener("cancel", () => {
+        placementPreviewActive = false;
+        drawBoard();
+    });
     confirmPlacementButton?.addEventListener("click", () => {
         confirmationDialog?.close("confirm");
         enregistrerPixel();
     });
 }
 
-const featuredMural = openingCountdown?.dataset.mural;
-if (featuredMural) {
+openingCountdowns.forEach((compteur) => {
+    const slug = compteur.dataset.mural;
+    if (!slug || slug === canvas?.dataset.mural) return;
+
     async function chargerHoraireEvenement() {
         try {
-            const response = await fetch(`/api/murals/${encodeURIComponent(featuredMural)}/status`);
-            if (!response.ok) return false;
+            const response = await fetch(`/api/murals/${encodeURIComponent(slug)}/status`, { cache: "no-store" });
+            if (!response.ok) throw new Error("L'état de la fresque n'a pas pu être chargé.");
             const { mural } = await response.json();
             afficherCompteARebours(mural, chargerHoraireEvenement);
             return true;
         } catch (_error) {
+            const label = compteur.querySelector("[data-opening-label]");
+            if (label) label.textContent = "Horaire indisponible. Nouvelle tentative…";
+            openingTimers.set(compteur, setTimeout(chargerHoraireEvenement, 15000));
             return false;
         }
     }
-    chargerHoraireEvenement().then((success) => {
-        if (!success && openingLabel) openingLabel.textContent = "L’horaire n’a pas pu être chargé.";
-    });
-}
+
+    void chargerHoraireEvenement();
+});
 
 // Aperçu de la fresque sur la page d'accueil
 const homePreviewCanvas = document.querySelector("#home-mural-preview");

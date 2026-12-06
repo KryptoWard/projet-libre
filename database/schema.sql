@@ -69,6 +69,7 @@ CREATE TABLE IF NOT EXISTS murals (
     height SMALLINT UNSIGNED NOT NULL,
     is_open TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
     opens_at_utc DATETIME NULL DEFAULT NULL,
+    closes_at_utc DATETIME NULL DEFAULT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY murals_slug_unique (slug),
@@ -79,8 +80,11 @@ CREATE TABLE IF NOT EXISTS murals (
 INSERT IGNORE INTO murals (slug, name, width, height, is_open)
 VALUES ('main', 'Fresque principale', 250, 120, 1);
 
-INSERT IGNORE INTO murals (slug, name, width, height, is_open, opens_at_utc)
-VALUES ('forest', 'La Clairière des lucioles', 100, 100, 1, '2026-12-06 23:00:00');
+INSERT IGNORE INTO murals (slug, name, width, height, is_open, opens_at_utc, closes_at_utc)
+VALUES ('forest', 'La Clairière des lucioles', 100, 100, 1, '2026-12-06 23:00:00', '2026-12-13 23:00:00');
+
+INSERT IGNORE INTO murals (slug, name, width, height, is_open, opens_at_utc, closes_at_utc)
+VALUES ('traversee-aventureuse', 'Traversée aventureuse', 400, 300, 1, '2026-12-06 20:00:00', '2026-12-13 20:00:00');
 
 -- chaque ligne garde la couleur et l'auteur de la dernière pose sur une case.
 CREATE TABLE IF NOT EXISTS mural_pixels (
@@ -99,6 +103,27 @@ CREATE TABLE IF NOT EXISTS mural_pixels (
         ON DELETE CASCADE,
     CONSTRAINT mural_pixels_user_fk
         FOREIGN KEY (user_id) REFERENCES users (id)
+        ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS mural_pickups (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    mural_id BIGINT UNSIGNED NOT NULL,
+    x SMALLINT UNSIGNED NOT NULL,
+    y SMALLINT UNSIGNED NOT NULL,
+    reward_pixels SMALLINT UNSIGNED NOT NULL DEFAULT 5,
+    created_at DATETIME NOT NULL,
+    expires_at DATETIME NOT NULL,
+    claimed_by BIGINT UNSIGNED NULL,
+    claimed_at DATETIME NULL,
+    PRIMARY KEY (id),
+    KEY mural_pickups_mural_created_idx (mural_id, created_at),
+    KEY mural_pickups_active_idx (mural_id, expires_at, claimed_at),
+    CONSTRAINT mural_pickups_mural_fk
+        FOREIGN KEY (mural_id) REFERENCES murals (id)
+        ON DELETE CASCADE,
+    CONSTRAINT mural_pickups_user_fk
+        FOREIGN KEY (claimed_by) REFERENCES users (id)
         ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

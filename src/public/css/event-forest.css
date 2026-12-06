@@ -1,4 +1,4 @@
-/* Bouton forêt enchantée de la page d'accueil. */
+/* Les deux événements utilisent leurs bannières sur l'accueil. */
 .events-column .card-event-featured {
     display: block;
     width: 100%;
@@ -52,4 +52,67 @@
 .event-countdown [data-opening-label] {
     color: var(--text-muted);
     font-size: 12px;
+}
+
+.guide-toggle,
+.claim-bomb-button,
+.bomb-login {
+    display: block;
+    width: 100%;
+    margin: 0 0 10px;
+    padding: 9px 11px;
+    color: var(--text-main);
+    background: var(--bg-surface-alt);
+    border: 2px solid var(--border-subtle);
+    font: inherit;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.guide-toggle[hidden],
+.claim-bomb-button[hidden],
+.bomb-login[hidden] {
+    display: none;
+}
+
+.guide-toggle:hover,
+.claim-bomb-button:hover,
+.bomb-login:hover {
+    color: var(--text-dark);
+    background: var(--accent);
+}
+
+.guide-toggle[aria-pressed="true"] {
+    border-color: var(--gold);
+}
+
+.bomb-status {
+    margin: 0 0 8px;
+    padding: 8px 10px;
+    color: var(--text-main);
+    background: var(--bg-surface-alt);
+    border-left: 3px solid var(--accent);
+}
+
+/* la lumière change brièvement l'écran sans modifier la fresque. */
+.event-page.bomb-screen-flash::after {
+    position: fixed;
+    z-index: 1000;
+    inset: 0;
+    pointer-events: none;
+    content: "";
+    background: linear-gradient(135deg, rgb(57 170 198 / 30%), transparent 55%, rgb(245 211 40 / 24%));
+    animation: bomb-screen-flash 900ms ease-out forwards;
+}
+
+@keyframes bomb-screen-flash {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .event-page.bomb-screen-flash::after {
+        animation-duration: 250ms;
+    }
 }

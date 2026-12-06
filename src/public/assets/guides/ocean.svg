@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <g stroke="#f3e8c9" stroke-width="2" stroke-linejoin="miter" stroke-linecap="square">
+    <circle cx="200" cy="53" r="23" fill="#f5d328" fill-opacity=".2"/>
+    <path fill="#f5f0dd" fill-opacity=".16" d="M195 72v66h-63l63-66zm11 0v66h58l-58-66z"/>
+    <path fill="#9ed9e2" fill-opacity=".14" d="M134 143h128l-19 26h-88z"/>
+    <path fill="none" d="M100 176h199m-177 8h154m-167 9h180M45 225h117m26 0h48m27 0h91m-264 11h58m31 0h92m25 0h64m-255 11h112m28 0h102m-244 11h55m27 0h146"/>
+    <path fill="#28768b" fill-opacity=".2" d="M290 202h43v-13h12v13h17v8h-72z"/>
+    <path fill="#8d5a3b" fill-opacity=".2" d="M301 192h35v-10h-9v-8h-9v8h-9v5h-8z"/>
+    <path fill="none" d="M305 183h12v9h-12zm12 0h12v9h-12zm-12 4 6 5m18-9-6 9"/>
+    <path fill="#5f9c56" fill-opacity=".2" d="M286 202v-16h9v-11h8v-7h8v7h7v-9h9v9h8v8h8v19z"/>
+    <path fill="#8d5a3b" fill-opacity=".2" d="M55 220h31v-9h11v9h25v8H55z"/>
+    <path fill="#f5d328" fill-opacity=".2" d="M64 210h28l-5 5H69z"/>
+  </g>
+</svg>

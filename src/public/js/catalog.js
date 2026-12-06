@@ -134,6 +134,13 @@ const STORE_PACKS = [
         colors: ["#bfd78a", "#583d2c", "#ffe167"]
     },
     {
+        id: "pack_ocean",
+        name: "Mer et Océan",
+        description: "Des bleus profonds, des reflets clairs et une touche d'or pour les scènes marines.",
+        price: 150,
+        colors: ["#0b2545", "#126782", "#2c9cb5", "#83d5e1", "#f3f4e8", "special:gold"]
+    },
+    {
         id: "pack_gradient",
         name: "Pack Dégradés Arc-en-ciel",
         description: "3 cases dégradées bicolores pour des effets lumineux.",

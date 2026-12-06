@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fight &amp; Draw | Traversée aventureuse</title>
+    <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
+    <link rel="stylesheet" href="public/css/style.css?v=20261205-ocean-event">
+    <link rel="stylesheet" href="public/css/event-forest.css?v=20261205-ocean-event">
+</head>
+<body class="canvas-fullscreen-page event-page">
+    <header class="topbar">
+        <a href="accueil.html" class="back-link">&larr; Accueil</a>
+
+        <div class="brand">
+            <img class="nav-logo" src="public/assets/logo.svg" alt="Logo Fight &amp; Draw">
+            <h1>Traversée aventureuse</h1>
+        </div>
+
+        <div class="topbar-right">
+            <p class="status" data-mural-status>Chargement…</p>
+            <button class="nav-toggle burger-always" type="button" aria-expanded="false" aria-controls="topbar-menus" aria-label="Ouvrir le menu">
+                <span class="burger-icon" aria-hidden="true"></span>
+                <span class="nav-toggle-label">Menu</span>
+            </button>
+        </div>
+
+        <div class="topbar-drawer" id="topbar-menus">
+            <p class="drawer-status" data-mural-status>Chargement…</p>
+            <nav class="main-nav" aria-label="Navigation principale">
+                <ul>
+                    <li><a href="accueil.html">Accueil</a></li>
+                    <li><a href="index.html">Jouer</a></li>
+                    <li><a href="store.html">Boutique</a></li>
+                    <li><a href="inventory.html">Inventaire</a></li>
+                    <li><a href="ranking.html">Classement</a></li>
+                    <li><a href="equipe.html">Clans</a></li>
+                </ul>
+            </nav>
+
+            <nav class="user-nav" aria-label="Compte et paramètres">
+                <ul>
+                    <li><a href="connection.html" class="nav-cta">Se connecter</a></li>
+                    <li><a href="parametres.html">Paramètres</a></li>
+                    <li><a href="#notifications" aria-label="Notifications">Notifs</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main class="fullscreen-board event-fullscreen-board" aria-label="Traversée aventureuse">
+        <div class="canvas-viewport event-viewport is-locked">
+            <canvas id="pixel-board" data-mural="traversee-aventureuse" data-width="400" data-height="300"
+                data-guide="public/assets/guides/ocean.svg" data-pickups="bomb"
+                tabindex="0" aria-label="Grille de pixels de Traversée aventureuse"
+                aria-describedby="selection-message"
+                aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Enter"></canvas>
+        </div>
+
+        <div class="zoom-controls" aria-label="Contrôles du zoom">
+            <button id="zoom-in" type="button" title="Zoomer (+)">+</button>
+            <span id="zoom-level">100%</span>
+            <button id="zoom-out" type="button" title="Dézoomer (-)">&minus;</button>
+            <button id="zoom-reset" type="button" title="Recentrer">Recentrer</button>
+        </div>
+
+        <button id="toggle-controls-btn" class="toggle-controls-btn" type="button" aria-expanded="true">
+            Masquer la palette
+        </button>
+
+        <aside id="controls-panel" class="controls floating-controls is-locked" aria-label="Commandes">
+            <div class="controls-header">
+                <h2>Commandes</h2>
+                <button id="close-controls-btn" class="controls-close-btn" type="button" aria-label="Fermer les commandes">&times;</button>
+            </div>
+            <div class="event-opening event-countdown" data-opening-countdown data-mural="traversee-aventureuse" aria-live="polite">
+                <span data-opening-label>Chargement de l’horaire…</span>
+                <strong data-opening-remaining role="timer" hidden></strong>
+            </div>
+            <div id="auth-lock-notice" class="controls-lock-notice">
+                <p>Connecte-toi pour poser un pixel sur la fresque.</p>
+                <a href="connection.html" class="auth-continue">Se connecter</a>
+            </div>
+            <div id="pixel-stock-box" class="pixel-stock-box" hidden>
+                <p class="stock-count">Réserve · <strong id="pixel-stock">5</strong> / <span id="pixel-stock-max">1000</span> pixels</p>
+                <p id="stock-timer" class="stock-timer">Prochain pixel dans 10 s</p>
+            </div>
+            <p id="selection-message" class="hint" aria-live="polite">Chargement de la fresque…</p>
+            <p id="live-status" class="live-status" role="status">Connexion en direct…</p>
+            <p id="bomb-status" class="bomb-status" role="status" hidden></p>
+            <button id="claim-bomb" class="claim-bomb-button" type="button" hidden>Récupérer +5 pixels</button>
+            <a id="bomb-login" class="bomb-login" href="connection.html" hidden>Connecte-toi pour récupérer les pixels</a>
+            <button id="toggle-guide" class="guide-toggle" type="button" aria-pressed="false" hidden>Afficher les repères</button>
+
+            <fieldset id="palette" class="palette">
+                <legend>Couleur du pixel</legend>
+            </fieldset>
+
+            <button id="place-pixel" class="place-button" type="button" disabled>Connexion requise</button>
+            <p class="prototype-note">Flèches : déplacer la case · Entrée : poser · Molette ou 2 doigts : zoomer · Glisser : déplacer la fresque</p>
+        </aside>
+    </main>
+
+    <dialog id="pixel-confirmation" class="pixel-confirmation" aria-labelledby="pixel-confirmation-title" aria-describedby="pixel-confirmation-description confirmation-color-label">
+        <h2 id="pixel-confirmation-title">Confirmer la pose</h2>
+        <p id="pixel-confirmation-description">Confirme la couleur de la case sélectionnée.</p>
+        <p class="confirmation-color">
+            <span id="confirmation-color-preview" class="confirmation-color-preview" aria-hidden="true"></span>
+            <span id="confirmation-color-label"></span>
+        </p>
+        <div id="reinforce-box" class="reinforce-box">
+            <p id="reinforce-label" class="reinforce-label">Solidification</p>
+            <div id="reinforce-options" class="reinforce-options"></div>
+            <p id="placement-cost-summary" class="placement-cost-summary">Coût · 1 pixel</p>
+        </div>
+        <div class="confirmation-actions">
+            <button id="cancel-pixel-placement" class="confirmation-cancel" type="button">Annuler</button>
+            <button id="confirm-pixel-placement" class="confirmation-submit" type="button" autofocus>Confirmer la pose</button>
+        </div>
+    </dialog>
+
+    <script src="/api/socket.io/socket.io.js?v=20261202e"></script>
+    <script src="public/js/catalog.js?v=20261205-ocean-event"></script>
+    <script src="public/js/main.js?v=20261205-ocean-event"></script>
+</body>
+</html>

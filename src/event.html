@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fight &amp; Draw | La Clairière des lucioles</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css?v=20261205-mobile-palette">
-    <link rel="stylesheet" href="public/css/event-forest.css?v=20261205-event-fullscreen">
+    <link rel="stylesheet" href="public/css/style.css?v=20261205-ocean-event">
+    <link rel="stylesheet" href="public/css/event-forest.css?v=20261205-ocean-event">
 </head>
-<body class="canvas-fullscreen-page">
+<body class="canvas-fullscreen-page event-page">
     <header class="topbar">
         <a href="accueil.html" class="back-link">&larr; Accueil</a>
 
@@ -50,7 +50,7 @@
 
     <main class="fullscreen-board event-fullscreen-board" aria-label="La Clairière des lucioles">
         <div class="canvas-viewport event-viewport is-locked">
-            <canvas id="pixel-board" data-mural="forest" data-width="100" data-height="100"
+            <canvas id="pixel-board" data-mural="forest" data-width="100" data-height="100" data-guide="public/assets/guides/forest.svg"
                 tabindex="0" aria-label="Grille de pixels de La Clairière des lucioles"
                 aria-describedby="selection-message"
                 aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Enter"></canvas>
@@ -87,6 +87,8 @@
             <p id="selection-message" class="hint" aria-live="polite">Chargement de la fresque…</p>
             <p id="live-status" class="live-status" role="status">Connexion en direct…</p>
 
+            <button id="toggle-guide" class="guide-toggle" type="button" aria-pressed="false" hidden>Afficher les repères</button>
+
             <fieldset id="palette" class="palette">
                 <legend>Couleur du pixel</legend>
             </fieldset>
@@ -115,7 +117,7 @@
     </dialog>
 
     <script src="/api/socket.io/socket.io.js?v=20261202e"></script>
-    <script src="public/js/catalog.js?v=20261205-forest"></script>
-    <script src="public/js/main.js?v=20261205-event-fullscreen"></script>
+    <script src="public/js/catalog.js?v=20261205-ocean-event"></script>
+    <script src="public/js/main.js?v=20261205-ocean-event"></script>
 </body>
 </html>

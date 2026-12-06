@@ -40,13 +40,16 @@ function creerRouteurMural(io) {
 		);
 	}
 
-	async function lireFresque(connexion, slug) {
+	// l'api compare les dates à utc pour que l'heure de la machine ne change pas le calendrier.
+	async function lireFresque(connexion, slug, verrouiller = false) {
 		const [fresques] = await connexion.execute(
 			`SELECT id, slug, width, height, is_open,
 				opens_at_utc > UTC_TIMESTAMP(3) AS is_scheduled,
+				closes_at_utc <= UTC_TIMESTAMP(3) AS is_ended,
 				DATE_FORMAT(opens_at_utc, '%Y-%m-%dT%H:%i:%sZ') AS opens_at,
+				DATE_FORMAT(closes_at_utc, '%Y-%m-%dT%H:%i:%sZ') AS closes_at,
 				TIMESTAMPDIFF(MICROSECOND, '1970-01-01 00:00:00', UTC_TIMESTAMP(3)) DIV 1000 AS server_now
-			FROM murals WHERE slug = ? LIMIT 1`,
+			FROM murals WHERE slug = ? LIMIT 1${verrouiller ? " FOR UPDATE" : ""}`,
 			[slug],
 		);
 		return fresques[0];
@@ -54,16 +57,215 @@ function creerRouteurMural(io) {
 
 	function decrireFresque(fresque) {
 		const isScheduled = Boolean(fresque.is_open && fresque.is_scheduled);
+		const isEnded = Boolean(fresque.closes_at && fresque.is_ended);
 		return {
 			slug: fresque.slug,
 			width: fresque.width,
 			height: fresque.height,
-			isOpen: Boolean(fresque.is_open) && !isScheduled,
+			isOpen: Boolean(fresque.is_open) && !isScheduled && !isEnded,
 			isScheduled,
+			isEnded,
 			opensAt: fresque.opens_at,
+			closesAt: fresque.closes_at,
 			serverNow: Number(fresque.server_now),
 		};
 	}
+
+	function decrireBombe(bombe, serverNow) {
+		if (!bombe) return null;
+		return {
+			id: String(bombe.id),
+			x: Number(bombe.x),
+			y: Number(bombe.y),
+			rewardPixels: Number(bombe.reward_pixels),
+			expiresAt: bombe.expires_at,
+			serverNow: Number(serverNow),
+		};
+	}
+
+	// le verrou sur la fresque empêche deux visites simultanées de créer deux bombes.
+	routeur.get("/:slug/bomb", async (req, res) => {
+		res.set("Cache-Control", "no-store");
+		if (req.params.slug !== "traversee-aventureuse") {
+			return res.status(404).json({ message: "Aucun largage n'est prévu sur cette fresque." });
+		}
+
+		let connexion;
+		let transactionOuverte = false;
+		let bombeCreee = null;
+		try {
+			connexion = await db.getConnection();
+			await connexion.beginTransaction();
+			transactionOuverte = true;
+
+			const fresque = await lireFresque(connexion, req.params.slug, true);
+			if (!fresque) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(404).json({ message: "Cette fresque n'existe pas." });
+			}
+
+			const etat = decrireFresque(fresque);
+			if (!etat.isOpen) {
+				await connexion.commit();
+				transactionOuverte = false;
+				return res.json({ bomb: null, mural: etat });
+			}
+
+			// les anciennes bombes restent en historique pour garder le délai entre deux apparitions.
+			const [bombesActives] = await connexion.execute(
+				`SELECT id, x, y, reward_pixels,
+					DATE_FORMAT(expires_at, '%Y-%m-%dT%H:%i:%sZ') AS expires_at
+				FROM mural_pickups
+				WHERE mural_id = ? AND claimed_at IS NULL AND expires_at > UTC_TIMESTAMP(3)
+				ORDER BY id DESC LIMIT 1`,
+				[fresque.id],
+			);
+
+			let bombe = bombesActives[0];
+			if (!bombe) {
+				const [dernieresBombes] = await connexion.execute(
+					`SELECT TIMESTAMPDIFF(MICROSECOND, '1970-01-01 00:00:00', created_at) DIV 1000 AS created_at_ms
+					FROM mural_pickups WHERE mural_id = ? ORDER BY id DESC LIMIT 1`,
+					[fresque.id],
+				);
+				const dernierLargage = dernieresBombes[0]
+					? Number(dernieresBombes[0].created_at_ms)
+					: Date.parse(etat.opensAt);
+				const pretAApparaitre = Number.isFinite(dernierLargage)
+					&& etat.serverNow - dernierLargage >= 5 * 60 * 1000;
+
+				if (pretAApparaitre) {
+					const x = crypto.randomInt(Number(fresque.width));
+					const y = crypto.randomInt(Number(fresque.height));
+					const [insertion] = await connexion.execute(
+						`INSERT INTO mural_pickups (mural_id, x, y, reward_pixels, created_at, expires_at)
+						VALUES (?, ?, ?, 5, UTC_TIMESTAMP(3), DATE_ADD(UTC_TIMESTAMP(3), INTERVAL 30 SECOND))`,
+						[fresque.id, x, y],
+					);
+					const [nouvellesBombes] = await connexion.execute(
+						`SELECT id, x, y, reward_pixels,
+							DATE_FORMAT(expires_at, '%Y-%m-%dT%H:%i:%sZ') AS expires_at
+						FROM mural_pickups WHERE id = ? LIMIT 1`,
+						[insertion.insertId],
+					);
+					bombe = nouvellesBombes[0];
+					bombeCreee = decrireBombe(bombe, etat.serverNow);
+				}
+			}
+
+			await connexion.commit();
+			transactionOuverte = false;
+			if (bombeCreee) io.to(`mural:${req.params.slug}`).emit("bomb:spawned", bombeCreee);
+			return res.json({ bomb: decrireBombe(bombe, etat.serverNow), mural: etat });
+		} catch (error) {
+			if (connexion && transactionOuverte) await connexion.rollback().catch(() => {});
+			console.error("Lecture du largage impossible :", error.code || "erreur base de données");
+			return res.status(500).json({ message: "Le largage n'a pas pu être chargé." });
+		} finally {
+			if (connexion) connexion.release();
+		}
+	});
+
+	routeur.post("/:slug/bomb/:bombId/claim", async (req, res) => {
+		res.set("Cache-Control", "no-store");
+		if (req.params.slug !== "traversee-aventureuse") {
+			return res.status(404).json({ message: "Aucun largage n'est prévu sur cette fresque." });
+		}
+
+		const jeton = lireCookie(req, "fnd_session");
+		if (!jeton) return res.status(401).json({ message: "Connecte-toi pour récupérer les pixels." });
+		if (!/^\d+$/.test(req.params.bombId)) {
+			return res.status(400).json({ message: "Cette bombe n'est pas disponible." });
+		}
+
+		const empreinte = crypto.createHash("sha256").update(jeton).digest("hex");
+		let connexion;
+		let transactionOuverte = false;
+		try {
+			connexion = await db.getConnection();
+			await connexion.beginTransaction();
+			transactionOuverte = true;
+
+			const [sessions] = await connexion.execute(
+				"SELECT users.id FROM user_sessions JOIN users ON users.id = user_sessions.user_id WHERE user_sessions.token_hash = ? AND user_sessions.expires_at > UTC_TIMESTAMP() LIMIT 1",
+				[empreinte],
+			);
+			const utilisateur = sessions[0];
+			if (!utilisateur) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(401).json({ message: "Ta session a expiré. Reconnecte-toi." });
+			}
+
+			const fresque = await lireFresque(connexion, req.params.slug, true);
+			if (!fresque) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(404).json({ message: "Cette fresque n'existe pas." });
+			}
+			const etat = decrireFresque(fresque);
+			if (!etat.isOpen) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(403).json({ message: "Cette fresque n'accepte plus de récupération." });
+			}
+
+			// la ligne verrouillée garantit qu'un largage ne peut être réclamé qu'une fois.
+			const [bombes] = await connexion.execute(
+				`SELECT id, reward_pixels, claimed_at,
+					expires_at <= UTC_TIMESTAMP(3) AS is_expired
+				FROM mural_pickups
+				WHERE id = ? AND mural_id = ? FOR UPDATE`,
+				[req.params.bombId, fresque.id],
+			);
+			const bombe = bombes[0];
+			if (!bombe || bombe.claimed_at || Number(bombe.is_expired)) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(410).json({ message: "Cette bombe a déjà été récupérée ou a disparu." });
+			}
+
+			const { ligne, idsAchats, maintenant } = await synchroniserProgressionUtilisateur(connexion, utilisateur.id);
+			const stockActuel = Number(ligne.pixel_stock || 0);
+			if (stockActuel >= MAX_PIXEL_STOCK) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(409).json({ message: "Ta réserve de pixels est déjà pleine." });
+			}
+
+			const pixelsAjoutes = Math.min(Number(bombe.reward_pixels), MAX_PIXEL_STOCK - stockActuel);
+			const nouveauStock = stockActuel + pixelsAjoutes;
+			const nouveauTimestamp = nouveauStock >= MAX_PIXEL_STOCK
+				? maintenant
+				: Number(ligne.stock_updated_ms || maintenant);
+			// l'ajout de pixels et la fermeture de la bombe sont enregistrés ensemble.
+			await connexion.execute(
+				"UPDATE user_progression SET pixel_stock = ?, stock_updated_ms = ? WHERE user_id = ?",
+				[nouveauStock, nouveauTimestamp, utilisateur.id],
+			);
+			await connexion.execute(
+				"UPDATE mural_pickups SET claimed_by = ?, claimed_at = UTC_TIMESTAMP(3) WHERE id = ?",
+				[utilisateur.id, bombe.id],
+			);
+			await connexion.commit();
+			transactionOuverte = false;
+
+			ligne.pixel_stock = nouveauStock;
+			ligne.stock_updated_ms = nouveauTimestamp;
+			io.to(`mural:${req.params.slug}`).emit("bomb:claimed", { id: String(bombe.id) });
+			return res.json({
+				pixelsAdded: pixelsAjoutes,
+				progression: construireEtatProgression(ligne, idsAchats, maintenant),
+			});
+		} catch (error) {
+			if (connexion && transactionOuverte) await connexion.rollback().catch(() => {});
+			console.error("Récupération du largage impossible :", error.code || "erreur base de données");
+			return res.status(500).json({ message: "Les pixels n'ont pas pu être récupérés." });
+		} finally {
+			if (connexion) connexion.release();
+		}
+	});
 
 	routeur.get("/:slug/status", async (req, res) => {
 		res.set("Cache-Control", "no-store");
@@ -153,7 +355,7 @@ function creerRouteurMural(io) {
 				transactionOuverte = false;
 				return res.status(404).json({ message: "Cette fresque n'existe pas." });
 			}
-			if (!fresque.is_open) {
+			if (!fresque.is_open || fresque.is_ended) {
 				await connexion.rollback();
 				transactionOuverte = false;
 				return res.status(403).json({ code: "MURAL_CLOSED", message: "Cette fresque est fermée aux nouvelles poses." });

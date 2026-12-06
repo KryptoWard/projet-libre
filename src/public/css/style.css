@@ -1364,18 +1364,20 @@ footer p {
 }
 
 .pixel-confirmation {
-    width: min(440px, calc(100% - 32px));
+    width: min(390px, calc(100% - 32px));
     max-width: none;
     margin: auto;
-    padding: 22px;
+    padding: 18px;
     color: var(--text-main);
-    background: var(--bg-surface);
-    border: 2px solid var(--border-strong);
-    box-shadow: 5px 5px 0 var(--shadow-hard);
+    background: color-mix(in srgb, var(--bg-surface) 74%, transparent);
+    border: 1px solid color-mix(in srgb, var(--border-strong) 65%, transparent);
+    box-shadow: 0 12px 38px rgba(0, 0, 0, 0.26);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
 }
 
 .pixel-confirmation::backdrop {
-    background: rgba(0, 0, 0, 0.72);
+    background: rgba(0, 0, 0, 0.14);
 }
 
 .pixel-confirmation h2 {
