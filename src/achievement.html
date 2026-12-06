@@ -3,42 +3,102 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fight &amp; Draw — Fresque principale</title>
+    <title>Fight &amp; Draw | Trophées et succès</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css?v=20261205-mobile-palette">
+    <link rel="stylesheet" href="public/css/style.css?v=20261206">
 </head>
 <body>
-    <header class="topbar">
-        <a href="accueil.html" class="back-link">&larr; Accueil</a>
-
-        <div class="brand">
+    <header class="site-topbar">
+        <a href="accueil.html" class="brand-home">
             <img class="nav-logo" src="public/assets/logo.svg" alt="Logo Fight &amp; Draw">
-            <h1>Mode Solo</h1>
+            <span>Fight &amp; Draw</span>
+        </a>
+
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="topbar-menus" aria-label="Ouvrir le menu">
+            <span class="burger-icon" aria-hidden="true"></span>
+            <span class="nav-toggle-label">Menu</span>
+        </button>
+
+        <div class="topbar-menus" id="topbar-menus">
+            <nav class="main-nav" aria-label="Navigation principale">
+                <ul>
+                    <li><a href="index.html">Jouer</a></li>
+                    <li><a href="store.html">Boutique</a></li>
+                    <li><a href="inventory.html">Inventaire</a></li>
+                    <li><a href="ranking.html">Classement</a></li>
+                    <li><a href="equipe.html">Clans</a></li>
+                </ul>
+            </nav>
+
+            <nav class="user-nav" aria-label="Compte et paramètres">
+                <ul>
+                    <li><a href="connection.html" class="nav-cta">Se connecter</a></li>
+                    <li><a href="parametres.html">Paramètres</a></li>
+                    <li><a href="#notifications" aria-label="Notifications">Notifs</a></li>
+                </ul>
+            </nav>
         </div>
     </header>
 
-    <main class="layout">
-        <section class="board-panel" aria-label="Fresque principale">
-            <div class="panel-heading">
-                <h2>Grille</h2>
-                <p class="board-size">100 &times; 100</p>
+    <main class="page-shell">
+        <div class="page-header">
+            <div>
+                <h1>Trophées et succès</h1>
+                <p class="store-reward-hint">Débloque des trophées uniques et évolutifs pour gagner des pièces et des titres spéciaux à équiper sur ton profil.</p>
             </div>
-            <div class="canvas-wrapper">
-                <canvas id="pixel-board" width="200" height="200" aria-label="Grille de pixels"></canvas>
+            <div class="store-header-right">
+                <p id="trophies-balance" class="store-balance">
+                    <a href="connection.html" class="store-login-link">Connectez-vous pour réclamer vos récompenses</a>
+                </p>
+                <a href="inventory.html" class="back-link">Mon profil</a>
+                <a href="accueil.html" class="back-link">Accueil</a>
+            </div>
+        </div>
+
+        <div id="trophies-lock-notice" class="controls-lock-notice profile-lock-banner" hidden>
+            <p>Connecte-toi pour suivre automatiquement ta progression et réclamer tes pièces et titres spéciaux.</p>
+            <a href="connection.html" class="auth-continue">Se connecter</a>
+        </div>
+
+        <section class="page-content profile-section-card" aria-label="Résumé des trophées">
+            <div class="stats-grid">
+                <article class="stat-tile stat-tile-accent">
+                    <span class="stat-label">Paliers validés</span>
+                    <strong id="trophy-stat-claimed" class="stat-value">0 / 31</strong>
+                    <span id="trophy-stat-percent" class="stat-sub">0 % complété</span>
+                </article>
+                <article class="stat-tile stat-tile-gold">
+                    <span class="stat-label">À réclamer</span>
+                    <strong id="trophy-stat-ready" class="stat-value">0</strong>
+                    <span class="stat-sub">Récompenses disponibles</span>
+                </article>
+                <article class="stat-tile">
+                    <span class="stat-label">Pièces de trophées</span>
+                    <strong id="trophy-stat-coins" class="stat-value">0</strong>
+                    <span id="trophy-stat-coins-max" class="stat-sub">sur 0 pièces au total</span>
+                </article>
+                <article class="stat-tile">
+                    <span class="stat-label">Titres spéciaux</span>
+                    <strong id="trophy-stat-titles" class="stat-value">0 / 14</strong>
+                    <span class="stat-sub">Équipables sur Inventaire</span>
+                </article>
             </div>
         </section>
 
-        <aside class="controls" aria-label="Commandes">
-            <h2>Commandes</h2>
-            <p id="selection-message" class="hint">Sélectionne une case dans la fresque.</p>
+        <nav id="trophies-tabs" class="store-tabs" aria-label="Catégories de trophées">
+            <button type="button" class="store-tab is-active" data-trophy-filter="all">Tout</button>
+            <button type="button" class="store-tab" data-trophy-filter="ready">Prêts à réclamer</button>
+            <button type="button" class="store-tab" data-trophy-filter="evolving">Évolutifs</button>
+            <button type="button" class="store-tab" data-trophy-filter="single">Uniques</button>
+            <button type="button" class="store-tab" data-trophy-filter="fresque">Fresque</button>
+            <button type="button" class="store-tab" data-trophy-filter="boutique">Boutique</button>
+            <button type="button" class="store-tab" data-trophy-filter="evenements">Évènements</button>
+            <button type="button" class="store-tab" data-trophy-filter="communaute">Communauté</button>
+        </nav>
 
-            <fieldset id="palette" class="palette">
-                <legend>Couleur du pixel</legend>
-            </fieldset>
+        <p id="trophies-feedback" class="form-message store-feedback" role="status" aria-live="polite" hidden></p>
 
-            <button id="place-pixel" class="place-button" type="button" disabled>Poser le pixel</button>
-            <p class="prototype-note">Aperçu local — la sauvegarde serveur arrivera plus tard.</p>
-        </aside>
+        <section id="trophies-grid" class="trophies-grid" aria-label="Liste des trophées"></section>
     </main>
 
     <footer class="site-footer">
@@ -49,7 +109,8 @@
         </nav>
     </footer>
 
-    <script src="public/js/main.js?v=20261205-palette"></script>
+    <script src="public/js/catalog.js?v=20261206"></script>
+    <script src="public/js/main.js?v=20261206"></script>
+    <script src="public/js/achievements.js?v=20261206" defer></script>
 </body>
 </html>
-

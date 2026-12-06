@@ -49,6 +49,21 @@ const GRADES_CATALOG = [
     }
 ];
 
+if (typeof ACHIEVEMENT_TITLES !== "undefined") {
+    ACHIEVEMENT_TITLES.forEach((title) => {
+        GRADES_CATALOG.push({
+            id: title.id,
+            label: title.label,
+            className: title.className || "grade-trophy",
+            description: title.description,
+            checkUnlocked: ({ user, progression }) => Boolean(
+                user && Array.isArray(progression?.unlockedTitles) && progression.unlockedTitles.includes(title.id)
+            ),
+            lockedReason: "Déblocable dans Trophées"
+        });
+    });
+}
+
 const lockNotice = document.querySelector("#profile-lock-notice");
 const customPanel = document.querySelector("#profile-custom-panel");
 const profileForm = document.querySelector("#profile-form");
@@ -76,6 +91,7 @@ const statRegenSub = document.querySelector("#stat-regen-sub");
 const statSolidifyLvl = document.querySelector("#stat-solidify-lvl");
 const statSolidifySub = document.querySelector("#stat-solidify-sub");
 const statPixelStock = document.querySelector("#stat-pixel-stock");
+const statStockSub = document.querySelector("#stat-stock-sub");
 const statCoins = document.querySelector("#stat-coins");
 const statRewardSub = document.querySelector("#stat-reward-sub");
 const statTotalPlaced = document.querySelector("#stat-total-placed");
@@ -223,6 +239,7 @@ function renderStats() {
         if (statSolidifyLvl) statSolidifyLvl.textContent = "Verrouillé";
         if (statSolidifySub) statSolidifySub.textContent = "Déblocable en boutique";
         if (statPixelStock) statPixelStock.textContent = `0 / ${MAX_PIXEL_STOCK}`;
+        if (statStockSub) statStockSub.textContent = `Niv. 0 / ${STOCK_LEVELS.length - 1} (jusqu'à ${STOCK_LEVELS[STOCK_LEVELS.length - 1].maxStock} px en boutique)`;
         if (statCoins) statCoins.textContent = "0";
         if (statRewardSub) statRewardSub.textContent = `0 / ${REWARD_PIXELS_STEP} px vers +${REWARD_COINS_AMOUNT} pièces`;
         if (statTotalPlaced) statTotalPlaced.textContent = "0";
@@ -245,7 +262,14 @@ function renderStats() {
     }
 
     const maxStock = currentProgression.maxPixelStock || MAX_PIXEL_STOCK;
+    const stockLvl = Number(currentProgression.stockLevel || 0);
+    const stockMaxLvl = Number(currentProgression.stockMaxLevel || (STOCK_LEVELS.length - 1));
     if (statPixelStock) statPixelStock.textContent = `${currentProgression.pixelStock} / ${maxStock}`;
+    if (statStockSub) {
+        statStockSub.textContent = stockLvl >= stockMaxLvl
+            ? `Niv. ${stockLvl} / ${stockMaxLvl} (capacité maximale)`
+            : `Niv. ${stockLvl} / ${stockMaxLvl} (extensible en boutique)`;
+    }
     if (statCoins) statCoins.textContent = String(currentProgression.coins);
     if (statRewardSub) {
         statRewardSub.textContent = `${currentProgression.rewardProgress} / ${currentProgression.rewardStep} px vers +${currentProgression.rewardCoins} pièces`;

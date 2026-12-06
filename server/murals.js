@@ -3,9 +3,9 @@ const express = require("express");
 const db = require("./db");
 const {
 	BASE_COLORS,
-	MAX_PIXEL_STOCK,
 	STORE_PACKS,
 	SOLIDIFY_LEVELS,
+	getMaxPixelStockForLevel,
 	REWARD_PIXELS_STEP,
 	REWARD_COINS_AMOUNT,
 } = require("../src/public/js/catalog");
@@ -227,16 +227,17 @@ function creerRouteurMural(io) {
 			}
 
 			const { ligne, idsAchats, maintenant } = await synchroniserProgressionUtilisateur(connexion, utilisateur.id);
+			const capaciteMax = getMaxPixelStockForLevel(ligne.stock_level);
 			const stockActuel = Number(ligne.pixel_stock || 0);
-			if (stockActuel >= MAX_PIXEL_STOCK) {
+			if (stockActuel >= capaciteMax) {
 				await connexion.rollback();
 				transactionOuverte = false;
 				return res.status(409).json({ message: "Ta réserve de pixels est déjà pleine." });
 			}
 
-			const pixelsAjoutes = Math.min(Number(bombe.reward_pixels), MAX_PIXEL_STOCK - stockActuel);
+			const pixelsAjoutes = Math.min(Number(bombe.reward_pixels), capaciteMax - stockActuel);
 			const nouveauStock = stockActuel + pixelsAjoutes;
-			const nouveauTimestamp = nouveauStock >= MAX_PIXEL_STOCK
+			const nouveauTimestamp = nouveauStock >= capaciteMax
 				? maintenant
 				: Number(ligne.stock_updated_ms || maintenant);
 			// l'ajout de pixels et la fermeture de la bombe sont enregistrés ensemble.
@@ -423,7 +424,8 @@ function creerRouteurMural(io) {
 			}
 
 			const nouvelleSolidite = 1 + renfort;
-			const etaitPlein = Number(ligne.pixel_stock) >= MAX_PIXEL_STOCK;
+			const capaciteMax = getMaxPixelStockForLevel(ligne.stock_level);
+			const etaitPlein = Number(ligne.pixel_stock) >= capaciteMax;
 			const nouveauStock = Number(ligne.pixel_stock) - coutTotal;
 			const nouveauStockMajMs = etaitPlein ? maintenant : Number(ligne.stock_updated_ms || maintenant);
 			const ancienTotalPoses = Number(ligne.pixels_placed_total || 0);

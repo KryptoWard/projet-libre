@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fight &amp; Draw — Nouveautés et annonces</title>
+    <title>Fight &amp; Draw | Nouveautés et annonces</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css">
+    <link rel="stylesheet" href="public/css/style.css?v=20261206">
 </head>
 <body>
     <header class="site-topbar">
@@ -42,11 +42,96 @@
 
     <main class="page-shell">
         <div class="page-header">
-            <h1>Nouveautés et annonces</h1>
+            <div>
+                <h1>Nouveautés et annonces</h1>
+                <p class="store-reward-hint">Suivi des évènements en cours, des mises à jour du jeu et des ajouts communautaires.</p>
+            </div>
             <a href="accueil.html" class="back-link">Retour à l'accueil</a>
         </div>
 
-        <section class="page-content" aria-label="Nouveautés et annonces"></section>
+        <nav id="news-tabs" class="store-tabs" aria-label="Filtrer les annonces">
+            <button type="button" class="store-tab is-active" data-news-filter="all">Tout</button>
+            <button type="button" class="store-tab" data-news-filter="event">Évènements</button>
+            <button type="button" class="store-tab" data-news-filter="update">Mises à jour</button>
+            <button type="button" class="store-tab" data-news-filter="community">Communauté</button>
+        </nav>
+
+        <section id="news-list" class="editorial-grid" aria-label="Liste des annonces">
+            <article class="page-content editorial-card is-featured" data-news-category="update">
+                <div class="editorial-card-meta">
+                    <span class="tag-badge">Mises à jour</span>
+                    <time datetime="2026-12-06">6 décembre 2026</time>
+                </div>
+                <h2>Lancement des Trophées évolutifs et des titres spéciaux</h2>
+                <p>Une nouvelle page Trophées suit automatiquement ta progression : pixels posés, territoire actif, boutique, évènements et vie de clan. Chaque palier validé débloque des pièces et des titres spéciaux à afficher sur ton profil et dans le classement.</p>
+                <div class="editorial-card-actions">
+                    <a href="achievement.html" class="auth-continue">Voir les trophées</a>
+                    <a href="inventory.html" class="back-link">Mon profil</a>
+                </div>
+            </article>
+
+            <article class="page-content editorial-card" data-news-category="event">
+                <div class="editorial-card-meta">
+                    <span class="tag-badge">Évènements</span>
+                    <time datetime="2026-12-05">5 décembre 2026</time>
+                </div>
+                <h2>Traversée aventureuse : grande fresque 400 × 300 et largages de bombes</h2>
+                <p>L'évènement maritime propose une toile de 400 × 300 avec repère visuel activable et largages réguliers de bombes qui offrent +5 pixels en réserve au joueur le plus rapide.</p>
+                <div class="editorial-card-actions">
+                    <a href="event2.html" class="auth-continue">Accéder à l'évènement</a>
+                </div>
+            </article>
+
+            <article class="page-content editorial-card" data-news-category="event">
+                <div class="editorial-card-meta">
+                    <span class="tag-badge">Évènements</span>
+                    <time datetime="2026-12-05">5 décembre 2026</time>
+                </div>
+                <h2>La Clairière des lucioles arrive en plein écran</h2>
+                <p>Première fresque évènementielle de 100 × 100 pixels dédiée à un thème forestier. Un guide optionnel aide les joueurs à coordonner les formes principales tout en laissant libre cours aux détails.</p>
+                <div class="editorial-card-actions">
+                    <a href="event.html" class="auth-continue">Ouvrir La Clairière</a>
+                    <a href="avenir.html" class="back-link">Voir les horaires</a>
+                </div>
+            </article>
+
+            <article class="page-content editorial-card" data-news-category="community">
+                <div class="editorial-card-meta">
+                    <span class="tag-badge">Communauté</span>
+                    <time datetime="2026-12-05">5 décembre 2026</time>
+                </div>
+                <h2>Clans : tags de bannière, messagerie d'équipe et création à 1000 pièces</h2>
+                <p>Les clans disposent maintenant de leur propre salon de discussion en direct, d'un tag partagé activable par chaque membre et d'un onglet dédié pour consulter les effectifs et l'activité sur la fresque.</p>
+                <div class="editorial-card-actions">
+                    <a href="equipe.html" class="auth-continue">Ouvrir la page Clans</a>
+                </div>
+            </article>
+
+            <article class="page-content editorial-card" data-news-category="update">
+                <div class="editorial-card-meta">
+                    <span class="tag-badge">Mises à jour</span>
+                    <time datetime="2026-12-04">4 décembre 2026</time>
+                </div>
+                <h2>Classement général, tutoriel interactif et aperçu en direct</h2>
+                <p>Le tableau des meilleurs joueurs met en avant les tags, couleurs et grades de chacun. Les nouveaux venus peuvent s'entraîner sur une mini-grille 8 × 8 avant de rejoindre la fresque principale.</p>
+                <div class="editorial-card-actions">
+                    <a href="ranking.html" class="auth-continue">Voir le classement</a>
+                    <a href="tuto.html" class="back-link">Ouvrir le tutoriel</a>
+                </div>
+            </article>
+
+            <article class="page-content editorial-card" data-news-category="update">
+                <div class="editorial-card-meta">
+                    <span class="tag-badge">Mises à jour</span>
+                    <time datetime="2026-12-02">2 décembre 2026</time>
+                </div>
+                <h2>Saison 1 : boutique complète, solidification et réserve évolutive</h2>
+                <p>Chaque palier de 500 pixels posés rapporte 100 pièces à dépenser en packs de couleurs, améliorations de vitesse, agrandissement de la réserve (de 50 jusqu'à 300 pixels), solidification et cosmétiques de profil.</p>
+                <div class="editorial-card-actions">
+                    <a href="store.html" class="auth-continue">Visiter la boutique</a>
+                </div>
+            </article>
+        </section>
     </main>
 
     <footer class="site-footer">
@@ -57,6 +142,7 @@
         </nav>
     </footer>
 
-    <script src="public/js/main.js?v=20261202d"></script>
+    <script src="public/js/main.js?v=20261206"></script>
+    <script src="public/js/news.js?v=20261206" defer></script>
 </body>
 </html>

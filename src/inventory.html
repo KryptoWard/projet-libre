@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fight &amp; Draw | Inventaire et profil</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css?v=20261205-clan-tags">
+    <link rel="stylesheet" href="public/css/style.css?v=20261206">
 </head>
 <body>
     <header class="site-topbar">
@@ -153,8 +153,8 @@
                 </article>
                 <article class="stat-tile">
                     <span class="stat-label">Réserve de pixels</span>
-                    <strong id="stat-pixel-stock" class="stat-value">0 / 1000</strong>
-                    <span class="stat-sub">plafond fixé à 1000 pixels</span>
+                    <strong id="stat-pixel-stock" class="stat-value">0 / 50</strong>
+                    <span id="stat-stock-sub" class="stat-sub">Niv. 0 / 5 (jusqu'à 300 px en boutique)</span>
                 </article>
                 <article class="stat-tile stat-tile-gold">
                     <span class="stat-label">Pièces</span>
@@ -176,8 +176,11 @@
 
         <section class="page-content profile-section-card" aria-labelledby="grades-title">
             <div class="section-heading-row">
-                <h2 id="grades-title">Grades du profil</h2>
-                <p class="section-sub">Choisis le grade affiché sur ta carte et sur l'accueil</p>
+                <div>
+                    <h2 id="grades-title">Grades et titres spéciaux</h2>
+                    <p class="section-sub">Choisis le grade ou le titre de trophée affiché sur ta carte, sur l'accueil et dans le classement</p>
+                </div>
+                <a href="achievement.html" class="back-link">Voir les trophées</a>
             </div>
             <div id="grades-grid" class="grades-grid"></div>
         </section>
@@ -199,8 +202,8 @@
         </nav>
     </footer>
 
-    <script src="public/js/catalog.js?v=20261205-ocean-event"></script>
-    <script src="public/js/main.js?v=20261202d"></script>
-    <script src="public/js/inventory.js?v=20261205-clan-tags" defer></script>
+    <script src="public/js/catalog.js?v=20261206"></script>
+    <script src="public/js/main.js?v=20261206"></script>
+    <script src="public/js/inventory.js?v=20261206" defer></script>
 </body>
 </html>

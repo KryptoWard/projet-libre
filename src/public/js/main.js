@@ -85,6 +85,12 @@ const GRADE_LABELS = {
     member: "Membre"
 };
 
+if (typeof ACHIEVEMENT_TITLES !== "undefined") {
+    ACHIEVEMENT_TITLES.forEach((title) => {
+        GRADE_LABELS[title.id] = title.label;
+    });
+}
+
 const progressionReady = authReady.then((user) => {
     if (!user) return null;
     return fetch("/api/progression/me", { credentials: "same-origin" })
@@ -322,7 +328,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     const stockTimerEl = document.querySelector("#stock-timer");
 
     let pixelStock = 5;
-    let maxPixelStock = typeof MAX_PIXEL_STOCK !== "undefined" ? MAX_PIXEL_STOCK : 500;
+    let maxPixelStock = typeof MAX_PIXEL_STOCK !== "undefined" ? MAX_PIXEL_STOCK : 50;
     let regenIntervalMs = 10000;
     let pixelsPerMinute = 6;
     let nextPixelAt = Date.now() + regenIntervalMs;

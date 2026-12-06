@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fight &amp; Draw — Prochainement</title>
+    <title>Fight &amp; Draw | Prochainement</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css">
+    <link rel="stylesheet" href="public/css/style.css?v=20261206">
+    <link rel="stylesheet" href="public/css/event-forest.css?v=20261205-ocean-event">
 </head>
 <body>
     <header class="site-topbar">
@@ -42,11 +43,97 @@
 
     <main class="page-shell">
         <div class="page-header">
-            <h1>Prochainement</h1>
+            <div>
+                <h1>À venir et prochainement</h1>
+                <p class="store-reward-hint">Calendrier des fresques évènementielles et prochaines évolutions prévues sur Fight &amp; Draw.</p>
+            </div>
             <a href="accueil.html" class="back-link">Retour à l'accueil</a>
         </div>
 
-        <section class="page-content" aria-label="Prochainement"></section>
+        <section class="page-content profile-section-card" aria-labelledby="upcoming-events-title">
+            <div class="section-heading-row">
+                <div>
+                    <p class="section-kicker">Calendrier serveur</p>
+                    <h2 id="upcoming-events-title">Évènements programmés et en cours</h2>
+                </div>
+                <a href="archives.html" class="back-link">Voir les archives</a>
+            </div>
+
+            <div class="upcoming-events-grid">
+                <article class="upcoming-event-card">
+                    <div class="upcoming-event-banner">
+                        <img src="public/assets/fresque-evenement.svg" alt="Aperçu de La Clairière des lucioles" width="424" height="140">
+                    </div>
+                    <div class="upcoming-event-body">
+                        <div class="editorial-card-meta">
+                            <span class="tag-badge">100 × 100</span>
+                            <span class="upcoming-meta-text">Repère forestier inclus</span>
+                        </div>
+                        <h3>La Clairière des lucioles</h3>
+                        <p>Une fresque compacte dédiée à la nature nocturne. Idéale pour coordonner un dessin collectif rapide avec ton clan.</p>
+                        <div class="event-opening upcoming-countdown" data-opening-countdown data-mural="forest">
+                            <span data-opening-label>Chargement de l'horaire…</span>
+                            <strong data-opening-remaining role="timer" hidden></strong>
+                        </div>
+                        <a href="event.html" class="auth-continue">Ouvrir La Clairière</a>
+                    </div>
+                </article>
+
+                <article class="upcoming-event-card">
+                    <div class="upcoming-event-banner">
+                        <img src="public/assets/traversee-aventureuse.svg" alt="Aperçu de Traversée aventureuse" width="424" height="140">
+                    </div>
+                    <div class="upcoming-event-body">
+                        <div class="editorial-card-meta">
+                            <span class="tag-badge">400 × 300</span>
+                            <span class="upcoming-meta-text">Largages +5 pixels</span>
+                        </div>
+                        <h3>Traversée aventureuse</h3>
+                        <p>Un grand format maritime avec repères optionnels et largages réguliers de bombes de pixels à récupérer avant les autres joueurs.</p>
+                        <div class="event-opening upcoming-countdown" data-opening-countdown data-mural="traversee-aventureuse">
+                            <span data-opening-label>Chargement de l'horaire…</span>
+                            <strong data-opening-remaining role="timer" hidden></strong>
+                        </div>
+                        <a href="event2.html" class="auth-continue">Ouvrir la Traversée</a>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <section class="page-content profile-section-card" aria-labelledby="roadmap-title">
+            <div class="section-heading-row">
+                <div>
+                    <p class="section-kicker">Feuille de route</p>
+                    <h2 id="roadmap-title">Prochaines fonctionnalités en préparation</h2>
+                </div>
+            </div>
+
+            <div class="roadmap-grid">
+                <article class="roadmap-tile">
+                    <span class="roadmap-status is-next">Prochaine étape</span>
+                    <h3>Extension de la fresque principale (500 × 250)</h3>
+                    <p>Quatre fois plus d'espace pour les clans et les fresques collectives, tout en conservant les dessins existants et un rendu fluide sur mobile.</p>
+                </article>
+
+                <article class="roadmap-tile">
+                    <span class="roadmap-status is-planned">Planifié</span>
+                    <h3>Salons privés sur invitation</h3>
+                    <p>Création d'une fresque privée protégée par code d'accès et mot de passe, avec durée de vie configurable jusqu'à 90 jours.</p>
+                </article>
+
+                <article class="roadmap-tile">
+                    <span class="roadmap-status is-planned">Planifié</span>
+                    <h3>Centre de notifications</h3>
+                    <p>Panneau rapide dans la barre supérieure pour signaler les trophées prêts à réclamer, les ouvertures d'évènements et l'activité de clan.</p>
+                </article>
+
+                <article class="roadmap-tile">
+                    <span class="roadmap-status is-idea">Saisons</span>
+                    <h3>Archives automatiques et nouveaux thèmes</h3>
+                    <p>À la clôture de chaque évènement temporaire, la toile reste consultable en lecture seule et téléchargeable en PNG dans la galerie d'archives.</p>
+                </article>
+            </div>
+        </section>
     </main>
 
     <footer class="site-footer">
@@ -57,6 +144,7 @@
         </nav>
     </footer>
 
-    <script src="public/js/main.js?v=20261202d"></script>
+    <script src="public/js/catalog.js?v=20261206"></script>
+    <script src="public/js/main.js?v=20261206"></script>
 </body>
 </html>

@@ -135,6 +135,7 @@ CREATE TABLE IF NOT EXISTS user_progression (
     pixels_placed_total INT UNSIGNED NOT NULL DEFAULT 0,
     regen_level TINYINT UNSIGNED NOT NULL DEFAULT 0,
     solidify_level TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    stock_level TINYINT UNSIGNED NOT NULL DEFAULT 0,
     profile_tag VARCHAR(4) NOT NULL DEFAULT 'JOUE',
     profile_clan VARCHAR(24) NOT NULL DEFAULT '',
     use_clan_tag TINYINT(1) NOT NULL DEFAULT 0,
@@ -165,6 +166,16 @@ CREATE TABLE IF NOT EXISTS user_purchases (
     purchased_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (user_id, item_id),
     CONSTRAINT user_purchases_user_fk
+        FOREIGN KEY (user_id) REFERENCES users (id)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS user_achievements (
+    user_id BIGINT UNSIGNED NOT NULL,
+    achievement_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    claimed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, achievement_id),
+    CONSTRAINT user_achievements_user_fk
         FOREIGN KEY (user_id) REFERENCES users (id)
         ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -6,10 +6,54 @@ const BASE_COLORS = [
     "#ff7ab6", "#e91e63", "#880e4f", "#8d5a3b", "#4e342e"
 ];
 
-const MAX_PIXEL_STOCK = 1000;
+const MAX_PIXEL_STOCK = 50;
 const REWARD_PIXELS_STEP = 500;
 const REWARD_COINS_AMOUNT = 100;
 const CLAN_CREATION_COST = 1000;
+
+const STOCK_LEVELS = [
+    {
+        level: 0,
+        maxStock: 50,
+        price: 0,
+        description: "Capacité de départ : jusqu'à 50 pixels en réserve."
+    },
+    {
+        level: 1,
+        maxStock: 75,
+        price: 80,
+        description: "Porte la réserve maximale à 75 pixels."
+    },
+    {
+        level: 2,
+        maxStock: 100,
+        price: 160,
+        description: "Porte la réserve maximale à 100 pixels."
+    },
+    {
+        level: 3,
+        maxStock: 150,
+        price: 280,
+        description: "Porte la réserve maximale à 150 pixels."
+    },
+    {
+        level: 4,
+        maxStock: 200,
+        price: 450,
+        description: "Porte la réserve maximale à 200 pixels."
+    },
+    {
+        level: 5,
+        maxStock: 300,
+        price: 700,
+        description: "Capacité maximale : jusqu'à 300 pixels en réserve."
+    }
+];
+
+function getMaxPixelStockForLevel(level) {
+    const idx = Math.min(Math.max(0, Number(level || 0)), STOCK_LEVELS.length - 1);
+    return STOCK_LEVELS[idx].maxStock;
+}
 
 const REGEN_LEVELS = [
     {
@@ -273,6 +317,280 @@ const SPECIAL_STYLES = {
     }
 };
 
+const ACHIEVEMENT_TITLES = [
+    {
+        id: "title_artisan",
+        label: "Artisan",
+        className: "grade-trophy",
+        description: "Titre spécial débloqué via le trophée Grand Bâtisseur (Or)."
+    },
+    {
+        id: "title_architect",
+        label: "Architecte",
+        className: "grade-trophy-gold",
+        description: "Titre spécial débloqué via le trophée Grand Bâtisseur (Diamant)."
+    },
+    {
+        id: "title_strategist",
+        label: "Stratège",
+        className: "grade-trophy",
+        description: "Titre spécial débloqué via le trophée Maître du Territoire (Or)."
+    },
+    {
+        id: "title_sovereign",
+        label: "Souverain",
+        className: "grade-trophy-gold",
+        description: "Titre spécial débloqué via le trophée Maître du Territoire (Diamant)."
+    },
+    {
+        id: "title_aesthete",
+        label: "Esthète",
+        className: "grade-trophy",
+        description: "Titre spécial débloqué via le trophée Collectionneur d'Atelier (Or)."
+    },
+    {
+        id: "title_engineer",
+        label: "Ingénieur",
+        className: "grade-trophy",
+        description: "Titre spécial débloqué via le trophée Ingénieur du Pixel (Or)."
+    },
+    {
+        id: "title_virtuoso",
+        label: "Virtuose",
+        className: "grade-trophy-gold",
+        description: "Titre spécial débloqué via le trophée Ingénieur du Pixel (Diamant)."
+    },
+    {
+        id: "title_pioneer",
+        label: "Pionnier",
+        className: "grade-trophy",
+        description: "Titre spécial débloqué via le trophée Explorateur d'Évènements (Or)."
+    },
+    {
+        id: "title_bastion",
+        label: "Bastion",
+        className: "grade-trophy",
+        description: "Titre spécial débloqué via le trophée Rempart de Pixel."
+    },
+    {
+        id: "title_founder",
+        label: "Fondateur",
+        className: "grade-trophy-gold",
+        description: "Titre spécial débloqué via le trophée Fondateur de Bannière."
+    },
+    {
+        id: "title_corsair",
+        label: "Corsaire",
+        className: "grade-trophy",
+        description: "Titre spécial débloqué via le trophée Chasseur de Largage."
+    },
+    {
+        id: "title_colorist",
+        label: "Coloriste",
+        className: "grade-trophy",
+        description: "Titre spécial débloqué via le trophée Palette Complète."
+    },
+    {
+        id: "title_quartermaster",
+        label: "Intendant",
+        className: "grade-trophy",
+        description: "Titre spécial débloqué via le trophée Réserve Blindée (Or)."
+    },
+    {
+        id: "title_treasurer",
+        label: "Trésorier",
+        className: "grade-trophy-gold",
+        description: "Titre spécial débloqué via le trophée Réserve Blindée (Diamant)."
+    }
+];
+
+const ACHIEVEMENTS_CATALOG = [
+    {
+        id: "builder",
+        name: "Grand Bâtisseur",
+        category: "fresque",
+        kind: "evolving",
+        metric: "pixelsPlacedTotal",
+        unit: "pixels posés",
+        description: "Pose des pixels sur les fresques pour gravir les quatre paliers.",
+        tiers: [
+            { id: "builder_t1", rankLabel: "Bronze", target: 25, coins: 30, titleId: null },
+            { id: "builder_t2", rankLabel: "Argent", target: 200, coins: 75, titleId: null },
+            { id: "builder_t3", rankLabel: "Or", target: 1000, coins: 180, titleId: "title_artisan" },
+            { id: "builder_t4", rankLabel: "Diamant", target: 3000, coins: 400, titleId: "title_architect" }
+        ]
+    },
+    {
+        id: "territory",
+        name: "Maître du Territoire",
+        category: "fresque",
+        kind: "evolving",
+        metric: "ownedMainPixels",
+        unit: "cases actives",
+        description: "Maintiens plusieurs cases simultanément sous ton nom sur la fresque principale.",
+        tiers: [
+            { id: "territory_t1", rankLabel: "Bronze", target: 10, coins: 30, titleId: null },
+            { id: "territory_t2", rankLabel: "Argent", target: 50, coins: 80, titleId: null },
+            { id: "territory_t3", rankLabel: "Or", target: 150, coins: 180, titleId: "title_strategist" },
+            { id: "territory_t4", rankLabel: "Diamant", target: 400, coins: 350, titleId: "title_sovereign" }
+        ]
+    },
+    {
+        id: "shop_collector",
+        name: "Collectionneur d'Atelier",
+        category: "boutique",
+        kind: "evolving",
+        metric: "purchasesCount",
+        unit: "achats",
+        description: "Débloque des packs de couleurs, cosmétiques, curseurs et citations dans la boutique.",
+        tiers: [
+            { id: "shop_collector_t1", rankLabel: "Bronze", target: 1, coins: 25, titleId: null },
+            { id: "shop_collector_t2", rankLabel: "Argent", target: 4, coins: 60, titleId: null },
+            { id: "shop_collector_t3", rankLabel: "Or", target: 8, coins: 140, titleId: "title_aesthete" },
+            { id: "shop_collector_t4", rankLabel: "Diamant", target: 14, coins: 300, titleId: null }
+        ]
+    },
+    {
+        id: "stock_capacity",
+        name: "Réserve Blindée",
+        category: "boutique",
+        kind: "evolving",
+        metric: "stockLevel",
+        unit: "niveaux de réserve",
+        description: "Agrandis la capacité de ta réserve de pixels en boutique (de 50 px jusqu'à 300 px).",
+        tiers: [
+            { id: "stock_capacity_t1", rankLabel: "Bronze", target: 1, coins: 25, titleId: null },
+            { id: "stock_capacity_t2", rankLabel: "Argent", target: 2, coins: 60, titleId: null },
+            { id: "stock_capacity_t3", rankLabel: "Or", target: 3, coins: 140, titleId: "title_quartermaster" },
+            { id: "stock_capacity_t4", rankLabel: "Diamant", target: 5, coins: 300, titleId: "title_treasurer" }
+        ]
+    },
+    {
+        id: "upgrades",
+        name: "Ingénieur du Pixel",
+        category: "boutique",
+        kind: "evolving",
+        metric: "upgradesTotal",
+        unit: "niveaux d'évolution",
+        description: "Améliore ta cadence, ta capacité de réserve et ta solidification en boutique.",
+        tiers: [
+            { id: "upgrades_t1", rankLabel: "Bronze", target: 1, coins: 30, titleId: null },
+            { id: "upgrades_t2", rankLabel: "Argent", target: 4, coins: 80, titleId: null },
+            { id: "upgrades_t3", rankLabel: "Or", target: 8, coins: 160, titleId: "title_engineer" },
+            { id: "upgrades_t4", rankLabel: "Diamant", target: 14, coins: 350, titleId: "title_virtuoso" }
+        ]
+    },
+    {
+        id: "event_explorer",
+        name: "Explorateur d'Évènements",
+        category: "evenements",
+        kind: "evolving",
+        metric: "eventPixelsOwned",
+        unit: "cases en évènement",
+        description: "Participe aux fresques évènementielles (La Clairière, Traversée aventureuse).",
+        tiers: [
+            { id: "event_explorer_t1", rankLabel: "Bronze", target: 5, coins: 30, titleId: null },
+            { id: "event_explorer_t2", rankLabel: "Argent", target: 25, coins: 75, titleId: null },
+            { id: "event_explorer_t3", rankLabel: "Or", target: 75, coins: 160, titleId: "title_pioneer" },
+            { id: "event_explorer_t4", rankLabel: "Diamant", target: 200, coins: 300, titleId: null }
+        ]
+    },
+    {
+        id: "unique_first_pixel",
+        name: "Premier Coup de Pinceau",
+        category: "fresque",
+        kind: "single",
+        metric: "pixelsPlacedTotal",
+        unit: "pixel posé",
+        description: "Pose ton tout premier pixel sur une fresque de Fight & Draw.",
+        tiers: [
+            { id: "unique_first_pixel", rankLabel: "Unique", target: 1, coins: 20, titleId: null }
+        ]
+    },
+    {
+        id: "unique_solidify",
+        name: "Rempart de Pixel",
+        category: "fresque",
+        kind: "single",
+        metric: "solidifiedOwned",
+        unit: "case solidifiée",
+        description: "Renforce au moins un pixel actif avec l'option de solidification.",
+        tiers: [
+            { id: "unique_solidify", rankLabel: "Unique", target: 1, coins: 50, titleId: "title_bastion" }
+        ]
+    },
+    {
+        id: "unique_join_clan",
+        name: "Esprit de Clan",
+        category: "communaute",
+        kind: "single",
+        metric: "hasClan",
+        unit: "clan",
+        description: "Rejoins un clan ou fonde le tien depuis la page Clans.",
+        tiers: [
+            { id: "unique_join_clan", rankLabel: "Unique", target: 1, coins: 40, titleId: null }
+        ]
+    },
+    {
+        id: "unique_found_clan",
+        name: "Fondateur de Bannière",
+        category: "communaute",
+        kind: "single",
+        metric: "isClanLeader",
+        unit: "clan dirigé",
+        description: "Prends la tête d'un clan pour fédérer d'autres bâtisseurs.",
+        tiers: [
+            { id: "unique_found_clan", rankLabel: "Unique", target: 1, coins: 150, titleId: "title_founder" }
+        ]
+    },
+    {
+        id: "unique_clan_chat",
+        name: "Stratégie de Groupe",
+        category: "communaute",
+        kind: "single",
+        metric: "clanMessagesCount",
+        unit: "messages de clan",
+        description: "Envoie au moins 5 messages dans la messagerie de ton clan.",
+        tiers: [
+            { id: "unique_clan_chat", rankLabel: "Unique", target: 5, coins: 40, titleId: null }
+        ]
+    },
+    {
+        id: "unique_bomb_hunter",
+        name: "Chasseur de Largage",
+        category: "evenements",
+        kind: "single",
+        metric: "bombsClaimed",
+        unit: "bombe récupérée",
+        description: "Récupère une bombe bonus de pixels pendant Traversée aventureuse.",
+        tiers: [
+            { id: "unique_bomb_hunter", rankLabel: "Unique", target: 1, coins: 60, titleId: "title_corsair" }
+        ]
+    },
+    {
+        id: "unique_packs_3",
+        name: "Palette Complète",
+        category: "boutique",
+        kind: "single",
+        metric: "packsCount",
+        unit: "packs fresque",
+        description: "Débloque au moins 3 packs de couleurs pour la fresque dans la boutique.",
+        tiers: [
+            { id: "unique_packs_3", rankLabel: "Unique", target: 3, coins: 100, titleId: "title_colorist" }
+        ]
+    }
+];
+
+function getAllAchievementTiers() {
+    const entries = [];
+    ACHIEVEMENTS_CATALOG.forEach((achievement) => {
+        achievement.tiers.forEach((tier, tierIndex) => {
+            entries.push({ achievement, tier, tierIndex });
+        });
+    });
+    return entries;
+}
+
 function getCursorCssValue(cursorId) {
     const item = CUSTOM_CURSORS.find((c) => c.id === cursorId);
     if (!item) return "";
@@ -289,6 +607,8 @@ if (typeof module !== "undefined" && module.exports) {
         CLAN_CREATION_COST,
         REGEN_LEVELS,
         SOLIDIFY_LEVELS,
+        STOCK_LEVELS,
+        getMaxPixelStockForLevel,
         STORE_PACKS,
         EMBLEM_COLORS,
         TAG_COLORS,
@@ -296,6 +616,9 @@ if (typeof module !== "undefined" && module.exports) {
         CUSTOM_CURSORS,
         PURCHASABLE_QUOTES,
         SPECIAL_STYLES,
+        ACHIEVEMENT_TITLES,
+        ACHIEVEMENTS_CATALOG,
+        getAllAchievementTiers,
         getCursorCssValue
     };
 }

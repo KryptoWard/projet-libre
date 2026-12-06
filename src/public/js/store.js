@@ -230,7 +230,55 @@ function buildUpgradeSection() {
     }
 
     solidCard.append(solidTop, solidPips, solidCurrent, solidNext, solidBtn);
-    grid.append(regenCard, solidCard);
+
+    const stockLvl = storeProgression ? Number(storeProgression.stockLevel || 0) : 0;
+    const maxStockLvl = STOCK_LEVELS.length - 1;
+    const currentStockObj = STOCK_LEVELS[stockLvl] || STOCK_LEVELS[0];
+    const nextStockObj = STOCK_LEVELS[stockLvl + 1] || null;
+
+    const stockCard = document.createElement("article");
+    stockCard.className = "page-content store-card upgrade-card";
+
+    const stockTop = document.createElement("div");
+    stockTop.className = "upgrade-card-head";
+    const stockTitle = document.createElement("h3");
+    stockTitle.textContent = "Capacité de réserve";
+    const stockBadge = document.createElement("span");
+    stockBadge.className = "upgrade-lvl-badge";
+    stockBadge.textContent = `Niv. ${stockLvl} / ${maxStockLvl}`;
+    stockTop.append(stockTitle, stockBadge);
+
+    const stockPips = createLevelPips(stockLvl, maxStockLvl);
+
+    const stockCurrent = document.createElement("p");
+    stockCurrent.className = "upgrade-current-stat";
+    stockCurrent.textContent = `Actuel : jusqu'à ${currentStockObj.maxStock} pixels stockables`;
+
+    const stockNext = document.createElement("p");
+    stockNext.className = "settings-desc";
+    stockNext.textContent = nextStockObj
+        ? `Prochain niveau : ${nextStockObj.description}`
+        : "Tu as atteint la capacité maximale de 300 pixels.";
+
+    const stockBtn = document.createElement("button");
+    stockBtn.type = "button";
+    stockBtn.className = "auth-submit store-buy-btn";
+
+    const stockUnavailable = getUnavailablePurchaseLabel(STOCK_LEVELS[1].price);
+    if (stockUnavailable) {
+        stockBtn.textContent = stockUnavailable;
+        stockBtn.disabled = true;
+    } else if (!nextStockObj) {
+        stockBtn.textContent = "Niveau maximum atteint";
+        stockBtn.disabled = true;
+    } else {
+        stockBtn.textContent = `Passer Niv. ${nextStockObj.level} : ${nextStockObj.maxStock} px (${nextStockObj.price} pièces)`;
+        stockBtn.disabled = purchaseInFlight;
+        stockBtn.addEventListener("click", () => buyFromServer({ type: "upgrade_stock" }));
+    }
+
+    stockCard.append(stockTop, stockPips, stockCurrent, stockNext, stockBtn);
+    grid.append(regenCard, stockCard, solidCard);
     section.append(heading, sub, grid);
     return section;
 }

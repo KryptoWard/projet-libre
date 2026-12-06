@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fight &amp; Draw — Archives</title>
+    <title>Fight &amp; Draw | Archives des fresques</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css">
+    <link rel="stylesheet" href="public/css/style.css?v=20261206">
 </head>
 <body>
     <header class="site-topbar">
@@ -42,11 +42,23 @@
 
     <main class="page-shell">
         <div class="page-header">
-            <h1>Archives</h1>
+            <div>
+                <h1>Archives des fresques</h1>
+                <p class="store-reward-hint">Consulte l'état en direct des fresques du site et télécharge un instantané PNG de chaque toile.</p>
+            </div>
             <a href="accueil.html" class="back-link">Retour à l'accueil</a>
         </div>
 
-        <section class="page-content" aria-label="Archives"></section>
+        <nav id="archives-tabs" class="store-tabs" aria-label="Filtrer les fresques">
+            <button type="button" class="store-tab is-active" data-archive-filter="all">Toutes</button>
+            <button type="button" class="store-tab" data-archive-filter="open">Ouvertes</button>
+            <button type="button" class="store-tab" data-archive-filter="scheduled">Programmées</button>
+            <button type="button" class="store-tab" data-archive-filter="ended">Archivées</button>
+        </nav>
+
+        <p id="archives-status" class="settings-desc" role="status" aria-live="polite">Chargement des fresques…</p>
+
+        <section id="archives-grid" class="archives-grid" aria-label="Galerie des fresques"></section>
     </main>
 
     <footer class="site-footer">
@@ -57,6 +69,8 @@
         </nav>
     </footer>
 
-    <script src="public/js/main.js?v=20261202d"></script>
+    <script src="public/js/catalog.js?v=20261206"></script>
+    <script src="public/js/main.js?v=20261206"></script>
+    <script src="public/js/archives.js?v=20261206" defer></script>
 </body>
 </html>

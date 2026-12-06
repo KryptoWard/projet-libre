@@ -37,6 +37,12 @@ const CLAN_GRADE_LABELS = {
     member: "Membre"
 };
 
+if (typeof ACHIEVEMENT_TITLES !== "undefined") {
+    ACHIEVEMENT_TITLES.forEach((title) => {
+        CLAN_GRADE_LABELS[title.id] = title.label;
+    });
+}
+
 let clansData = [];
 let clanUser = null;
 let clanCreationCost = typeof CLAN_CREATION_COST !== "undefined" ? CLAN_CREATION_COST : 1000;

@@ -8,15 +8,30 @@ const {
 	REWARD_COINS_AMOUNT,
 	REGEN_LEVELS,
 	SOLIDIFY_LEVELS,
+	STOCK_LEVELS,
+	getMaxPixelStockForLevel,
 	STORE_PACKS,
 	EMBLEM_COLORS,
 	TAG_COLORS,
 	NAME_COLORS,
 	CUSTOM_CURSORS,
 	PURCHASABLE_QUOTES,
+	ACHIEVEMENT_TITLES,
+	getAllAchievementTiers,
 } = require("../src/public/js/catalog");
 
-const VALID_GRADES = new Set(["staff", "clan_leader", "clan_member", "builder", "collector", "member"]);
+const TITRES_TROPHEES_MAP = new Map(ACHIEVEMENT_TITLES.map((t) => [t.id, t]));
+const PALIERS_TROPHEES_MAP = new Map(getAllAchievementTiers().map((entry) => [entry.tier.id, entry]));
+
+const VALID_GRADES = new Set([
+	"staff",
+	"clan_leader",
+	"clan_member",
+	"builder",
+	"collector",
+	"member",
+	...ACHIEVEMENT_TITLES.map((t) => t.id),
+]);
 
 const TOUS_LES_ARTICLES = new Map();
 [
@@ -57,15 +72,31 @@ async function lireSessionUtilisateur(connexion, req) {
 	return sessions[0] || null;
 }
 
-function construireEtatProgression(ligne, idsAchats, maintenant = Date.now(), statsFresque = null) {
+function extraireTitresDebloques(idsTrophees) {
+	const titres = [];
+	const vus = new Set();
+	idsTrophees.forEach((idPalier) => {
+		const entree = PALIERS_TROPHEES_MAP.get(idPalier);
+		const titleId = entree?.tier?.titleId;
+		if (titleId && TITRES_TROPHEES_MAP.has(titleId) && !vus.has(titleId)) {
+			vus.add(titleId);
+			titres.push(titleId);
+		}
+	});
+	return titres;
+}
+
+function construireEtatProgression(ligne, idsAchats, maintenant = Date.now(), statsFresque = null, idsTrophees = []) {
 	const niveauRegen = Math.min(Number(ligne.regen_level || 0), REGEN_LEVELS.length - 1);
 	const niveauSolidify = Math.min(Number(ligne.solidify_level || 0), SOLIDIFY_LEVELS.length - 1);
+	const niveauStock = Math.min(Number(ligne.stock_level || 0), STOCK_LEVELS.length - 1);
 	const palierRegen = REGEN_LEVELS[niveauRegen];
 	const palierSolidify = SOLIDIFY_LEVELS[niveauSolidify];
+	const capaciteMax = STOCK_LEVELS[niveauStock].maxStock;
 
-	const stockActuel = Math.min(MAX_PIXEL_STOCK, Number(ligne.pixel_stock || 0));
+	const stockActuel = Math.min(capaciteMax, Number(ligne.pixel_stock || 0));
 	const ecouleDepuisMaj = Math.max(0, maintenant - Number(ligne.stock_updated_ms));
-	const prochainPixelMs = stockActuel >= MAX_PIXEL_STOCK
+	const prochainPixelMs = stockActuel >= capaciteMax
 		? 0
 		: Math.max(250, palierRegen.intervalMs - (ecouleDepuisMaj % palierRegen.intervalMs));
 	const totalPoses = Number(ligne.pixels_placed_total || 0);
@@ -73,11 +104,14 @@ function construireEtatProgression(ligne, idsAchats, maintenant = Date.now(), st
 	const tagPersonnel = ligne.profile_tag || "JOUE";
 	const tagClan = ligne.clan_tag || "";
 	const utiliseTagClan = Number(ligne.use_clan_tag || 0) === 1 && Boolean(tagClan);
+	const listeTrophees = Array.isArray(idsTrophees) ? idsTrophees : [];
 
 	return {
 		coins: Number(ligne.coins || 0),
 		pixelStock: stockActuel,
-		maxPixelStock: MAX_PIXEL_STOCK,
+		maxPixelStock: capaciteMax,
+		stockLevel: niveauStock,
+		stockMaxLevel: STOCK_LEVELS.length - 1,
 		nextPixelMs: prochainPixelMs,
 		regenLevel: niveauRegen,
 		regenMaxLevel: REGEN_LEVELS.length - 1,
@@ -91,6 +125,8 @@ function construireEtatProgression(ligne, idsAchats, maintenant = Date.now(), st
 		rewardStep: REWARD_PIXELS_STEP,
 		rewardCoins: REWARD_COINS_AMOUNT,
 		purchases: idsAchats,
+		claimedAchievements: listeTrophees,
+		unlockedTitles: extraireTitresDebloques(listeTrophees),
 		profile: {
 			tag: utiliseTagClan ? tagClan : tagPersonnel,
 			customTag: tagPersonnel,
@@ -125,23 +161,24 @@ async function synchroniserProgressionUtilisateur(connexion, userId) {
 	const ligne = lignes[0];
 	const niveauRegen = Math.min(Number(ligne.regen_level || 0), REGEN_LEVELS.length - 1);
 	const intervalleMs = REGEN_LEVELS[niveauRegen].intervalMs;
+	const capaciteMax = getMaxPixelStockForLevel(ligne.stock_level);
 	const stockMajMs = Number(ligne.stock_updated_ms || maintenant);
 	const stockActuel = Number(ligne.pixel_stock || 0);
 	const ecouleMs = Math.max(0, maintenant - stockMajMs);
 	const pixelsGagnes = Math.floor(ecouleMs / intervalleMs);
 
-	if (stockActuel >= MAX_PIXEL_STOCK) {
-		if (stockActuel > MAX_PIXEL_STOCK || stockMajMs !== maintenant) {
+	if (stockActuel >= capaciteMax) {
+		if (stockActuel > capaciteMax || stockMajMs !== maintenant) {
 			await connexion.execute(
 				"UPDATE user_progression SET pixel_stock = ?, stock_updated_ms = ? WHERE user_id = ?",
-				[MAX_PIXEL_STOCK, maintenant, userId],
+				[capaciteMax, maintenant, userId],
 			);
-			ligne.pixel_stock = MAX_PIXEL_STOCK;
+			ligne.pixel_stock = capaciteMax;
 			ligne.stock_updated_ms = maintenant;
 		}
 	} else if (pixelsGagnes > 0) {
-		const nouveauStock = Math.min(MAX_PIXEL_STOCK, stockActuel + pixelsGagnes);
-		const nouveauTimestamp = nouveauStock >= MAX_PIXEL_STOCK
+		const nouveauStock = Math.min(capaciteMax, stockActuel + pixelsGagnes);
+		const nouveauTimestamp = nouveauStock >= capaciteMax
 			? maintenant
 			: stockMajMs + pixelsGagnes * intervalleMs;
 		await connexion.execute(
@@ -172,6 +209,72 @@ async function lireStatsFresquePrincipale(connexion, userId) {
 	};
 }
 
+async function lireTropheesReclames(connexion, userId) {
+	try {
+		const [lignes] = await connexion.execute(
+			"SELECT achievement_id FROM user_achievements WHERE user_id = ?",
+			[userId],
+		);
+		return { ids: lignes.map((l) => l.achievement_id), tableDisponible: true };
+	} catch (error) {
+		if (error && (error.code === "ER_NO_SUCH_TABLE" || error.errno === 1146)) {
+			return { ids: [], tableDisponible: false };
+		}
+		throw error;
+	}
+}
+
+async function lireStatsTrophees(connexion, userId, ligne, idsAchats, statsFresque) {
+	const setAchats = new Set(idsAchats);
+	const packsCount = STORE_PACKS.filter((p) => setAchats.has(p.id)).length;
+
+	const [pixelDetails] = await connexion.execute(
+		`SELECT
+			COALESCE(SUM(CASE WHEN mural_pixels.strength > 1 THEN 1 ELSE 0 END), 0) AS solidified_owned,
+			COALESCE(SUM(CASE WHEN murals.slug <> 'main' THEN 1 ELSE 0 END), 0) AS event_pixels_owned
+		FROM mural_pixels
+		JOIN murals ON murals.id = mural_pixels.mural_id
+		WHERE mural_pixels.user_id = ? AND LOWER(mural_pixels.color) <> '#ffffff'`,
+		[userId],
+	);
+
+	let bombsClaimed = 0;
+	try {
+		const [bombRows] = await connexion.execute(
+			"SELECT COUNT(*) AS total FROM mural_pickups WHERE claimed_by = ?",
+			[userId],
+		);
+		bombsClaimed = Number(bombRows[0]?.total || 0);
+	} catch (_error) {}
+
+	let clanMessagesCount = 0;
+	try {
+		const [msgRows] = await connexion.execute(
+			"SELECT COUNT(*) AS total FROM clan_messages WHERE user_id = ?",
+			[userId],
+		);
+		clanMessagesCount = Number(msgRows[0]?.total || 0);
+	} catch (_error) {}
+
+	const hasClan = ligne.profile_clan ? 1 : 0;
+	const isClanLeader = ligne.profile_clan && ligne.equipped_grade === "clan_leader" ? 1 : 0;
+
+	return {
+		pixelsPlacedTotal: Number(ligne.pixels_placed_total || 0),
+		ownedMainPixels: Number(statsFresque?.ownedPixels || 0),
+		purchasesCount: idsAchats.length,
+		packsCount,
+		stockLevel: Number(ligne.stock_level || 0),
+		upgradesTotal: Number(ligne.regen_level || 0) + Number(ligne.solidify_level || 0) + Number(ligne.stock_level || 0),
+		solidifiedOwned: Number(pixelDetails[0]?.solidified_owned || 0),
+		eventPixelsOwned: Number(pixelDetails[0]?.event_pixels_owned || 0),
+		bombsClaimed,
+		clanMessagesCount,
+		hasClan,
+		isClanLeader,
+	};
+}
+
 function nettoyerTag(valeur) {
 	const propre = String(valeur || "")
 		.toUpperCase()
@@ -199,12 +302,13 @@ function creerRouteurProgression() {
 			transactionOuverte = true;
 			const { ligne, idsAchats, maintenant } = await synchroniserProgressionUtilisateur(connexion, utilisateur.id);
 			const statsFresque = await lireStatsFresquePrincipale(connexion, utilisateur.id);
+			const { ids: idsTrophees } = await lireTropheesReclames(connexion, utilisateur.id);
 			await connexion.commit();
 			transactionOuverte = false;
 
 			return res.json({
 				user: utilisateur,
-				progression: construireEtatProgression(ligne, idsAchats, maintenant, statsFresque),
+				progression: construireEtatProgression(ligne, idsAchats, maintenant, statsFresque, idsTrophees),
 			});
 		} catch (error) {
 			if (connexion && transactionOuverte) await connexion.rollback().catch(() => {});
@@ -283,6 +387,32 @@ function creerRouteurProgression() {
 				messageConfirmation = prochainNiveau === 1
 					? "Option de solidification débloquée (renfort +1 disponible)."
 					: `Solidification améliorée au niveau ${prochainNiveau} (renfort jusqu'à +${palier.maxReinforce}).`;
+			} else if (type === "upgrade_stock") {
+				const niveauActuel = Number(ligne.stock_level || 0);
+				const prochainNiveau = niveauActuel + 1;
+				const palier = STOCK_LEVELS[prochainNiveau];
+				if (!palier) {
+					await connexion.rollback();
+					transactionOuverte = false;
+					return res.status(400).json({ message: "Ta capacité de réserve est déjà au niveau maximum." });
+				}
+				if (Number(ligne.coins) < palier.price) {
+					await connexion.rollback();
+					transactionOuverte = false;
+					return res.status(400).json({ message: "Tu n'as pas assez de pièces pour agrandir ta réserve." });
+				}
+
+				const nouveauSolde = Number(ligne.coins) - palier.price;
+				const etaitPlein = Number(ligne.pixel_stock || 0) >= getMaxPixelStockForLevel(niveauActuel);
+				const nouveauTimestamp = etaitPlein ? maintenant : Number(ligne.stock_updated_ms || maintenant);
+				await connexion.execute(
+					"UPDATE user_progression SET coins = ?, stock_level = ?, stock_updated_ms = ? WHERE user_id = ?",
+					[nouveauSolde, prochainNiveau, nouveauTimestamp, utilisateur.id],
+				);
+				ligne.coins = nouveauSolde;
+				ligne.stock_level = prochainNiveau;
+				ligne.stock_updated_ms = nouveauTimestamp;
+				messageConfirmation = `Réserve agrandie au niveau ${prochainNiveau} (${palier.maxStock} pixels max).`;
 			} else if (type === "item") {
 				const article = TOUS_LES_ARTICLES.get(itemId);
 				if (!article) {
@@ -325,12 +455,13 @@ function creerRouteurProgression() {
 			}
 
 			const statsFresque = await lireStatsFresquePrincipale(connexion, utilisateur.id);
+			const { ids: idsTrophees } = await lireTropheesReclames(connexion, utilisateur.id);
 			await connexion.commit();
 			transactionOuverte = false;
 
 			return res.json({
 				message: messageConfirmation,
-				progression: construireEtatProgression(ligne, idsAchats, maintenant, statsFresque),
+				progression: construireEtatProgression(ligne, idsAchats, maintenant, statsFresque, idsTrophees),
 			});
 		} catch (error) {
 			if (connexion && transactionOuverte) await connexion.rollback().catch(() => {});
@@ -357,6 +488,8 @@ function creerRouteurProgression() {
 			transactionOuverte = true;
 			const { ligne, idsAchats, maintenant } = await synchroniserProgressionUtilisateur(connexion, utilisateur.id);
 			const statsFresque = await lireStatsFresquePrincipale(connexion, utilisateur.id);
+			const { ids: idsTrophees } = await lireTropheesReclames(connexion, utilisateur.id);
+			const titresDebloques = new Set(extraireTitresDebloques(idsTrophees));
 
 			const tagPropre = nettoyerTag(req.body?.tag);
 			const clanActuel = String(ligne.profile_clan || "");
@@ -381,6 +514,9 @@ function creerRouteurProgression() {
 				gradeChoisi = "member";
 			}
 			if (gradeChoisi === "collector" && packsPossedes.length < 1) {
+				gradeChoisi = "member";
+			}
+			if (TITRES_TROPHEES_MAP.has(gradeChoisi) && !titresDebloques.has(gradeChoisi)) {
 				gradeChoisi = "member";
 			}
 
@@ -414,7 +550,7 @@ function creerRouteurProgression() {
 
 			return res.json({
 				message: "Profil enregistré sur le serveur.",
-				progression: construireEtatProgression(ligne, idsAchats, maintenant, statsFresque),
+				progression: construireEtatProgression(ligne, idsAchats, maintenant, statsFresque, idsTrophees),
 			});
 		} catch (error) {
 			if (connexion && transactionOuverte) await connexion.rollback().catch(() => {});
@@ -451,6 +587,140 @@ function creerRouteurProgression() {
 		} catch (error) {
 			console.error("Erreur classement :", error.code || "erreur base de données");
 			return res.status(500).json({ message: "Impossible de charger le classement." });
+		}
+	});
+
+	routeur.get("/achievements", async (req, res) => {
+		res.set("Cache-Control", "no-store");
+		let connexion;
+		let transactionOuverte = false;
+
+		try {
+			connexion = await db.getConnection();
+			const utilisateur = await lireSessionUtilisateur(connexion, req);
+			if (!utilisateur) {
+				return res.json({
+					user: null,
+					coins: 0,
+					stats: null,
+					claimed: [],
+					unlockedTitles: [],
+					claimsReady: true,
+				});
+			}
+
+			await connexion.beginTransaction();
+			transactionOuverte = true;
+			const { ligne, idsAchats } = await synchroniserProgressionUtilisateur(connexion, utilisateur.id);
+			const statsFresque = await lireStatsFresquePrincipale(connexion, utilisateur.id);
+			const stats = await lireStatsTrophees(connexion, utilisateur.id, ligne, idsAchats, statsFresque);
+			const { ids: claimed, tableDisponible } = await lireTropheesReclames(connexion, utilisateur.id);
+			await connexion.commit();
+			transactionOuverte = false;
+
+			return res.json({
+				user: utilisateur,
+				coins: Number(ligne.coins || 0),
+				stats,
+				claimed,
+				unlockedTitles: extraireTitresDebloques(claimed),
+				claimsReady: tableDisponible,
+			});
+		} catch (error) {
+			if (connexion && transactionOuverte) await connexion.rollback().catch(() => {});
+			console.error("Lecture des trophées impossible :", error.code || "erreur base de données");
+			return res.status(500).json({ message: "Impossible de charger tes trophées." });
+		} finally {
+			if (connexion) connexion.release();
+		}
+	});
+
+	routeur.post("/achievements/claim", actionProgressionLimitee, async (req, res) => {
+		res.set("Cache-Control", "no-store");
+		const achievementId = typeof req.body?.achievementId === "string" ? req.body.achievementId.trim() : "";
+		const entree = PALIERS_TROPHEES_MAP.get(achievementId);
+
+		if (!entree) {
+			return res.status(404).json({ message: "Ce trophée n'existe pas." });
+		}
+
+		let connexion;
+		let transactionOuverte = false;
+
+		try {
+			connexion = await db.getConnection();
+			const utilisateur = await lireSessionUtilisateur(connexion, req);
+			if (!utilisateur) {
+				return res.status(401).json({ message: "Connecte-toi pour réclamer une récompense de trophée." });
+			}
+
+			await connexion.beginTransaction();
+			transactionOuverte = true;
+			const { ligne, idsAchats } = await synchroniserProgressionUtilisateur(connexion, utilisateur.id);
+			const statsFresque = await lireStatsFresquePrincipale(connexion, utilisateur.id);
+			const stats = await lireStatsTrophees(connexion, utilisateur.id, ligne, idsAchats, statsFresque);
+			const { ids: claimed, tableDisponible } = await lireTropheesReclames(connexion, utilisateur.id);
+
+			if (!tableDisponible) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(503).json({ message: "La table des trophées attend la mise à jour de la base de données." });
+			}
+
+			if (claimed.includes(entree.tier.id)) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(409).json({ message: "Tu as déjà réclamé cette récompense." });
+			}
+
+			const valeurActuelle = Number(stats[entree.achievement.metric] || 0);
+			if (valeurActuelle < entree.tier.target) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(400).json({
+					message: `Objectif non atteint (${valeurActuelle} / ${entree.tier.target} ${entree.achievement.unit}).`,
+				});
+			}
+
+			const gainPieces = Math.max(0, Number(entree.tier.coins || 0));
+			const nouveauSolde = Number(ligne.coins || 0) + gainPieces;
+
+			await connexion.execute(
+				"INSERT INTO user_achievements (user_id, achievement_id) VALUES (?, ?)",
+				[utilisateur.id, entree.tier.id],
+			);
+			if (gainPieces > 0) {
+				await connexion.execute(
+					"UPDATE user_progression SET coins = ? WHERE user_id = ?",
+					[nouveauSolde, utilisateur.id],
+				);
+			}
+
+			await connexion.commit();
+			transactionOuverte = false;
+
+			const nouveauxReclames = [...claimed, entree.tier.id];
+			const titreObjet = entree.tier.titleId ? TITRES_TROPHEES_MAP.get(entree.tier.titleId) : null;
+			const nomPalier = entree.achievement.kind === "evolving"
+				? `${entree.achievement.name} (${entree.tier.rankLabel})`
+				: entree.achievement.name;
+			const suiteTitre = titreObjet ? ` et titre spécial « ${titreObjet.label} » débloqué dans ton profil` : "";
+
+			return res.json({
+				message: `Trophée « ${nomPalier} » validé : +${gainPieces} pièces${suiteTitre}.`,
+				coinsEarned: gainPieces,
+				unlockedTitle: titreObjet ? titreObjet.id : null,
+				coins: nouveauSolde,
+				stats,
+				claimed: nouveauxReclames,
+				unlockedTitles: extraireTitresDebloques(nouveauxReclames),
+			});
+		} catch (error) {
+			if (connexion && transactionOuverte) await connexion.rollback().catch(() => {});
+			console.error("Réclamation de trophée impossible :", error.code || "erreur base de données");
+			return res.status(500).json({ message: "La récompense n'a pas pu être enregistrée." });
+		} finally {
+			if (connexion) connexion.release();
 		}
 	});
 
