@@ -806,7 +806,6 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             if (!fresqueChargee) {
                 muralStatus.forEach((element) => { element.textContent = "Indisponible"; });
                 if (liveStatus) liveStatus.textContent = "La fresque n’a pas pu être chargée.";
-                if (openingLabel) openingLabel.textContent = "Horaire temporairement indisponible";
             }
             console.error("Chargement de la fresque impossible :", erreur.message);
             return false;
@@ -1187,7 +1186,7 @@ if (featuredMural) {
         }
     }
     chargerHoraireEvenement().then((success) => {
-        if (!success && openingLabel) openingLabel.textContent = "Horaire temporairement indisponible";
+        if (!success && openingLabel) openingLabel.textContent = "L’horaire n’a pas pu être chargé.";
     });
 }
 

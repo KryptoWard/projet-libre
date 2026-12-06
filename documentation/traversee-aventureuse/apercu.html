@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Traversée aventureuse · Fight &amp; Draw</title>
+  <style>
+    * { box-sizing: border-box }
+    :root { color-scheme: dark; font: 15px/1.4 "Segoe UI", system-ui, sans-serif; color: #efe8d2; background: #101820 }
+    body { display: grid; align-content: center; min-height: 100svh; margin: 0; padding: 24px 14px }
+    main { width: min(960px, 100%); min-width: 0; margin: auto }
+    header, footer, .brand, .zoom { display: flex; align-items: center; gap: 12px }
+    header, footer { flex-wrap: wrap; justify-content: space-between }
+    header { margin-bottom: 16px }
+    .brand { flex-wrap: wrap; gap: 8px; font-weight: 700 }
+    .brand svg { width: 30px; height: 30px }
+    h1 { border-left: 1px solid #3c4a54; margin: 0 0 0 5px; padding-left: 13px; font-weight: 500; font-size: 14px; color: #c0cbd0 }
+    a { color: #c0cbd0; font-size: 13px; text-underline-offset: 4px }
+    a:hover { color: #fff1c9 }
+    .stage {
+      overflow: auto; border: 1px solid #334754; background-color: #192632;
+      background-image: linear-gradient(#a3b7bf0b 1px, transparent 1px), linear-gradient(90deg, #a3b7bf0b 1px, transparent 1px);
+      background-size: 20px 20px; scrollbar-color: #5c7684 #17242e;
+    }
+    .board { display: grid; place-items: center; min-height: clamp(264px, 46vh, 432px); padding: 12px }
+    .event {
+      display: grid; border: 0; background: transparent; padding: 0; width: min(100%, 424px);
+      cursor: zoom-in; aspect-ratio: 106 / 35;
+    }
+    .event img { display: block; width: 100%; height: auto }
+    main[data-scale="2"] .board { min-width: 872px }
+    main[data-scale="2"] .event { width: 848px; cursor: zoom-out }
+    footer { margin-top: 12px; color: #a8b9c4; font-size: 13px }
+    output, .zoom button { font: 13px/1.3 Consolas, ui-monospace, monospace }
+    .zoom { gap: 2px }
+    .zoom span { padding-right: 9px }
+    .zoom button { padding: 6px 12px; cursor: pointer; color: #a8b9c4; border: 1px solid #354956; background: #14202a }
+    .zoom button[aria-pressed="true"] { background: #263e48; border-color: #5b8290; color: #f8edcf }
+    :focus-visible { outline: 2px solid #edc782; outline-offset: 3px }
+    @media (max-width: 500px) {
+      body { padding-inline: 8px }
+      .brand { gap: 6px }
+      h1 { font-size: 13px; padding-left: 8px; margin-left: 2px }
+      .board { padding: 8px }
+    }
+  </style>
+</head>
+<body>
+  <main data-scale="1">
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 256 256" aria-hidden="true" shape-rendering="crispEdges">
+          <path fill="#182129" d="M24 8H216V40H248V232H232V248H24V232H8V24H24Z"/>
+          <path fill="#ff744f" d="M224 8H248V32H224Z"/>
+          <path fill="#fff3d9" d="M32 72H100V96H56V116H92V140H56V184H32Z"/>
+          <path fill="#fff3d9" fill-rule="evenodd" d="M160 72H208V84H220V96H232V160H220V172H208V184H160Z M184 96V160H200V148H208V108H200V96Z"/>
+          <path fill="#ff744f" d="M116 100H132V108H116Z M108 108H116V124H108Z M132 108H140V116H132Z M124 116H132V124H124Z M116 124H124V132H116Z M108 132H116V148H108Z M124 132H132V140H124Z M140 132H148V140H140Z M132 140H140V148H132Z M116 148H132V156H116Z M140 148H148V156H140Z"/>
+        </svg>
+        <span>Fight &amp; Draw</span>
+        <h1>Traversée aventureuse</h1>
+      </div>
+      <a href="fresque-evenement.svg">Ouvrir le SVG</a>
+    </header>
+    <div class="stage">
+      <div class="board">
+        <button class="event" type="button" aria-label="Agrandir le bouton Traversée aventureuse">
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcset="fresque-evenement.svg#immobile">
+            <img src="fresque-evenement.svg" alt="Un galion pirate face à la houle" width="424" height="140">
+          </picture>
+        </button>
+      </div>
+    </div>
+    <footer>
+      <output aria-label="Dimensions affichées">424 × 140 px</output>
+      <div class="zoom" role="group" aria-label="Échelle de prévisualisation">
+        <span>Échelle</span>
+        <button type="button" data-zoom="1" aria-pressed="true" aria-label="Taille du jeu">1×</button>
+        <button type="button" data-zoom="2" aria-pressed="false" aria-label="Taille double">2×</button>
+      </div>
+    </footer>
+  </main>
+  <script>
+    const preview = document.querySelector("main");
+    const stage = document.querySelector(".stage");
+    const artwork = document.querySelector(".event");
+    const dimensions = document.querySelector("output");
+    const scales = document.querySelectorAll("[data-zoom]");
+    function setScale(scale) {
+      preview.dataset.scale = scale;
+      for (const control of scales) control.setAttribute("aria-pressed", String(control.dataset.zoom === scale));
+      artwork.setAttribute("aria-label", (scale === "2" ? "Réduire" : "Agrandir") + " le bouton Traversée aventureuse");
+      stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
+    }
+    for (const control of scales) control.addEventListener("click", () => setScale(control.dataset.zoom));
+    artwork.addEventListener("click", () => setScale(preview.dataset.scale === "2" ? "1" : "2"));
+    new ResizeObserver(() => {
+      const { width, height } = artwork.getBoundingClientRect();
+      dimensions.value = Math.round(width) + " × " + Math.round(height) + " px";
+    }).observe(artwork);
+  </script>
+</body>
+</html>

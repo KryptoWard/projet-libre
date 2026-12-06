@@ -1239,11 +1239,11 @@ footer p {
     outline-offset: -3px;
 }
 
-/* les nuances apparaissent dans la grille sans déplacer les autres familles. */
+/* une taille fixe garde les cases faciles à lire dans le panneau flottant. */
 .palette {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 8px;
+    grid-template-columns: repeat(6, 36px);
+    gap: 6px;
     min-width: 0;
     margin: 0 0 20px;
     padding: 0;
@@ -1283,6 +1283,7 @@ footer p {
     position: absolute;
     right: 2px;
     bottom: 2px;
+    border-style: solid;
     border-width: 0 0 7px 7px;
     border-color: transparent transparent rgba(255, 255, 255, 0.85) transparent;
     content: "";
@@ -1293,6 +1294,7 @@ footer p {
     top: 2px;
     right: 2px;
     bottom: auto;
+    border-style: solid;
     border-width: 7px 7px 0 0;
     border-color: rgba(255, 255, 255, 0.85) transparent transparent transparent;
 }

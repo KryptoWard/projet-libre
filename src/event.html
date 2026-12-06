@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fight &amp; Draw | La Clairière des lucioles</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css?v=20261205-palette">
-    <link rel="stylesheet" href="public/css/event-forest.css?v=20261205-opening">
+    <link rel="stylesheet" href="public/css/style.css?v=20261205-mobile-palette">
+    <link rel="stylesheet" href="public/css/event-forest.css?v=20261205-event-fullscreen">
 </head>
-<body>
+<body class="canvas-fullscreen-page">
     <header class="topbar">
         <a href="accueil.html" class="back-link">&larr; Accueil</a>
 
@@ -48,37 +48,34 @@
         </div>
     </header>
 
-    <main class="layout event-layout">
-        <section class="event-rules" aria-labelledby="event-rules-title">
-            <h2 id="event-rules-title">Dessine la forêt avec les autres joueurs</h2>
-            <div class="event-opening" data-opening-countdown>
+    <main class="fullscreen-board event-fullscreen-board" aria-label="La Clairière des lucioles">
+        <div class="canvas-viewport event-viewport is-locked">
+            <canvas id="pixel-board" data-mural="forest" data-width="100" data-height="100"
+                tabindex="0" aria-label="Grille de pixels de La Clairière des lucioles"
+                aria-describedby="selection-message"
+                aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Enter"></canvas>
+        </div>
+
+        <div class="zoom-controls" aria-label="Contrôles du zoom">
+            <button id="zoom-in" type="button" title="Zoomer (+)">+</button>
+            <span id="zoom-level">100%</span>
+            <button id="zoom-out" type="button" title="Dézoomer (-)">&minus;</button>
+            <button id="zoom-reset" type="button" title="Recentrer">Recentrer</button>
+        </div>
+
+        <button id="toggle-controls-btn" class="toggle-controls-btn" type="button" aria-expanded="true">
+            Masquer la palette
+        </button>
+
+        <aside id="controls-panel" class="controls floating-controls is-locked" aria-label="Commandes">
+            <div class="controls-header">
+                <h2>Commandes</h2>
+                <button id="close-controls-btn" class="controls-close-btn" type="button" aria-label="Fermer les commandes">&times;</button>
+            </div>
+            <div class="event-opening event-countdown" data-opening-countdown data-mural="forest" aria-live="polite">
                 <span data-opening-label>Chargement de l’horaire…</span>
                 <strong data-opening-remaining role="timer" hidden></strong>
             </div>
-            <p>Connecte-toi, choisis une case et une couleur, puis clique sur <strong>Poser le pixel</strong>.</p>
-            <p>Du vert pour le feuillage, du marron pour les troncs et les racines, du jaune pour les fleurs et les lanternes de la clairière. À vous d’imaginer où tout pousse et comment la forêt prend forme.</p>
-        </section>
-
-        <section class="board-panel" aria-label="Grille de La Clairière des lucioles">
-            <div class="panel-heading">
-                <h2>Grille</h2>
-                <p class="board-size">100 &times; 100</p>
-            </div>
-            <div class="canvas-viewport event-viewport is-locked">
-                <canvas id="pixel-board" data-mural="forest" data-width="100" data-height="100"
-                    tabindex="0" aria-label="Grille de pixels" aria-describedby="selection-message"
-                    aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Enter"></canvas>
-            </div>
-            <div class="zoom-controls" aria-label="Contrôles du zoom">
-                <button id="zoom-in" type="button" aria-label="Zoomer">+</button>
-                <span id="zoom-level">100%</span>
-                <button id="zoom-out" type="button" aria-label="Dézoomer">&minus;</button>
-                <button id="zoom-reset" type="button">Recentrer</button>
-            </div>
-        </section>
-
-        <aside id="controls-panel" class="controls is-locked" aria-label="Commandes">
-            <h2>Commandes</h2>
             <div id="auth-lock-notice" class="controls-lock-notice">
                 <p>Connecte-toi pour poser un pixel sur la fresque.</p>
                 <a href="connection.html" class="auth-continue">Se connecter</a>
@@ -95,6 +92,7 @@
             </fieldset>
 
             <button id="place-pixel" class="place-button" type="button" disabled>Connexion requise</button>
+            <p class="prototype-note">Flèches : déplacer la case · Entrée : poser · Molette ou 2 doigts : zoomer · Glisser : déplacer la fresque</p>
         </aside>
     </main>
 
@@ -116,16 +114,8 @@
         </div>
     </dialog>
 
-    <footer class="site-footer">
-        <p>&copy; 2026 Fight &amp; Draw</p>
-        <nav class="footer-links" aria-label="Liens de pied de page">
-            <a href="mentions-legales.html">Mentions légales</a>
-            <a href="contact.html">Contact</a>
-        </nav>
-    </footer>
-
     <script src="/api/socket.io/socket.io.js?v=20261202e"></script>
     <script src="public/js/catalog.js?v=20261205-forest"></script>
-    <script src="public/js/main.js?v=20261205-palette"></script>
+    <script src="public/js/main.js?v=20261205-event-fullscreen"></script>
 </body>
 </html>
