@@ -633,6 +633,8 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     function drawBoard() {
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
+        // chaque case vient d'un seul pixel du calque. on garde ses bords nets en l'agrandissant.
+        ctx.imageSmoothingEnabled = false;
         ctx.drawImage(pixelLayer, 0, 0, boardWidth, boardHeight, 0, 0, canvas.width, canvas.height);
 
         const savedPrefs = JSON.parse(localStorage.getItem("fd_preferences") || "{}");
