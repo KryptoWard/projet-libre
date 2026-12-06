@@ -1,4 +1,5 @@
-/* La zone de dessin, la palette et le zoom occupent chacun leur propre case. */
+/* Variante archivée de la page jouable. La scène utilisait .winter-board >
+   .winter-stage > .winter-frame > .canvas-viewport et une .winter-toolbar. */
 .winter-board {
     display: grid;
     grid-template: "scene palette" minmax(0, 1fr) "outils outils" auto / minmax(0, 1fr) clamp(240px, 25%, 290px);
@@ -28,7 +29,7 @@
     display: block;
     position: absolute;
     inset: 0;
-    background: url("../assets/fresque-hiver.svg") center / contain no-repeat;
+    background: url("../../src/public/assets/fresque-hiver.svg") center / contain no-repeat;
     pointer-events: none;
     user-select: none;
 }
@@ -81,7 +82,7 @@
     .winter-toolbar .toggle-controls-btn { font-size: 12px; padding: 6px 8px }
 }
 @media (max-width: 760px) {
-    .winter-frame::before { background-image: url("../assets/fresque-hiver.svg#compact") }
+    .winter-frame::before { background-image: url("../../src/public/assets/fresque-hiver.svg#compact") }
     .winter-frame .canvas-viewport {
         left: calc(100% * 42 / 720);
         top: calc(100% * 100 / 426);
@@ -89,10 +90,10 @@
     }
 }
 @media (prefers-reduced-motion: reduce) {
-    .winter-frame::before { background-image: url("../assets/fresque-hiver.svg#fixe") }
+    .winter-frame::before { background-image: url("../../src/public/assets/fresque-hiver.svg#fixe") }
 }
 @media (prefers-reduced-motion: reduce) and (max-width: 760px) {
-    .winter-frame::before { background-image: url("../assets/fresque-hiver.svg#compact-fixe") }
+    .winter-frame::before { background-image: url("../../src/public/assets/fresque-hiver.svg#compact-fixe") }
 }
 @media (max-width: 450px) {
     .winter-toolbar { gap: 5px }

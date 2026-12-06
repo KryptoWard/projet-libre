@@ -5,9 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fight &amp; Draw — Fresque principale</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css?v=20261205-mobile-palette">
+    <link rel="stylesheet" href="public/css/style.css?v=20261206-plein-ecran">
     <link rel="stylesheet" href="public/css/pixel-grid.css?v=20261205-vector-grid-2">
-    <link rel="stylesheet" href="public/css/fresque-hiver.css">
 </head>
 <body class="canvas-fullscreen-page">
     <header class="topbar">
@@ -49,26 +48,20 @@
         </div>
     </header>
 
-    <main class="fullscreen-board winter-board" aria-label="Fresque principale">
-        <div class="winter-stage">
-            <div class="winter-frame">
-                <div class="canvas-viewport is-locked" data-fit-board>
-                    <canvas id="pixel-board" tabindex="0" aria-label="Grille de pixels" aria-describedby="selection-message" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Enter"></canvas>
-                </div>
-            </div>
+    <main class="fullscreen-board" aria-label="Fresque principale">
+        <div class="canvas-viewport is-locked" data-fit-board>
+            <canvas id="pixel-board" tabindex="0" aria-label="Grille de pixels" aria-describedby="selection-message" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Enter"></canvas>
         </div>
 
-        <div class="winter-toolbar">
-            <div class="zoom-controls" aria-label="Contrôles du zoom">
-                <button id="zoom-in" type="button" title="Zoomer (+)">+</button>
-                <span id="zoom-level">100%</span>
-                <button id="zoom-out" type="button" title="Dézoomer (-)">&minus;</button>
-                <button id="zoom-reset" type="button" title="Recentrer">Recentrer</button>
-            </div>
-            <button id="toggle-controls-btn" class="toggle-controls-btn" type="button" aria-controls="controls-panel" aria-expanded="true">
-                Masquer la palette
-            </button>
+        <div class="zoom-controls" aria-label="Contrôles du zoom">
+            <button id="zoom-in" type="button" title="Zoomer (+)">+</button>
+            <span id="zoom-level">100%</span>
+            <button id="zoom-out" type="button" title="Dézoomer (-)">&minus;</button>
+            <button id="zoom-reset" type="button" title="Recentrer">Recentrer</button>
         </div>
+        <button id="toggle-controls-btn" class="toggle-controls-btn" type="button" aria-controls="controls-panel" aria-expanded="true">
+            Masquer la palette
+        </button>
         <aside id="controls-panel" class="controls floating-controls is-locked" aria-label="Commandes">
             <div class="controls-header">
                 <h2>Commandes</h2>

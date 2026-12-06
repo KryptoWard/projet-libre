@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fight &amp; Draw — Accueil</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
-    <link rel="stylesheet" href="public/css/style.css">
+    <link rel="stylesheet" href="public/css/style.css?v=20261206-accueil-hiver">
     <link rel="stylesheet" href="public/css/event-forest.css?v=20261205-ocean-event">
 </head>
 <body class="home-page">
@@ -63,10 +63,16 @@
             <div class="middle-grid">
                 <!-- Grande carte fresque principale -->
                 <a href="index.html" class="card canvas-card">
-                    <canvas id="home-mural-preview" width="250" height="120" aria-hidden="true"></canvas>
-                    <h2>Fresque principale</h2>
-                    <p class="canvas-sub">Ouverte ! À vos pixels !</p>
-                    <span class="play-cta">Jouer</span>
+                    <div class="home-winter-scene" aria-hidden="true">
+                        <canvas id="home-mural-preview" width="250" height="120"></canvas>
+                    </div>
+                    <div class="canvas-card-content">
+                        <div>
+                            <h2>Fresque principale</h2>
+                            <p class="canvas-sub">Ouverte ! À vos pixels !</p>
+                        </div>
+                        <span class="play-cta">Jouer</span>
+                    </div>
                 </a>
                 <!-- Colonne des évènements à droite de la fresque -->
                 <div class="events-column">
@@ -125,6 +131,6 @@
 
     <script src="public/js/catalog.js?v=20261206"></script>
     <script src="/api/socket.io/socket.io.js"></script>
-    <script src="public/js/main.js?v=20261206"></script>
+    <script src="public/js/main.js?v=20261206-accueil-hiver"></script>
 </body>
 </html>

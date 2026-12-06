@@ -1496,13 +1496,14 @@ const homePreviewCanvas = document.querySelector("#home-mural-preview");
 const homePreviewCtx = homePreviewCanvas?.getContext("2d");
 
 if (homePreviewCanvas && homePreviewCtx) {
-    // Fond blanc par défaut
-    homePreviewCtx.fillStyle = "#ffffff";
-    homePreviewCtx.fillRect(0, 0, 250, 120);
-
     // fonction pour dessiner un seul pixel
     function dessinerPixelApercu(x, y, colorValue) {
         if (x < 0 || x >= 250 || y < 0 || y >= 120) return;
+        // Les cases libres laissent apparaître le quadrillage de la carte d’accueil.
+        if (colorValue.toLowerCase() === "#ffffff") {
+            homePreviewCtx.clearRect(x, y, 1, 1);
+            return;
+        }
 
         if (colorValue.startsWith("special:") && typeof SPECIAL_STYLES !== "undefined" && SPECIAL_STYLES[colorValue]) {
             const stops = SPECIAL_STYLES[colorValue].stops;
