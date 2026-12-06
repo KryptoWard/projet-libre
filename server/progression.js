@@ -2,6 +2,7 @@ const crypto = require("node:crypto");
 const express = require("express");
 const rateLimit = require("express-rate-limit");
 const db = require("./db");
+const { contientMotInterditIdentifiant } = require("./chat-filter");
 const {
 	MAX_PIXEL_STOCK,
 	REWARD_PIXELS_STEP,
@@ -503,6 +504,10 @@ function creerRouteurProgression() {
 
 	routeur.put("/profile", actionProgressionLimitee, async (req, res) => {
 		res.set("Cache-Control", "no-store");
+		const tagPropre = nettoyerTag(req.body?.tag);
+		if (contientMotInterditIdentifiant(tagPropre)) {
+			return res.status(400).json({ message: "Ce tag n'est pas autorisé. Choisis-en un autre." });
+		}
 		let connexion;
 		let transactionOuverte = false;
 
@@ -526,7 +531,6 @@ function creerRouteurProgression() {
 			);
 			const estStaff = Boolean(staffActif[0]);
 
-			const tagPropre = nettoyerTag(req.body?.tag);
 			const clanActuel = String(ligne.profile_clan || "");
 
 			const setAchats = new Set(idsAchats);

@@ -3,7 +3,7 @@ const express = require("express");
 const rateLimit = require("express-rate-limit");
 const db = require("./db");
 const { synchroniserProgressionUtilisateur } = require("./progression");
-const contientMotInterdit = require("./chat-filter");
+const { contientMotInterdit, contientMotInterditIdentifiant } = require("./chat-filter");
 const { CLAN_CREATION_COST = 1000 } = require("../src/public/js/catalog");
 
 const actionClanLimitee = rateLimit({
@@ -336,8 +336,14 @@ function creerRouteurClans(io) {
 		if (nomClan.length < 3 || nomClan.length > 24) {
 			return res.status(400).json({ message: "Le nom du clan doit contenir entre 3 et 24 caractères." });
 		}
+		if (contientMotInterditIdentifiant(nomClan)) {
+			return res.status(400).json({ message: "Ce nom de clan n'est pas autorisé. Choisis-en un autre." });
+		}
 		if (tagSoumis && !tagClan) {
 			return res.status(400).json({ message: "Le tag du clan doit contenir 2 à 4 lettres ou chiffres." });
+		}
+		if (tagClan && contientMotInterditIdentifiant(tagClan)) {
+			return res.status(400).json({ message: "Ce tag de clan n'est pas autorisé. Choisis-en un autre." });
 		}
 
 		let connexion;
@@ -508,6 +514,9 @@ function creerRouteurClans(io) {
 		const tagClan = nettoyerTag(tagSoumis);
 		if (tagSoumis && !tagClan) {
 			return res.status(400).json({ message: "Le tag du clan doit contenir 2 à 4 lettres ou chiffres." });
+		}
+		if (tagClan && contientMotInterditIdentifiant(tagClan)) {
+			return res.status(400).json({ message: "Ce tag de clan n'est pas autorisé. Choisis-en un autre." });
 		}
 		let connexion;
 		let transactionOuverte = false;

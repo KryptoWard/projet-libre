@@ -5,6 +5,7 @@ const rateLimit = require("express-rate-limit");
 const db = require("./db");
 const verifierTurnstile = require("./turnstile");
 const { envoyerLienConfirmation, envoyerLienReinitialisation } = require("./mail");
+const { contientMotInterditIdentifiant } = require("./chat-filter");
 
 const router = express.Router();
 const dureeSessionSecondes = 7 * 24 * 60 * 60;
@@ -76,6 +77,9 @@ router.post("/register", inscriptionLimitee, async (req, res) => {
 
 	if (!/^[\p{L}\p{N}_-]{3,24}$/u.test(pseudo)) {
 		return res.status(400).json({ message: "Le pseudo doit faire de 3 à 24 caractères." });
+	}
+	if (contientMotInterditIdentifiant(pseudo)) {
+		return res.status(400).json({ message: "Ce pseudo n’est pas autorisé. Choisis-en un autre." });
 	}
 	if (adresse.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adresse)) {
 		return res.status(400).json({ message: "Cette adresse e-mail n’est pas valide." });
