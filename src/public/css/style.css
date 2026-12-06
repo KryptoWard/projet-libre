@@ -2455,6 +2455,40 @@ html:has(.canvas-fullscreen-page) {
     border: 2px solid var(--border-subtle);
 }
 
+/* choix utilisé pour les poses directes. */
+.reinforce-default-box {
+    min-width: 0;
+    margin: 0 0 14px;
+    padding: 10px 12px;
+    background: var(--bg-surface-alt);
+    border: 2px solid var(--border-subtle);
+}
+
+.reinforce-default-box[hidden] {
+    display: none;
+}
+
+.reinforce-default-box legend {
+    padding: 0 6px;
+    font-family: var(--font-pixel);
+    font-size: 12px;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: var(--gold);
+}
+
+.reinforce-default-box .reinforce-options {
+    margin-bottom: 6px;
+}
+
+.reinforce-default-hint {
+    margin: 0;
+    font-family: var(--font-pixel);
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+
 .reinforce-label {
     margin: 0 0 10px;
     font-family: var(--font-pixel);

@@ -279,6 +279,8 @@ const confirmationColorPreview = document.querySelector("#confirmation-color-pre
 const confirmationColorLabel = document.querySelector("#confirmation-color-label");
 const reinforceLabel = document.querySelector("#reinforce-label");
 const reinforceOptions = document.querySelector("#reinforce-options");
+const reinforceDefaultBox = document.querySelector("#reinforce-default-box");
+const reinforceDefaultOptions = document.querySelector("#reinforce-default-options");
 const placementCostSummary = document.querySelector("#placement-cost-summary");
 const cancelPlacementButton = document.querySelector("#cancel-pixel-placement");
 const confirmPlacementButton = document.querySelector("#confirm-pixel-placement");
@@ -336,6 +338,11 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     let nextPixelAt = Date.now() + regenIntervalMs;
     let maxReinforce = 0;
     let selectedReinforce = 0;
+    // la préférence reste sur cet appareil et revient au mode normal si elle est absente.
+    const savedDefaultReinforce = Number(localStorage.getItem("fd_default_reinforce") || 0);
+    let defaultReinforce = Number.isInteger(savedDefaultReinforce) && savedDefaultReinforce >= 0
+        ? savedDefaultReinforce
+        : 0;
     let rechargeInterval = null;
 
     let grid = Array.from({ length: boardHeight }, () => Array(boardWidth).fill("#ffffff"));
@@ -421,6 +428,8 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     let startX = 0;
     let startY = 0;
     const activePointers = new Map();
+    const pointerTapStarts = new Map();
+    let lastTouchTap = null;
     let pinchStartDistance = 0;
     let pinchStartScale = 1;
     let pinchStartPanX = 0;
@@ -443,6 +452,45 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         ["Effets", "special:gold special:silver special:bronze special:sunset special:ocean special:galaxy"]
     ];
 
+    function mettreAJourOptionsRenforcementParDefaut() {
+        if (!reinforceDefaultBox || !reinforceDefaultOptions) return;
+
+        // les niveaux proposés suivent les améliorations achetées par le joueur.
+        reinforceDefaultOptions.replaceChildren();
+        reinforceDefaultBox.hidden = maxReinforce <= 0;
+        if (maxReinforce <= 0) {
+            selectedReinforce = 0;
+            return;
+        }
+
+        const niveauMaximum = Math.floor(maxReinforce);
+        if (defaultReinforce > niveauMaximum) {
+            defaultReinforce = niveauMaximum;
+            localStorage.setItem("fd_default_reinforce", String(defaultReinforce));
+        }
+        selectedReinforce = defaultReinforce;
+
+        for (let level = 0; level <= niveauMaximum; level++) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "reinforce-choice";
+            button.classList.toggle("is-selected", level === defaultReinforce);
+            button.setAttribute("aria-pressed", String(level === defaultReinforce));
+            button.textContent = level === 0 ? "Normal (+0)" : `+${level} (+${level} px)`;
+            button.addEventListener("click", () => {
+                defaultReinforce = level;
+                selectedReinforce = level;
+                localStorage.setItem("fd_default_reinforce", String(level));
+                reinforceDefaultOptions.querySelectorAll(".reinforce-choice").forEach((choice) => {
+                    const isSelected = choice === button;
+                    choice.classList.toggle("is-selected", isSelected);
+                    choice.setAttribute("aria-pressed", String(isSelected));
+                });
+            });
+            reinforceDefaultOptions.append(button);
+        }
+    }
+
     function syncProgressionState(progression) {
         if (!progression) return;
         maxPixelStock = Number(progression.maxPixelStock || maxPixelStock);
@@ -453,6 +501,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             ? Date.now() + regenIntervalMs
             : Date.now() + Number(progression.nextPixelMs ?? regenIntervalMs);
         maxReinforce = Number(progression.maxReinforce || 0);
+        mettreAJourOptionsRenforcementParDefaut();
 
         const purchases = Array.isArray(progression.purchases) ? progression.purchases : [];
         colors = typeof BASE_COLORS !== "undefined" ? [...BASE_COLORS] : ["#ffffff", "#222222"];
@@ -585,6 +634,14 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     // Déplacement de la fresque par glisser-déposer
     viewport.addEventListener("pointerdown", (event) => {
         activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (event.pointerType === "touch") {
+            pointerTapStarts.set(event.pointerId, {
+                x: event.clientX,
+                y: event.clientY,
+                moved: false,
+            });
+        }
+        if (activePointers.size > 1) lastTouchTap = null;
 
         if (activePointers.size === 1) {
             isDragging = true;
@@ -607,6 +664,11 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     window.addEventListener("pointermove", (event) => {
         if (!activePointers.has(event.pointerId)) return;
         activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+        const tapStart = pointerTapStarts.get(event.pointerId);
+        if (tapStart && Math.hypot(event.clientX - tapStart.x, event.clientY - tapStart.y) > 8) {
+            tapStart.moved = true;
+        }
 
         if (activePointers.size === 2) {
             const pts = Array.from(activePointers.values());
@@ -644,6 +706,38 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     function handlePointerEnd(event) {
         if (!activePointers.has(event.pointerId)) return;
         const wasPinching = activePointers.size >= 2;
+        if (event.type === "pointercancel") lastTouchTap = null;
+
+        if (event.type === "pointerup" && event.pointerType === "touch") {
+            const tapStart = pointerTapStarts.get(event.pointerId);
+            const tapCoordinates = getCellCoordinates(event);
+            const isTap = tapStart
+                && !tapStart.moved
+                && !wasPinching
+                && !dragMoved
+                && activePointers.size === 1
+                && event.target === canvas;
+
+            if (isTap && tapCoordinates) {
+                const now = Date.now();
+                const isDoubleTap = lastTouchTap
+                    && now - lastTouchTap.time <= 350
+                    && lastTouchTap.x === tapCoordinates.x
+                    && lastTouchTap.y === tapCoordinates.y;
+
+                if (isDoubleTap) {
+                    lastTouchTap = null;
+                    traiterSelectionCase(tapCoordinates.x, tapCoordinates.y, true);
+                    suppressClickUntil = Date.now() + 300;
+                } else {
+                    lastTouchTap = { ...tapCoordinates, time: now };
+                }
+            } else {
+                lastTouchTap = null;
+            }
+        }
+
+        pointerTapStarts.delete(event.pointerId);
         activePointers.delete(event.pointerId);
 
         if (wasPinching) {
@@ -924,7 +1018,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         const parts = [`Case (${x}, ${y})`];
         if (meta?.username) parts.push(`par ${meta.username}`);
         if (meta && meta.strength > 1) parts.push(`solidité ${meta.strength}`);
-        return `${parts.join(" · ")}. Appuie sur Entrée ou sur le bouton pour poser.`;
+        return `${parts.join(" · ")}. Double-clique ou double-tape pour poser directement. Entrée ou le bouton ouvrent la confirmation.`;
     }
 
     function rebuildPalette() {
@@ -1242,8 +1336,47 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
 
     // le clic place d'abord le curseur, puis le clavier peut le déplacer case par case.
     // un clic sur la bombe récupère le bonus sans sélectionner la case qu'elle recouvre.
+    function getCellCoordinates(event) {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return null;
+
+        const x = Math.floor(((event.clientX - rect.left) / rect.width) * boardWidth);
+        const y = Math.floor(((event.clientY - rect.top) / rect.height) * boardHeight);
+        if (x < 0 || x >= boardWidth || y < 0 || y >= boardHeight) return null;
+        return { x, y };
+    }
+
+    function traiterSelectionCase(x, y, poserDirectement = false) {
+        if (!fresqueChargee || enregistrementEnCours || dragMoved || Date.now() < suppressClickUntil || confirmationDialog?.open) return;
+        if (activeBomb && Math.abs(x - activeBomb.x) <= 1 && Math.abs(y - activeBomb.y) <= 1) return;
+        if (!utilisateurConnecte || !fresqueOuverte) return;
+
+        selectedCoords = { x, y };
+        updateStockUI();
+        message.textContent = decrireCaseSelectionnee(x, y);
+        canvas.focus({ preventScroll: true });
+        drawBoard();
+        if (poserDirectement) {
+            // le double-clic reprend le niveau enregistré avant de calculer le coût.
+            selectedReinforce = maxReinforce > 0 ? Math.min(defaultReinforce, Math.floor(maxReinforce)) : 0;
+            if (pixelStock < calculerCoutTotal()) {
+                message.textContent = "Tu n'as pas assez de pixels en réserve pour cette case.";
+                return;
+            }
+            void enregistrerPixel();
+        }
+    }
+
+    // le double clic pose directement le pixel, sans demander de confirmation.
+    canvas.addEventListener("dblclick", (event) => {
+        event.preventDefault();
+        const coordinates = getCellCoordinates(event);
+        if (!coordinates) return;
+        traiterSelectionCase(coordinates.x, coordinates.y, true);
+    });
+
     canvas.addEventListener("click", (event) => {
-        if (!fresqueChargee || enregistrementEnCours || dragMoved || Date.now() < suppressClickUntil) return;
+        if (!fresqueChargee || enregistrementEnCours || dragMoved || Date.now() < suppressClickUntil || confirmationDialog?.open) return;
 
         const rect = canvas.getBoundingClientRect();
         const x = Math.floor(((event.clientX - rect.left) / rect.width) * boardWidth);
@@ -1343,7 +1476,8 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     function renderReinforceChoices() {
         if (!reinforceOptions || !reinforceLabel) return;
         reinforceOptions.innerHTML = "";
-        selectedReinforce = 0;
+        // la confirmation reprend le choix par défaut, qui reste modifiable pour cette pose.
+        selectedReinforce = maxReinforce > 0 ? Math.min(defaultReinforce, Math.floor(maxReinforce)) : 0;
 
         if (maxReinforce <= 0) {
             reinforceLabel.textContent = "Solidification verrouillée (déblocable dans la boutique)";
@@ -1356,7 +1490,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className = "reinforce-choice";
-            if (level === 0) btn.classList.add("is-selected");
+            if (level === selectedReinforce) btn.classList.add("is-selected");
             btn.textContent = level === 0 ? "Normal (+0)" : `+${level} (+${level} px)`;
             btn.addEventListener("click", () => {
                 selectedReinforce = level;
