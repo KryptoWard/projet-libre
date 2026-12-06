@@ -4123,6 +4123,48 @@ html:has(.canvas-fullscreen-page) {
     white-space: nowrap;
 }
 
+.rank-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    font-family: var(--font-pixel);
+    font-size: 13px;
+    font-weight: bold;
+    line-height: 1.1;
+    border: 2px solid var(--border-strong);
+    box-shadow: 2px 2px 0 var(--shadow-hard);
+}
+
+.rank-badge-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 0;
+}
+
+.rank-badge.is-gold {
+    background: #f5d328;
+    color: #151c24;
+}
+
+.rank-badge.is-silver {
+    background: #d6dde6;
+    color: #151c24;
+}
+
+.rank-badge.is-bronze {
+    background: #d98a4e;
+    color: #151c24;
+}
+
+.rank-badge.is-standard {
+    background: var(--bg-surface-alt);
+    color: var(--text-muted);
+    border-color: var(--border-subtle);
+    box-shadow: none;
+}
+
 .rank-gold .rank-col { color: var(--gold); }
 .rank-silver .rank-col { color: #c0c0c0; }
 .rank-bronze .rank-col { color: #cd7f32; }

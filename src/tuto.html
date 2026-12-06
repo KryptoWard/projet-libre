@@ -13,8 +13,9 @@
             <img class="nav-logo" src="public/assets/logo.svg" alt="Logo Fight &amp; Draw">
             <span>Fight &amp; Draw</span>
         </a>
-        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="topbar-menus">
-            Menu
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="topbar-menus" aria-label="Ouvrir le menu">
+            <span class="burger-icon" aria-hidden="true"></span>
+            <span class="nav-toggle-label">Menu</span>
         </button>
         <div class="topbar-menus" id="topbar-menus">
             <nav class="main-nav" aria-label="Navigation principale">
@@ -46,26 +47,25 @@
             <article class="page-content tuto-card">
                 <span class="tag-badge">Étape 1</span>
                 <h2>Créer un compte</h2>
-                <p>Si tu souhaites poser des pixels sur la fresque principale et sauvegarder ta progression, tu dois téinscrire et valider ton adresse courriel.</p>
+                <p>Si tu souhaites poser des pixels sur la fresque principale et sauvegarder ta progression, tu dois t'inscrire et valider ton adresse courriel.</p>
             </article>
 
             <article class="page-content tuto-card">
                 <span class="tag-badge">Étape 2</span>
                 <h2>Naviguer sur la fresque</h2>
-                <p>Utilise la molette (ou les boutons + / -) pour zoomer ou dézoomer, et maintiens le clic glissé pour te déplacer sur la toile de 500 × 240 pixels.</p>
+                <p>Utilise la molette, les boutons + / - ou le pincement à deux doigts pour zoomer, et glisse sur la toile de 500 &times; 240 pixels. Tu peux aussi activer le recentrage automatique à la pose (400 % sur PC, adapté sur mobile).</p>
             </article>
 
             <article class="page-content tuto-card">
                 <span class="tag-badge">Étape 3</span>
-                <h2>Gérer ta réserve</h2>
-                <p>Ta réserve se recharge automatiquement (1 pixel/10 s par défaut). Tu peux aussi déplacer le curseur avec les flèches du clavier et valider avec Entrée.</p>
+                <h2>Réserve &amp; pose rapide</h2>
+                <p>Ta réserve démarre à 50 pixels (extensible jusqu'à 300 pixels en boutique) et se recharge automatiquement (1 pixel / 10 s au départ). Double-clique ou double-tape pour poser directement avec ton renforcement par défaut, ou utilise les flèches et Entrée pour passer par la confirmation.</p>
             </article>
 
             <article class="page-content tuto-card">
                 <span class="tag-badge">Étape 4</span>
-                <h2>Pièces &amp Solidification</h2>
-                <p>Tu gagnes 100 pièces tous les 500 pixels posés. Tu peux les dépenser dans la boutique pour débloquer des packs de couleurs, améliorer ta vitesse de recharge 
-                    ou solidifier tes pixels contre les ennemis !</p>
+                <h2>Pièces, Boutique &amp; Trophées</h2>
+                <p>Tu gagnes 100 pièces tous les 500 pixels posés et des récompenses bonus (pièces et titres spéciaux) grâce aux trophées évolutifs. Dépense tes pièces en boutique pour débloquer des packs de couleurs, accélérer ta recharge, agrandir ta réserve, solidifier tes pixels ou personnaliser ton curseur et ta citation.</p>
             </article>
         </section>
 
@@ -91,6 +91,10 @@
 
     <footer class="site-footer">
         <p>&copy; 2026 Fight &amp; Draw</p>
+        <nav class="footer-links" aria-label="Liens de pied de page">
+            <a href="mentions-legales.html">Mentions légales</a>
+            <a href="contact.html">Contact</a>
+        </nav>
     </footer>
     <script src="public/js/main.js"></script>
     <script src="public/js/tuto.js" defer></script>

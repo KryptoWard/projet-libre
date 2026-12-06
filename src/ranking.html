@@ -13,8 +13,9 @@
             <img class="nav-logo" src="public/assets/logo.svg" alt="Logo Fight &amp; Draw">
             <span>Fight &amp; Draw</span>
         </a>
-        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="topbar-menus">
-            Menu
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="topbar-menus" aria-label="Ouvrir le menu">
+            <span class="burger-icon" aria-hidden="true"></span>
+            <span class="nav-toggle-label">Menu</span>
         </button>
         <div class="topbar-menus" id="topbar-menus">
             <nav class="main-nav" aria-label="Navigation principale">
@@ -63,6 +64,10 @@
 
     <footer class="site-footer">
         <p>&copy; 2026 Fight &amp; Draw</p>
+        <nav class="footer-links" aria-label="Liens de pied de page">
+            <a href="mentions-legales.html">Mentions légales</a>
+            <a href="contact.html">Contact</a>
+        </nav>
     </footer>
     <script src="public/js/catalog.js"></script>
     <script src="public/js/main.js"></script>
