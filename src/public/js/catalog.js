@@ -330,6 +330,37 @@ const CUSTOM_CURSORS = [
     }
 ];
 
+const CLICK_SOUNDS = [
+    {
+        id: "sound_laser",
+        name: "Son Tir Laser",
+        description: "Un bruitage laser à chaque pixel posé.",
+        price: 150,
+        file: "public/assets/laserShoot.wav"
+    },
+    {
+        id: "sound_coin",
+        name: "Son Pièce Rétro",
+        description: "Le tintement d'une pièce.",
+        price: 150,
+        file: "public/assets/pickupCoin.wav"
+    },
+    {
+        id: "sound_powerup",
+        name: "Son Power-Up",
+        description: "Une montée sonore assez énergique quand tu poses un pixel.",
+        price: 200,
+        file: "public/assets/powerUp.wav"
+    },
+    {
+        id: "sound_synth",
+        name: "Son Synthé",
+        description: "Une note de synthé",
+        price: 200,
+        file: "public/assets/synth.wav"
+    }
+];
+
 const PURCHASABLE_QUOTES = [
     { id: "quote_pixel", name: "Citation Végèce", text: "Si vis pacem, para bellum. (Si tu veux la paix, prépare la guerre)", author: "Végèce", price: 50 },
     { id: "quote_guard", name: "Citation Jules César", text: "Veni, vidi, vici. (Je suis venu, j'ai vu, j'ai vaincu)", author: "Jules César", price: 60 },
@@ -690,6 +721,7 @@ if (typeof module !== "undefined" && module.exports) {
         TAG_COLORS,
         NAME_COLORS,
         CUSTOM_CURSORS,
+        CLICK_SOUNDS,
         PURCHASABLE_QUOTES,
         SPECIAL_STYLES,
         ACHIEVEMENT_TITLES,
