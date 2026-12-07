@@ -4944,6 +4944,15 @@ html:has(.canvas-fullscreen-page) {
     }
 }
 
+.tuto-cell.is-selected {
+    outline: 3px solid #111111;
+    outline-offset: -3px;
+}
+
+.tuto-actions .place-button {
+    width: auto;
+}
+
 /* les trois zones de modération s'empilent sans réduire la lisibilité sur téléphone. */
 .moderation-console {
     display: grid;
