@@ -23,6 +23,7 @@ const {
 
 const TITRES_TROPHEES_MAP = new Map(ACHIEVEMENT_TITLES.map((t) => [t.id, t]));
 const PALIERS_TROPHEES_MAP = new Map(getAllAchievementTiers().map((entry) => [entry.tier.id, entry]));
+const PRIX_CODE_SALON = 100;
 
 const VALID_GRADES = new Set([
 	"staff",
@@ -53,6 +54,34 @@ const actionProgressionLimitee = rateLimit({
 	legacyHeaders: false,
 	handler: (_req, res) => res.status(429).json({ message: "Trop d'actions rapides. Patiente quelques secondes." }),
 });
+
+const COFFRE_IDS = new Set(Array.from({ length: 20 }, (_, index) => `pirate-${String(index + 1).padStart(2, "0")}`));
+
+async function lirePeriodeCoffres(connexion) {
+	// le calendrier suit les dates enregistrées pour la traversée aventureuse.
+	const [lignes] = await connexion.execute(
+		`SELECT is_open,
+			opens_at_utc > UTC_TIMESTAMP(3) AS is_scheduled,
+			closes_at_utc <= UTC_TIMESTAMP(3) AS is_ended,
+			DATE_FORMAT(opens_at_utc, '%Y-%m-%dT%H:%i:%sZ') AS opens_at,
+			DATE_FORMAT(closes_at_utc, '%Y-%m-%dT%H:%i:%sZ') AS closes_at,
+			TIMESTAMPDIFF(MICROSECOND, '1970-01-01 00:00:00', UTC_TIMESTAMP(3)) DIV 1000 AS server_now
+		FROM murals WHERE slug = 'traversee-aventureuse' LIMIT 1`,
+	);
+	const fresque = lignes[0];
+	if (!fresque) return null;
+
+	const isScheduled = Boolean(Number(fresque.is_scheduled || 0));
+	const isEnded = Boolean(Number(fresque.is_ended || 0));
+	return {
+		isOpen: Boolean(Number(fresque.is_open)) && !isScheduled && !isEnded,
+		isScheduled,
+		isEnded,
+		opensAt: fresque.opens_at,
+		closesAt: fresque.closes_at,
+		serverNow: Number(fresque.server_now),
+	};
+}
 
 function lireCookie(req, nom) {
 	const cookie = req.headers.cookie
@@ -130,6 +159,7 @@ function construireEtatProgression(ligne, idsAchats, maintenant = Date.now(), st
 
 	return {
 		coins: Number(ligne.coins || 0),
+		roomCodePrice: PRIX_CODE_SALON,
 		pixelStock: stockActuel,
 		maxPixelStock: capaciteMax,
 		stockLevel: niveauStock,
@@ -256,7 +286,8 @@ async function lireStatsTrophees(connexion, userId, ligne, idsAchats, statsFresq
 			COALESCE(SUM(CASE WHEN murals.slug <> 'main' THEN 1 ELSE 0 END), 0) AS event_pixels_owned
 		FROM mural_pixels
 		JOIN murals ON murals.id = mural_pixels.mural_id
-		WHERE mural_pixels.user_id = ? AND LOWER(mural_pixels.color) <> '#ffffff'`,
+		WHERE mural_pixels.user_id = ? AND LOWER(mural_pixels.color) <> '#ffffff'
+			AND murals.slug NOT LIKE 'prive-%'`,
 		[userId],
 	);
 
@@ -443,6 +474,34 @@ function creerRouteurProgression() {
 				ligne.stock_level = prochainNiveau;
 				ligne.stock_updated_ms = nouveauTimestamp;
 				messageConfirmation = `Réserve agrandie au niveau ${prochainNiveau} (${palier.maxStock} pixels max).`;
+			} else if (type === "room_code") {
+				const purchaseId = req.body?.purchaseId;
+				if (typeof purchaseId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(purchaseId)) {
+					await connexion.rollback();
+					transactionOuverte = false;
+					return res.status(400).json({ message: "Cette demande d’achat est invalide." });
+				}
+				// La progression est déjà verrouillée pour ce compte. Une relance du même achat garde le même débit.
+				const [achats] = await connexion.execute(
+					"SELECT code FROM private_room_creation_codes WHERE user_id = ? AND purchase_id = ?",
+					[utilisateur.id, purchaseId],
+				);
+				if (!achats[0]) {
+				if (Number(ligne.coins) < PRIX_CODE_SALON) {
+						await connexion.rollback();
+						transactionOuverte = false;
+						return res.status(400).json({ message: "Tu n’as pas assez de pièces pour ce code." });
+					}
+					const nouveauSolde = Number(ligne.coins) - PRIX_CODE_SALON;
+					const code = crypto.randomBytes(12).toString("hex").toUpperCase();
+					await connexion.execute("UPDATE user_progression SET coins = ? WHERE user_id = ?", [nouveauSolde, utilisateur.id]);
+					await connexion.execute(
+						"INSERT INTO private_room_creation_codes (code, user_id, purchase_id) VALUES (?, ?, ?)",
+						[code, utilisateur.id, purchaseId],
+					);
+					ligne.coins = nouveauSolde;
+				}
+				messageConfirmation = "Code acheté. Retrouve-le sur la page Créer un salon.";
 			} else if (type === "item") {
 				const article = TOUS_LES_ARTICLES.get(itemId);
 				if (!article) {
@@ -629,52 +688,148 @@ function creerRouteurProgression() {
 		}
 	});
 
-	routeur.get("/achievements", async (req, res) => {
+	routeur.get("/treasures", async (req, res) => {
 		res.set("Cache-Control", "no-store");
 		let connexion;
-		let transactionOuverte = false;
-
 		try {
 			connexion = await db.getConnection();
 			const utilisateur = await lireSessionUtilisateur(connexion, req);
-			if (!utilisateur) {
-				return res.json({
-					user: null,
-					coins: 0,
-					stats: null,
-					claimed: [],
-					unlockedTitles: [],
-					claimsReady: true,
-				});
+			const periode = await lirePeriodeCoffres(connexion);
+			if (!periode) return res.status(404).json({ message: "La période des coffres n'est pas disponible." });
+
+			let claimedIds = [];
+			if (utilisateur) {
+				const [lignes] = await connexion.execute(
+					"SELECT chest_id FROM treasure_chest_claims WHERE user_id = ?",
+					[utilisateur.id],
+				);
+				claimedIds = lignes.map((ligne) => ligne.chest_id);
 			}
+
+			return res.json({ user: utilisateur, ...periode, claimedIds });
+		} catch (error) {
+			console.error("Lecture des coffres impossible :", error.code || "erreur base de données");
+			return res.status(500).json({ message: "Les coffres n'ont pas pu être chargés." });
+		} finally {
+			if (connexion) connexion.release();
+		}
+	});
+
+	routeur.post("/treasures/claim", actionProgressionLimitee, async (req, res) => {
+		res.set("Cache-Control", "no-store");
+		const chestId = typeof req.body?.chestId === "string" ? req.body.chestId.trim() : "";
+		if (!COFFRE_IDS.has(chestId)) {
+			return res.status(404).json({ message: "Ce coffre n'existe pas." });
+		}
+
+		let connexion;
+		let transactionOuverte = false;
+		try {
+			connexion = await db.getConnection();
+			const utilisateur = await lireSessionUtilisateur(connexion, req);
+			if (!utilisateur) return res.status(401).json({ message: "Connecte-toi pour récupérer les pièces du coffre." });
 
 			await connexion.beginTransaction();
 			transactionOuverte = true;
-			const { ligne, idsAchats } = await synchroniserProgressionUtilisateur(connexion, utilisateur.id);
-			const statsFresque = await lireStatsFresquePrincipale(connexion, utilisateur.id);
-			const stats = await lireStatsTrophees(connexion, utilisateur.id, ligne, idsAchats, statsFresque);
-			const { ids: claimed, tableDisponible } = await lireTropheesReclames(connexion, utilisateur.id);
+			const periode = await lirePeriodeCoffres(connexion);
+			if (!periode || !periode.isOpen) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(410).json({ message: "La chasse aux coffres est fermée." });
+			}
+
+			// le verrou du compte empêche deux ouvertures simultanées de créditer le même coffre.
+			const { ligne } = await synchroniserProgressionUtilisateur(connexion, utilisateur.id);
+			const [dejaReclame] = await connexion.execute(
+				"SELECT reward_coins FROM treasure_chest_claims WHERE user_id = ? AND chest_id = ? LIMIT 1 FOR UPDATE",
+				[utilisateur.id, chestId],
+			);
+			if (dejaReclame[0]) {
+				await connexion.commit();
+				transactionOuverte = false;
+				return res.status(409).json({
+					message: "Tu as déjà trouvé ce coffre.",
+					alreadyClaimed: true,
+					rewardCoins: Number(dejaReclame[0].reward_coins),
+					coins: Number(ligne.coins || 0),
+				});
+			}
+
+			const rewardCoins = crypto.randomInt(0, 2) === 0 ? 5 : 10;
+			const nouveauSolde = Number(ligne.coins || 0) + rewardCoins;
+			await connexion.execute(
+				"INSERT INTO treasure_chest_claims (user_id, chest_id, reward_coins) VALUES (?, ?, ?)",
+				[utilisateur.id, chestId, rewardCoins],
+			);
+			await connexion.execute(
+				"UPDATE user_progression SET coins = ? WHERE user_id = ?",
+				[nouveauSolde, utilisateur.id],
+			);
 			await connexion.commit();
 			transactionOuverte = false;
 
-			const readyItems = extraireTropheesPrets(stats, claimed);
-
-			return res.json({
-				user: utilisateur,
-				coins: Number(ligne.coins || 0),
-				stats,
-				claimed,
-				readyCount: readyItems.length,
-				readyItems,
-				unlockedTitles: extraireTitresDebloques(claimed),
-				claimsReady: tableDisponible,
-			});
+			return res.json({ chestId, rewardCoins, coins: nouveauSolde });
 		} catch (error) {
 			if (connexion && transactionOuverte) await connexion.rollback().catch(() => {});
-			console.error("Lecture des trophées impossible :", error.code || "erreur base de données");
-			return res.status(500).json({ message: "Impossible de charger tes trophées." });
+			console.error("Réclamation d'un coffre impossible :", error.code || "erreur base de données");
+			return res.status(500).json({ message: "La récompense du coffre n'a pas pu être enregistrée." });
 		} finally {
 			if (connexion) connexion.release();
+		}
+	});
+
+	routeur.get("/achievements", async (req, res) => {
+		res.set("Cache-Control", "no-store");
+		for (let tentative = 0; tentative < 3; tentative++) {
+			let connexion;
+			let transactionOuverte = false;
+
+			try {
+				connexion = await db.getConnection();
+				const utilisateur = await lireSessionUtilisateur(connexion, req);
+				if (!utilisateur) {
+					return res.json({
+						user: null,
+						coins: 0,
+						stats: null,
+						claimed: [],
+						unlockedTitles: [],
+						claimsReady: true,
+					});
+				}
+
+				await connexion.beginTransaction();
+				transactionOuverte = true;
+				const { ligne, idsAchats } = await synchroniserProgressionUtilisateur(connexion, utilisateur.id);
+				const statsFresque = await lireStatsFresquePrincipale(connexion, utilisateur.id);
+				const stats = await lireStatsTrophees(connexion, utilisateur.id, ligne, idsAchats, statsFresque);
+				const { ids: claimed, tableDisponible } = await lireTropheesReclames(connexion, utilisateur.id);
+				await connexion.commit();
+				transactionOuverte = false;
+
+				const readyItems = extraireTropheesPrets(stats, claimed);
+
+				return res.json({
+					user: utilisateur,
+					coins: Number(ligne.coins || 0),
+					stats,
+					claimed,
+					readyCount: readyItems.length,
+					readyItems,
+					unlockedTitles: extraireTitresDebloques(claimed),
+					claimsReady: tableDisponible,
+				});
+			} catch (error) {
+				if (connexion && transactionOuverte) await connexion.rollback().catch(() => {});
+				if (error?.code === "ER_LOCK_DEADLOCK" && tentative < 2) {
+					await new Promise((resolve) => setTimeout(resolve, 40 * (tentative + 1)));
+					continue;
+				}
+				console.error("Lecture des trophées impossible :", error.code || "erreur base de données");
+				return res.status(500).json({ message: "Impossible de charger tes trophées." });
+			} finally {
+				if (connexion) connexion.release();
+			}
 		}
 	});
 
@@ -774,4 +929,5 @@ module.exports = {
 	creerRouteurProgression,
 	synchroniserProgressionUtilisateur,
 	construireEtatProgression,
+	lireSessionUtilisateur,
 };

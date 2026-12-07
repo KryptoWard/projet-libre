@@ -6,6 +6,7 @@
     <title>Fight &amp; Draw | Contact</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
     <link rel="stylesheet" href="public/css/style.css">
+    <link rel="stylesheet" href="public/css/coffres-pirates.css">
 </head>
 <body>
     <header class="site-topbar">
@@ -50,48 +51,48 @@
         </div>
 
         <div class="contact-grid">
-            <section class="page-content contact-card" aria-labelledby="contact-form-title">
-                <h2 id="contact-form-title">Envoyer un message</h2>
-                <form id="contact-form" class="profile-form">
-                    <div class="profile-form-row">
-                        <div class="profile-field">
-                            <label for="contact-topic">Sujet</label>
-                            <select id="contact-topic" name="topic" required>
-                                <option value="question">Question sur le jeu</option>
-                                <option value="report">Signaler un dessin sur la fresque</option>
-                                <option value="bug">Signaler un bug technique</option>
-                                <option value="account">Compte ou suppression de données</option>
-                            </select>
-                        </div>
-                        <div class="profile-field">
-                            <label for="contact-username">Pseudo (facultatif)</label>
-                            <input id="contact-username" name="username" type="text" maxlength="24" placeholder="Ton pseudo">
-                        </div>
-                    </div>
-
-                    <div id="contact-coords-field" class="profile-field" hidden>
-                        <label for="contact-coords">Coordonnées de la zone (x, y)</label>
-                        <input id="contact-coords" name="coords" type="text" maxlength="40" placeholder="Exemple : x=120, y=45">
-                    </div>
-
-                    <div class="profile-field">
-                        <label for="contact-email">Ton adresse courriel</label>
-                        <input id="contact-email" name="email" type="email" maxlength="254" placeholder="nom@exemple.com" required>
-                    </div>
-
-                    <div class="profile-field">
-                        <label for="contact-message">Message</label>
-                        <textarea id="contact-message" name="message" rows="5" maxlength="1200" placeholder="Décris ta demande ou le problème rencontré..." required></textarea>
-                    </div>
-
-                    <p id="contact-status" class="form-message" role="status" aria-live="polite" hidden></p>
-
+            <div class="contact-main-column">
+                <section id="contact-auth-required" class="page-content contact-card" aria-labelledby="contact-auth-title" hidden>
+                    <h2 id="contact-auth-title">Discuter avec l’équipe</h2>
+                    <p class="settings-desc">Connecte-toi à ton compte Fight &amp; Draw pour ouvrir une discussion avec les modérateurs, suivre leurs réponses en direct et recevoir les notifications.</p>
                     <div class="contact-actions">
-                        <button class="place-button profile-save-btn" type="submit">Préparer le message</button>
-                        <button id="contact-copy-btn" class="grade-select-btn" type="button" hidden>Copier le résumé</button>
+                        <a href="connection.html" class="auth-continue">Se connecter</a>
                     </div>
-                </form>
-            </section>
+                </section>
+
+                <div id="contact-authenticated" class="contact-authenticated" hidden>
+                    <section class="page-content contact-card" aria-labelledby="contact-form-title">
+                        <h2 id="contact-form-title">Nouvelle discussion</h2>
+                        <form id="contact-form" class="profile-form">
+                            <div class="profile-field">
+                                <label for="contact-topic">Sujet</label>
+                                <select id="contact-topic" name="topic" required>
+                                    <option value="question">Question sur le jeu</option>
+                                    <option value="report">Signaler un dessin sur la fresque</option>
+                                    <option value="bug">Signaler un bug technique</option>
+                                    <option value="account">Compte ou suppression de données</option>
+                                </select>
+                            </div>
+
+                            <div id="contact-coords-field" class="profile-field" hidden>
+                                <label for="contact-coords">Coordonnées de la zone (x, y)</label>
+                                <input id="contact-coords" name="coords" type="text" maxlength="40" placeholder="Exemple : x=120, y=45">
+                            </div>
+
+                            <div class="profile-field">
+                                <label for="contact-message">Message</label>
+                                <textarea id="contact-message" name="message" rows="4" maxlength="1200" placeholder="Décris ta demande ou le problème rencontré..." required></textarea>
+                            </div>
+
+                            <p id="contact-status" class="form-message" role="status" aria-live="polite" hidden></p>
+
+                            <div class="contact-actions">
+                                <button id="contact-submit" class="place-button profile-save-btn" type="submit">Ouvrir la discussion</button>
+                            </div>
+                        </form>
+                    </section>
+                </div>
+            </div>
 
             <aside class="page-content contact-info-card" aria-labelledby="contact-info-title">
                 <p class="section-kicker">Équipe Fight &amp; Draw</p>
@@ -99,8 +100,8 @@
 
                 <div class="contact-info-list">
                     <div class="contact-info-item">
-                        <h3>Adresse directe</h3>
-                        <p><a href="mailto:contact@fightanddraw.me" class="store-login-link">contact@fightanddraw.me</a></p>
+                        <h3>Messagerie directe</h3>
+                        <p>Toutes les demandes et signalements se traitent directement ici par chat avec les modérateurs. Tu reçois leurs réponses en direct sur cette page et dans tes notifications.</p>
                     </div>
 
                     <div class="contact-info-item">
@@ -120,6 +121,32 @@
                 </div>
             </aside>
         </div>
+
+        <section id="support-threads-section" class="page-content contact-card support-threads-full" aria-labelledby="support-threads-title">
+            <h2 id="support-threads-title">Mes discussions</h2>
+            <p id="support-threads-feedback" class="form-message" role="status" aria-live="polite" hidden></p>
+            <div class="support-workspace">
+                <ul id="support-threads-list" class="support-thread-list" aria-label="Liste de mes discussions"></ul>
+                <div id="support-chat-view" class="support-chat-panel" hidden>
+                    <div class="support-chat-header">
+                        <div class="support-chat-heading">
+                            <h3 id="support-chat-title">Discussion</h3>
+                            <p id="support-chat-meta" class="settings-desc"></p>
+                        </div>
+                        <span id="support-chat-badge" class="moderation-contact-badge"></span>
+                    </div>
+                    <div id="support-chat-messages" class="support-messages" aria-live="polite"></div>
+                    <form id="support-reply-form" class="support-reply-form">
+                        <label for="support-reply-input">Répondre</label>
+                        <textarea id="support-reply-input" rows="3" maxlength="1200" placeholder="Écris un message au staff..." required></textarea>
+                        <p id="support-reply-status" class="form-message" role="status" aria-live="polite" hidden></p>
+                        <div class="contact-actions">
+                            <button id="support-reply-submit" class="place-button" type="submit">Envoyer</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
     </main>
 
     <footer class="site-footer">
@@ -128,9 +155,13 @@
             <a href="mentions-legales.html">Mentions légales</a>
             <a href="contact.html">Contact</a>
         </nav>
-    </footer>
+        <coffre-pirate class="coffre-cache" data-coffre-id="pirate-06" variante="braise"></coffre-pirate>
+</footer>
 
+    <script src="/api/socket.io/socket.io.js"></script>
     <script src="public/js/main.js"></script>
     <script src="public/js/contact.js" defer></script>
+<script defer src="public/js/coffre-pirate.js"></script>
+    <script defer src="public/js/coffres-recompenses.js"></script>
 </body>
 </html>

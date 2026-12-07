@@ -1,0 +1,51 @@
+coffre-pirate.coffre-cache {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 27px;
+    max-width: 100%;
+    opacity: 0.2;
+    vertical-align: middle;
+    transition: opacity 0.15s ease;
+}
+
+coffre-pirate.coffre-cache:hover,
+coffre-pirate.coffre-cache:focus-within {
+    opacity: 1;
+}
+
+coffre-pirate.coffre-cache[data-tresor-trouve="true"] {
+    opacity: 0.55;
+}
+
+coffre-pirate.coffre-cache[hidden] {
+    display: none !important;
+}
+
+#coffre-pirate-message {
+    position: fixed;
+    z-index: 1500;
+    left: 50%;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    margin: 0;
+    padding: 12px 16px;
+    transform: translateX(-50%);
+    border: 2px solid var(--accent, #ff684f);
+    background: var(--bg-topbar, #10161d);
+    box-shadow: 4px 4px #05080b;
+    color: var(--text-main, #f6ead2);
+    font-family: var(--font-pixel, monospace);
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+#coffre-pirate-message.is-error {
+    border-color: #d39b45;
+}
+
+#coffre-pirate-message a {
+    color: var(--accent, #ff684f);
+    text-decoration: underline;
+}

@@ -31,6 +31,8 @@ const archivesGrid = document.querySelector("#archives-grid");
 
 let activeArchiveFilter = "all";
 const loadedArchives = [];
+let demandeSalonsArchives = 0;
+let echeanceSalonsArchives;
 
 function resolveArchiveState(mural) {
     if (!mural) return { key: "unavailable", label: "Indisponible", badgeClass: "is-muted" };
@@ -163,7 +165,7 @@ function renderArchives() {
         const openLink = document.createElement("a");
         openLink.href = entry.href;
         openLink.className = "auth-continue";
-        openLink.textContent = entry.state.key === "ended" ? "Consulter la toile" : "Ouvrir la fresque";
+        openLink.textContent = entry.state.key === "ended" ? "Consulter la toile" : entry.private ? "Ouvrir le salon" : "Ouvrir la fresque";
 
         const downloadBtn = document.createElement("button");
         downloadBtn.type = "button";
@@ -188,47 +190,36 @@ archivesTabs?.addEventListener("click", (event) => {
     renderArchives();
 });
 
-async function chargerArchives() {
-    const results = await Promise.all(ARCHIVE_MURALS.map(async (meta) => {
-        try {
-            const response = await fetch(`/api/murals/${encodeURIComponent(meta.slug)}/pixels`, {
-                credentials: "same-origin",
-                cache: "no-store"
-            });
-            const data = await response.json().catch(() => null);
-            if (!response.ok || !data?.mural) {
-                return {
-                    ...meta,
-                    loaded: false,
-                    width: meta.fallbackWidth,
-                    height: meta.fallbackHeight,
-                    pixels: [],
-                    state: resolveArchiveState(null)
-                };
-            }
+async function chargerArchive(meta) {
+    try {
+        const response = await fetch(`/api/murals/${encodeURIComponent(meta.slug)}/pixels`, {
+            credentials: "same-origin",
+            cache: "no-store"
+        });
+        const data = response.ok ? await response.json() : null;
+        if (data?.mural) {
             return {
                 ...meta,
                 loaded: true,
                 width: Number(data.mural.width || meta.fallbackWidth),
                 height: Number(data.mural.height || meta.fallbackHeight),
                 pixels: Array.isArray(data.pixels) ? data.pixels : [],
-                state: resolveArchiveState(data.mural)
-            };
-        } catch (_error) {
-            return {
-                ...meta,
-                loaded: false,
-                width: meta.fallbackWidth,
-                height: meta.fallbackHeight,
-                pixels: [],
-                state: resolveArchiveState(null)
+                state: resolveArchiveState(data.mural),
+                delaiFermeture: Date.parse(data.mural.closesAt) - data.mural.serverNow
             };
         }
-    }));
+    } catch (_error) {}
+    return {
+        ...meta,
+        loaded: false,
+        width: meta.fallbackWidth,
+        height: meta.fallbackHeight,
+        pixels: [],
+        state: resolveArchiveState(null)
+    };
+}
 
-    loadedArchives.length = 0;
-    loadedArchives.push(...results);
-
+function actualiserAffichageArchives() {
     if (archivesStatus) {
         const availableCount = loadedArchives.filter((e) => e.loaded).length;
         archivesStatus.textContent = availableCount > 0
@@ -239,4 +230,49 @@ async function chargerArchives() {
     renderArchives();
 }
 
-chargerArchives();
+function remplacerArchivesPrivees(archives) {
+    const dejaAffichees = loadedArchives.length > 0;
+    const publiques = loadedArchives.filter((entry) => !entry.private);
+    loadedArchives.splice(0, loadedArchives.length, ...publiques, ...archives);
+    if (dejaAffichees || loadedArchives.length) actualiserAffichageArchives();
+}
+
+async function chargerArchivesPrivees() {
+    const revision = ++demandeSalonsArchives;
+    clearTimeout(echeanceSalonsArchives);
+    const rooms = await chargerFresquesPrivees();
+    if (revision !== demandeSalonsArchives) return;
+    const resultats = await Promise.all((rooms || []).map((room) => chargerArchive({
+        slug: room.slug,
+        title: room.name,
+        subtitle: "Fresque privée",
+        href: lienFresquePrivee(room.slug),
+        private: true
+    })));
+    if (revision !== demandeSalonsArchives) return;
+
+    const ouvertes = resultats.filter((entry) => entry.loaded && entry.state.key === "open");
+    remplacerArchivesPrivees(ouvertes);
+    const echeance = Math.min(...ouvertes.map((entry) => entry.delaiFermeture).filter(Number.isFinite));
+    if (Number.isFinite(echeance)) {
+        echeanceSalonsArchives = setTimeout(chargerArchivesPrivees, Math.min(Math.max(1000, echeance), 86400000));
+    }
+}
+
+window.addEventListener("pagehide", () => {
+    demandeSalonsArchives++;
+    clearTimeout(echeanceSalonsArchives);
+    remplacerArchivesPrivees([]);
+});
+window.addEventListener("pageshow", (event) => {
+    if (event.persisted) void chargerArchivesPrivees();
+});
+document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) void chargerArchivesPrivees();
+});
+
+void chargerArchivesPrivees();
+Promise.all(ARCHIVE_MURALS.map(chargerArchive)).then((archives) => {
+    loadedArchives.unshift(...archives);
+    actualiserAffichageArchives();
+});

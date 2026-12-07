@@ -8,8 +8,9 @@ let storeUser = null;
 let storeProgression = null;
 let storeAuthState = "loading";
 let storeLoadError = "";
-let activeCategory = "all";
+let activeCategory = new URLSearchParams(location.search).get("category") === "rooms" ? "rooms" : "all";
 let purchaseInFlight = false;
+let roomCodePurchaseId;
 
 function showStoreFeedback(text, isError = false) {
     if (!storeMessageEl) return;
@@ -93,6 +94,7 @@ async function buyFromServer(payload) {
             return;
         }
 
+        if (payload.type === "room_code") roomCodePurchaseId = undefined;
         storeProgression = result.progression;
         showStoreFeedback(result.message || "Achat validé.", false);
     } catch (_error) {
@@ -562,10 +564,54 @@ function buildQuotesSection() {
     return section;
 }
 
+function buildPrivateRoomSection() {
+    const section = document.createElement("section");
+    section.className = "store-category-block";
+
+    const heading = document.createElement("h2");
+    heading.className = "store-category-title";
+    heading.textContent = "Salons privés";
+
+    const grid = document.createElement("div");
+    grid.className = "store-grid";
+    const card = document.createElement("article");
+    card.className = "page-content store-card";
+
+    const title = document.createElement("h3");
+    title.textContent = "Code de création";
+    const description = document.createElement("p");
+    description.className = "settings-desc";
+    description.textContent = "Crée une fresque privée pour tes invités. Chaque code permet de créer un salon.";
+
+    const link = document.createElement("a");
+    link.className = "auth-continue";
+    link.href = "createroom.html";
+    link.textContent = "Mes codes et salons";
+
+    const price = storeProgression?.roomCodePrice;
+    const button = document.createElement("button");
+    button.className = "auth-submit";
+    button.type = "button";
+    button.disabled = purchaseInFlight || storeAuthState !== "connected" || !Number.isInteger(price);
+    button.textContent = Number.isInteger(price) ? `Acheter · ${price} pièces` : "Achat après connexion";
+    button.addEventListener("click", () => {
+        roomCodePurchaseId ??= crypto.randomUUID();
+        void buyFromServer({ type: "room_code", purchaseId: roomCodePurchaseId });
+    });
+
+    card.append(title, description, button, link);
+    grid.append(card);
+    section.append(heading, grid);
+    return section;
+}
+
 function renderAllSections() {
     if (!storeSectionsEl) return;
     storeSectionsEl.innerHTML = "";
 
+    if (activeCategory === "all" || activeCategory === "rooms") {
+        storeSectionsEl.append(buildPrivateRoomSection());
+    }
     if (activeCategory === "all" || activeCategory === "upgrades") {
         storeSectionsEl.append(buildUpgradeSection());
     }
@@ -584,6 +630,7 @@ function renderAllSections() {
 }
 
 storeTabButtons.forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.category === activeCategory);
     btn.addEventListener("click", () => {
         activeCategory = btn.dataset.category || "all";
         storeTabButtons.forEach((b) => b.classList.toggle("is-active", b === btn));

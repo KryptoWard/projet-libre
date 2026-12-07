@@ -261,6 +261,9 @@ const palette = document.querySelector("#palette");
 const placeButton = document.querySelector("#place-pixel");
 const selectionMessageEl = document.querySelector("#selection-message");
 const controlsPanel = document.querySelector("#controls-panel");
+const controlsDragHandle = document.querySelector("#controls-drag-handle");
+const togglePaletteOrientationBtn = document.querySelector("#toggle-palette-orientation");
+const resetPalettePositionBtn = document.querySelector("#reset-palette-position");
 const toggleControlsBtn = document.querySelector("#toggle-controls-btn");
 const closeControlsBtn = document.querySelector("#close-controls-btn");
 const mobileColorButton = document.querySelector("#mobile-color-button");
@@ -306,8 +309,72 @@ function sauvegarderPreferenceLocale(cle, valeur) {
     } catch (_error) {}
 }
 
-// bouton pour masquer / réafficher la palette
+// bouton pour masquer / réafficher la palette, orientation horizontale et déplacement libre
 if (toggleControlsBtn && controlsPanel) {
+    let customPosition = null;
+    let dragState = null;
+
+    function getBoardContainer() {
+        return controlsPanel.offsetParent || controlsPanel.parentElement;
+    }
+
+    function clampPalettePosition(x, y) {
+        const board = getBoardContainer();
+        if (!board) return { x: Math.round(x), y: Math.round(y) };
+        const boardRect = board.getBoundingClientRect();
+        const panelWidth = controlsPanel.offsetWidth;
+        const panelHeight = controlsPanel.offsetHeight;
+        if (boardRect.width <= 0 || boardRect.height <= 0 || panelWidth <= 0 || panelHeight <= 0) {
+            return { x: Math.round(x), y: Math.round(y) };
+        }
+        const margin = 8;
+        const maxLeft = Math.max(margin, boardRect.width - panelWidth - margin);
+        const maxTop = Math.max(margin, boardRect.height - panelHeight - margin);
+        return {
+            x: Math.round(Math.min(Math.max(margin, x), maxLeft)),
+            y: Math.round(Math.min(Math.max(margin, y), maxTop)),
+        };
+    }
+
+    function applyPalettePosition(pos, { save = false } = {}) {
+        if (pos && Number.isFinite(pos.x) && Number.isFinite(pos.y)) {
+            controlsPanel.classList.add("has-custom-position");
+            const clamped = clampPalettePosition(pos.x, pos.y);
+            controlsPanel.style.left = `${clamped.x}px`;
+            controlsPanel.style.top = `${clamped.y}px`;
+            customPosition = clamped;
+            if (resetPalettePositionBtn) resetPalettePositionBtn.hidden = false;
+            if (save) sauvegarderPreferenceLocale("palettePosition", clamped);
+            return;
+        }
+        controlsPanel.classList.remove("has-custom-position");
+        controlsPanel.style.left = "";
+        controlsPanel.style.top = "";
+        customPosition = null;
+        if (resetPalettePositionBtn) resetPalettePositionBtn.hidden = true;
+        if (save) sauvegarderPreferenceLocale("palettePosition", null);
+    }
+
+    function reclampCurrentPosition() {
+        if (!customPosition || controlsPanel.classList.contains("is-hidden")) return;
+        applyPalettePosition(customPosition, { save: false });
+    }
+
+    function setPaletteHorizontal(isHorizontal, { save = true } = {}) {
+        const active = Boolean(isHorizontal);
+        controlsPanel.classList.toggle("is-horizontal", active);
+        if (togglePaletteOrientationBtn) {
+            togglePaletteOrientationBtn.setAttribute("aria-pressed", String(active));
+            const label = active
+                ? "Passer la palette au format vertical"
+                : "Passer la palette au format horizontal";
+            togglePaletteOrientationBtn.title = label;
+            togglePaletteOrientationBtn.setAttribute("aria-label", label);
+        }
+        if (save) sauvegarderPreferenceLocale("paletteLayout", active ? "horizontal" : "vertical");
+        if (customPosition) requestAnimationFrame(reclampCurrentPosition);
+    }
+
     function mettreAJourLibellesCommandes(isOpen, paletteOpen = false) {
         const compact = window.innerWidth <= 700;
         toggleControlsBtn.textContent = compact ? "Plus" : (isOpen ? "Masquer la palette" : "Afficher la palette");
@@ -323,11 +390,84 @@ if (toggleControlsBtn && controlsPanel) {
         controlsPanel.setAttribute("aria-hidden", String(!isOpen));
         mettreAJourLibelleBoutonPalette(isOpen);
         toggleControlsBtn.setAttribute("aria-expanded", String(isOpen));
+        if (isOpen && customPosition) requestAnimationFrame(reclampCurrentPosition);
     }
+
+    const savedLayoutPrefs = lirePreferencesLocales();
+    setPaletteHorizontal(savedLayoutPrefs.paletteLayout === "horizontal", { save: false });
+    if (
+        savedLayoutPrefs.palettePosition
+        && Number.isFinite(savedLayoutPrefs.palettePosition.x)
+        && Number.isFinite(savedLayoutPrefs.palettePosition.y)
+    ) {
+        applyPalettePosition(savedLayoutPrefs.palettePosition, { save: false });
+        requestAnimationFrame(reclampCurrentPosition);
+    }
+
+    togglePaletteOrientationBtn?.addEventListener("click", (event) => {
+        event.stopPropagation();
+        setPaletteHorizontal(!controlsPanel.classList.contains("is-horizontal"), { save: true });
+    });
+
+    resetPalettePositionBtn?.addEventListener("click", (event) => {
+        event.stopPropagation();
+        applyPalettePosition(null, { save: true });
+    });
+
+    controlsDragHandle?.addEventListener("pointerdown", (event) => {
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+        const board = getBoardContainer();
+        if (!board) return;
+        event.preventDefault();
+        event.stopPropagation();
+
+        const boardRect = board.getBoundingClientRect();
+        const panelRect = controlsPanel.getBoundingClientRect();
+        const startLeft = panelRect.left - boardRect.left;
+        const startTop = panelRect.top - boardRect.top;
+
+        controlsPanel.classList.add("is-dragging");
+        applyPalettePosition({ x: startLeft, y: startTop }, { save: false });
+        dragState = {
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            startLeft: customPosition ? customPosition.x : startLeft,
+            startTop: customPosition ? customPosition.y : startTop,
+        };
+        try {
+            controlsDragHandle.setPointerCapture(event.pointerId);
+        } catch (_error) {}
+    });
+
+    controlsDragHandle?.addEventListener("pointermove", (event) => {
+        if (!dragState || event.pointerId !== dragState.pointerId) return;
+        event.preventDefault();
+        const nextX = dragState.startLeft + (event.clientX - dragState.startX);
+        const nextY = dragState.startTop + (event.clientY - dragState.startY);
+        applyPalettePosition({ x: nextX, y: nextY }, { save: false });
+    });
+
+    function terminerDeplacementPalette(event) {
+        if (!dragState || event.pointerId !== dragState.pointerId) return;
+        try {
+            if (controlsDragHandle.hasPointerCapture(event.pointerId)) {
+                controlsDragHandle.releasePointerCapture(event.pointerId);
+            }
+        } catch (_error) {}
+        controlsPanel.classList.remove("is-dragging");
+        const finalPosition = customPosition;
+        dragState = null;
+        if (finalPosition) sauvegarderPreferenceLocale("palettePosition", finalPosition);
+    }
+
+    controlsDragHandle?.addEventListener("pointerup", terminerDeplacementPalette);
+    controlsDragHandle?.addEventListener("pointercancel", terminerDeplacementPalette);
 
     mettreAJourLibelleBoutonPalette(!controlsPanel.classList.contains("is-hidden"));
     window.addEventListener("resize", () => {
         mettreAJourLibelleBoutonPalette(!controlsPanel.classList.contains("is-hidden"));
+        reclampCurrentPosition();
     });
 
     toggleControlsBtn.addEventListener("click", (event) => {
@@ -352,6 +492,7 @@ if (toggleControlsBtn && controlsPanel) {
             controlsPanel.classList.remove("is-hidden");
             controlsPanel.setAttribute("aria-hidden", "false");
             toggleControlsBtn.setAttribute("aria-expanded", "true");
+            if (customPosition) requestAnimationFrame(reclampCurrentPosition);
         }
         const isOpen = palette.classList.toggle("is-mobile-hidden");
         mettreAJourLibellesCommandes(!controlsPanel.classList.contains("is-hidden"), !isOpen);
@@ -372,7 +513,7 @@ if (toggleControlsBtn && controlsPanel) {
 if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     const muralSlug = canvas.dataset.mural || "main";
     try {
-        if (/^[a-z0-9-]{1,64}$/.test(muralSlug)) {
+        if (/^[a-z0-9-]{1,64}$/.test(muralSlug) && !muralSlug.startsWith("prive-")) {
             localStorage.setItem("fd_last_mural", muralSlug);
         }
     } catch (_error) {}
@@ -777,7 +918,12 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         panX = -((x + 0.5) / boardWidth - 0.5) * gridWidth;
         panY = -((y + 0.5) / boardHeight - 0.5) * gridHeight;
 
-        if (window.innerWidth <= 700 && controlsPanel && !controlsPanel.classList.contains("is-hidden")) {
+        if (
+            window.innerWidth <= 700
+            && controlsPanel
+            && !controlsPanel.classList.contains("is-hidden")
+            && !controlsPanel.classList.contains("has-custom-position")
+        ) {
             panY -= controlsPanel.offsetHeight * 0.35;
         }
 
@@ -1857,6 +2003,75 @@ openingCountdowns.forEach((compteur) => {
     void chargerHoraireEvenement();
 });
 
+async function chargerFresquesPrivees() {
+    try {
+        const response = await fetch("/api/rooms", { credentials: "same-origin", cache: "no-store" });
+        if (!response.ok) return null;
+        const { rooms } = await response.json();
+        return Array.isArray(rooms) ? rooms : null;
+    } catch (_error) {
+        return null;
+    }
+}
+
+function lienFresquePrivee(slug) {
+    return `room.html?room=${encodeURIComponent(slug)}`;
+}
+
+const homeRooms = document.querySelector("#home-rooms");
+if (homeRooms) {
+    const list = homeRooms.querySelector("#home-rooms-list");
+    const empty = homeRooms.querySelector("#home-rooms-empty");
+    const formatDate = new Intl.DateTimeFormat("fr-CA", { dateStyle: "medium", timeStyle: "short" });
+    let demande = 0;
+    let echeance;
+
+    async function afficherFresquesActives() {
+        const revision = ++demande;
+        clearTimeout(echeance);
+        const rooms = await chargerFresquesPrivees();
+        if (revision !== demande) return;
+        list.replaceChildren();
+        homeRooms.hidden = !rooms;
+        if (!rooms) return;
+
+        empty.hidden = rooms.length > 0;
+        let prochaineFermeture = Infinity;
+        for (const room of rooms) {
+            const item = document.createElement("li");
+            const link = document.createElement("a");
+            link.className = "back-link";
+            link.href = lienFresquePrivee(room.slug);
+            link.textContent = room.name;
+            const time = document.createElement("time");
+            time.dateTime = room.closesAt;
+            const fermeture = Date.parse(room.closesAt);
+            time.textContent = `Ferme le ${formatDate.format(fermeture)}`;
+            prochaineFermeture = Math.min(prochaineFermeture, fermeture);
+            item.append(link, time);
+            list.append(item);
+        }
+        if (Number.isFinite(prochaineFermeture)) {
+            const delai = Math.max(30000, prochaineFermeture - Date.now());
+            echeance = setTimeout(afficherFresquesActives, Math.min(delai, 86400000));
+        }
+    }
+
+    window.addEventListener("pagehide", () => {
+        demande++;
+        clearTimeout(echeance);
+        list.replaceChildren();
+        homeRooms.hidden = true;
+    });
+    window.addEventListener("pageshow", (event) => {
+        if (event.persisted) void afficherFresquesActives();
+    });
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) void afficherFresquesActives();
+    });
+    void afficherFresquesActives();
+}
+
 // Aperçu de la fresque sur la page d'accueil
 const homePreviewCanvas = document.querySelector("#home-mural-preview");
 const homePreviewCtx = homePreviewCanvas?.getContext("2d");
@@ -1888,15 +2103,10 @@ if ((homePreviewCanvas && homePreviewCtx) || (homeBgCanvas && homeBgCtx)) {
     let bgWidth = homeBgCanvas?.width || 500;
     let bgHeight = homeBgCanvas?.height || 240;
 
-    let lastVisitedMural = "main";
-    try {
-        const storedSlug = String(localStorage.getItem("fd_last_mural") || "").trim();
-        if (/^[a-z0-9-]{1,64}$/.test(storedSlug)) {
-            lastVisitedMural = storedSlug;
-        }
-    } catch (_error) {}
-
-    let bgSyncedToMain = lastVisitedMural === "main";
+    let fondAffiche = "main";
+    let demandeFond = 0;
+    let echeanceFond;
+    let bgSocket;
 
     function dessinerPixelDansCanvas(contexte, largeur, hauteur, x, y, colorValue) {
         if (!contexte || x < 0 || x >= largeur || y < 0 || y >= hauteur) return;
@@ -1920,7 +2130,7 @@ if ((homePreviewCanvas && homePreviewCtx) || (homeBgCanvas && homeBgCtx)) {
         if (homePreviewCtx) {
             dessinerPixelDansCanvas(homePreviewCtx, previewWidth, previewHeight, x, y, colorValue);
         }
-        if (homeBgCtx && bgSyncedToMain) {
+        if (homeBgCtx && fondAffiche === "main") {
             dessinerPixelDansCanvas(homeBgCtx, bgWidth, bgHeight, x, y, colorValue);
         }
     }
@@ -1955,27 +2165,82 @@ if ((homePreviewCanvas && homePreviewCtx) || (homeBgCanvas && homeBgCtx)) {
                 homePreviewCtx.clearRect(0, 0, previewWidth, previewHeight);
                 data.pixels.forEach((p) => dessinerPixelDansCanvas(homePreviewCtx, previewWidth, previewHeight, p.x, p.y, p.color));
             }
-            if (bgSyncedToMain) {
+            if (fondAffiche === "main") {
                 remplirFondAccueil(data);
             }
         })
         .catch(() => {});
 
-    if (homeBgCanvas && homeBgCtx && !bgSyncedToMain) {
-        fetch(`/api/murals/${encodeURIComponent(lastVisitedMural)}/pixels`, { credentials: "same-origin" })
-            .then((res) => (res.ok ? res.json() : null))
-            .then((data) => {
-                if (data?.pixels) {
-                    remplirFondAccueil(data);
-                } else {
-                    bgSyncedToMain = true;
-                    if (mainMuralDataCache) remplirFondAccueil(mainMuralDataCache);
-                }
-            })
-            .catch(() => {
-                bgSyncedToMain = true;
-                if (mainMuralDataCache) remplirFondAccueil(mainMuralDataCache);
+    function revenirAuFondPublic() {
+        demandeFond++;
+        clearTimeout(echeanceFond);
+        bgSocket?.disconnect();
+        bgSocket = null;
+        if (fondAffiche === "main") return;
+        fondAffiche = "main";
+        if (mainMuralDataCache) remplirFondAccueil(mainMuralDataCache);
+        else homeBgCtx.clearRect(0, 0, bgWidth, bgHeight);
+    }
+
+    function derniereFresqueConsultee() {
+        try {
+            const slug = (localStorage.getItem("fd_last_mural") || "").trim();
+            if (/^[a-z0-9-]{1,64}$/.test(slug)) return slug;
+        } catch (_error) {}
+        return "main";
+    }
+
+    async function chargerFondAccueil() {
+        revenirAuFondPublic();
+        const demande = demandeFond;
+        const slug = derniereFresqueConsultee();
+        if (slug === "main") return;
+
+        const prive = slug.startsWith("prive-");
+        try {
+            const response = await fetch(`/api/murals/${encodeURIComponent(slug)}/pixels`, {
+                credentials: "same-origin",
+                cache: "no-store"
             });
+            if (!response.ok) return;
+            const data = await response.json();
+            if (demande !== demandeFond || !Array.isArray(data.pixels) || (prive && !data.mural?.isOpen)) return;
+
+            if (prive) {
+                const delai = Date.parse(data.mural.closesAt) - data.mural.serverNow;
+                if (Number.isFinite(delai)) {
+                    if (delai <= 0) return;
+                    echeanceFond = setTimeout(chargerFondAccueil, Math.min(delai, 86400000));
+                }
+            }
+            fondAffiche = slug;
+            remplirFondAccueil(data);
+
+            if (typeof window.io !== "function") return;
+            const socket = window.io({ path: "/api/socket.io/" });
+            bgSocket = socket;
+            socket.on("connect", () => {
+                socket.timeout(5000).emit("mural:join", slug, (erreur, resultat) => {
+                    if (prive && !erreur && resultat?.ok === false && demande === demandeFond) revenirAuFondPublic();
+                });
+            });
+            socket.on("pixel:placed", (pixel) => {
+                if (pixel && demande === demandeFond && fondAffiche === slug) {
+                    dessinerPixelDansCanvas(homeBgCtx, bgWidth, bgHeight, pixel.x, pixel.y, pixel.color);
+                }
+            });
+        } catch (_error) {}
+    }
+
+    if (homeBgCanvas && homeBgCtx) {
+        window.addEventListener("pagehide", revenirAuFondPublic);
+        window.addEventListener("pageshow", (event) => {
+            if (event.persisted) void chargerFondAccueil();
+        });
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden && derniereFresqueConsultee().startsWith("prive-")) void chargerFondAccueil();
+        });
+        void chargerFondAccueil();
     }
 
     // Mise à jour en temps réel via Socket.io dès qu'un joueur pose un pixel
@@ -1988,17 +2253,6 @@ if ((homePreviewCanvas && homePreviewCtx) || (homeBgCanvas && homeBgCtx)) {
             if (pixel) dessinerPixelApercu(pixel.x, pixel.y, pixel.color);
         });
 
-        if (homeBgCanvas && homeBgCtx && !bgSyncedToMain) {
-            const bgSocket = window.io({ path: "/api/socket.io/" });
-            bgSocket.on("connect", () => {
-                bgSocket.emit("mural:join", lastVisitedMural);
-            });
-            bgSocket.on("pixel:placed", (pixel) => {
-                if (pixel && !bgSyncedToMain) {
-                    dessinerPixelDansCanvas(homeBgCtx, bgWidth, bgHeight, pixel.x, pixel.y, pixel.color);
-                }
-            });
-        }
     }
 }
 
@@ -2131,21 +2385,119 @@ if ((homePreviewCanvas && homePreviewCtx) || (homeBgCanvas && homeBgCtx)) {
             desc.textContent = item.description;
 
             row.append(top, title, desc);
-            row.addEventListener("click", () => {
+            const marquerLu = () => {
                 readIds.add(item.id);
                 saveReadIds();
+                row.classList.remove("is-unread");
+                row.querySelector(".notif-unread-dot")?.remove();
                 updateBadges();
+            };
+            row.addEventListener("click", () => {
+                marquerLu();
+                setPanelOpen(false);
             });
+            row.addEventListener("auxclick", marquerLu);
             listEl.append(row);
         });
 
         updateBadges();
     }
 
-    async function loadNotifications() {
+    const ANNOUNCEMENT_NOTIFICATION_TAGS = {
+        update: "Annonce",
+        event: "Évènement",
+        community: "Communauté"
+    };
+
+    let annoncesRecentesPromise = null;
+    function chargerAnnoncesRecentes() {
+        if (!annoncesRecentesPromise) {
+            annoncesRecentesPromise = fetch("/api/announcements?limit=5", { cache: "no-store" })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((data) => (Array.isArray(data?.announcements) ? data.announcements : []))
+                .catch(() => []);
+        }
+        return annoncesRecentesPromise;
+    }
+
+    const homeTickerText = document.querySelector(".banner-news .ticker-text");
+    if (homeTickerText) {
+        chargerAnnoncesRecentes().then((annonces) => {
+            const derniere = annonces[0];
+            if (!derniere) return;
+            const resume = String(derniere.body || "").replace(/\s+/g, " ").trim();
+            homeTickerText.textContent = resume
+                ? `${derniere.title} — ${resume}`
+                : derniere.title;
+        });
+    }
+
+    const POPUP_SESSION_KEY = "fd_notif_popup_shown";
+    let notifToastEl = null;
+    let notifToastTimer = null;
+
+    function hideNotifToast() {
+        clearTimeout(notifToastTimer);
+        notifToastTimer = null;
+        if (notifToastEl) {
+            notifToastEl.remove();
+            notifToastEl = null;
+        }
+    }
+
+    function showNotifToast(unreadCount) {
+        if (unreadCount <= 0 || !panel.hidden) return;
+        hideNotifToast();
+
+        const toast = document.createElement("div");
+        toast.className = "notif-toast";
+        toast.setAttribute("role", "status");
+        toast.setAttribute("aria-live", "polite");
+
+        const text = document.createElement("p");
+        text.className = "notif-toast-text";
+        text.textContent = unreadCount === 1
+            ? "Vous avez 1 nouvelle notification"
+            : `Vous avez ${unreadCount} nouvelles notifications`;
+
+        const actions = document.createElement("div");
+        actions.className = "notif-toast-actions";
+
+        const openBtn = document.createElement("button");
+        openBtn.type = "button";
+        openBtn.className = "notif-toast-open";
+        openBtn.textContent = "Voir";
+        openBtn.addEventListener("click", (event) => {
+            event.stopPropagation();
+            hideNotifToast();
+            setPanelOpen(true);
+        });
+
+        const dismissBtn = document.createElement("button");
+        dismissBtn.type = "button";
+        dismissBtn.className = "notif-toast-close";
+        dismissBtn.setAttribute("aria-label", "Fermer la notification");
+        dismissBtn.textContent = "×";
+        dismissBtn.addEventListener("click", (event) => {
+            event.stopPropagation();
+            hideNotifToast();
+        });
+
+        actions.append(openBtn, dismissBtn);
+        toast.append(text, actions);
+        document.body.append(toast);
+        notifToastEl = toast;
+
+        notifToastTimer = setTimeout(() => {
+            hideNotifToast();
+        }, 7500);
+    }
+
+    async function loadNotifications({ forcePopup = false } = {}) {
         const items = [];
 
-        const [progData, achRes, forestRes, oceanRes] = await Promise.all([
+        const [authUser, progData, achRes, forestRes, oceanRes, announcements] = await Promise.all([
+            window.fdAuthReady ? window.fdAuthReady.catch(() => null) : Promise.resolve(null),
             progressionReady.catch(() => null),
             fetch("/api/progression/achievements", { credentials: "same-origin", cache: "no-store" })
                 .then((r) => (r.ok ? r.json() : null))
@@ -2155,8 +2507,55 @@ if ((homePreviewCanvas && homePreviewCtx) || (homeBgCanvas && homeBgCtx)) {
                 .catch(() => null),
             fetch("/api/murals/traversee-aventureuse/status", { cache: "no-store" })
                 .then((r) => (r.ok ? r.json() : null))
-                .catch(() => null)
+                .catch(() => null),
+            chargerAnnoncesRecentes()
         ]);
+
+        const isAuthenticated = Boolean(authUser || progData?.progression || achRes?.user);
+        if (isAuthenticated) {
+            const supportRes = await fetch("/api/contact/threads", { credentials: "same-origin", cache: "no-store" })
+                .then((r) => (r.ok ? r.json() : null))
+                .catch(() => null);
+            const supportThreads = Array.isArray(supportRes?.threads) ? supportRes.threads : [];
+            supportThreads.forEach((t) => {
+                const rawLast = String(t.lastMessage || "").replace(/\s+/g, " ").trim();
+                const preview = rawLast.length > 100 ? `${rawLast.slice(0, 97)}…` : rawLast;
+                if (t.status === "resolved") {
+                    items.push({
+                        id: `support:${t.id}:resolved:${t.closedAt || t.updatedAt}`,
+                        tag: "Support",
+                        tagClass: "is-green",
+                        title: `Dossier #${t.id} clôturé`,
+                        description: t.closedByUsername
+                            ? `Clôturé par ${t.closedByUsername}${preview ? ` — ${preview}` : "."}`
+                            : (preview || "Ta discussion a été marquée comme traitée."),
+                        href: `contact.html#thread-${t.id}`
+                    });
+                } else if (t.lastSenderRole === "staff") {
+                    items.push({
+                        id: `support:${t.id}:reply:${t.updatedAt}`,
+                        tag: "Support",
+                        tagClass: "is-gold",
+                        title: `Nouvelle réponse sur ton dossier #${t.id}`,
+                        description: preview || "Le staff a répondu à ta demande.",
+                        href: `contact.html#thread-${t.id}`
+                    });
+                }
+            });
+        }
+
+        announcements.forEach((a) => {
+            const rawBody = String(a.body || "").replace(/\s+/g, " ").trim();
+            const desc = rawBody.length > 120 ? `${rawBody.slice(0, 117)}…` : rawBody;
+            items.push({
+                id: `announcement:${a.id}`,
+                tag: ANNOUNCEMENT_NOTIFICATION_TAGS[a.category] || "Annonce",
+                tagClass: a.isFeatured ? "is-gold" : "is-accent",
+                title: a.title,
+                description: desc,
+                href: a.linkUrl || "news.html"
+            });
+        });
 
         if (achRes?.user && Array.isArray(achRes.readyItems) && achRes.readyItems.length > 0) {
             const ready = achRes.readyItems;
@@ -2240,9 +2639,24 @@ if ((homePreviewCanvas && homePreviewCtx) || (homeBgCanvas && homeBgCtx)) {
         currentItems = items;
         isLoaded = true;
         renderNotifications();
+
+        const unread = currentItems.filter((item) => !readIds.has(item.id)).length;
+        if (isAuthenticated && unread > 0) {
+            let alreadyShown = false;
+            try {
+                alreadyShown = sessionStorage.getItem(POPUP_SESSION_KEY) === "1";
+            } catch (_error) {}
+            if (forcePopup || !alreadyShown) {
+                try {
+                    sessionStorage.setItem(POPUP_SESSION_KEY, "1");
+                } catch (_error) {}
+                showNotifToast(unread);
+            }
+        }
     }
 
     function setPanelOpen(open) {
+        if (open) hideNotifToast();
         panel.hidden = !open;
         notifLinks.forEach((link) => {
             link.setAttribute("aria-expanded", String(open));
@@ -2286,5 +2700,20 @@ if ((homePreviewCanvas && homePreviewCtx) || (homeBgCanvas && homeBgCtx)) {
         }
     });
 
+    window.fdRefreshNotifications = (options) => loadNotifications(options);
+    window.fdMarkNotificationPrefixRead = (prefix) => {
+        if (!prefix) return;
+        let changed = false;
+        currentItems.forEach((item) => {
+            if (item.id.startsWith(prefix) && !readIds.has(item.id)) {
+                readIds.add(item.id);
+                changed = true;
+            }
+        });
+        if (changed) {
+            saveReadIds();
+            renderNotifications();
+        }
+    };
     loadNotifications();
 })();

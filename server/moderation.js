@@ -11,6 +11,41 @@ const actionsModerationLimitees = rateLimit({
 	handler: (_req, res) => res.status(429).json({ message: "Trop d'actions de modération. Réessaie dans un instant." }),
 });
 
+const reponseSupportLimitee = rateLimit({
+	windowMs: 60 * 1000,
+	limit: 20,
+	standardHeaders: "draft-7",
+	legacyHeaders: false,
+	handler: (_req, res) => res.status(429).json({ message: "Trop de réponses envoyées. Patiente quelques secondes." }),
+});
+
+const chatStaffLimite = rateLimit({
+	windowMs: 60 * 1000,
+	limit: 25,
+	standardHeaders: "draft-7",
+	legacyHeaders: false,
+	handler: (_req, res) => res.status(429).json({ message: "Trop de messages envoyés. Patiente quelques secondes." }),
+});
+
+const CATEGORIES_ANNONCES = new Set(["update", "event", "community"]);
+const LIENS_ANNONCES_AUTORISES = new Set([
+	"",
+	"index.html",
+	"event.html",
+	"event2.html",
+	"store.html",
+	"inventory.html",
+	"achievement.html",
+	"equipe.html",
+	"ranking.html",
+	"avenir.html",
+	"tuto.html",
+	"createroom.html",
+	"joinroom.html",
+	"archives.html",
+	"contact.html",
+]);
+
 function lireCookie(req, nom) {
 	const cookie = req.headers.cookie
 		?.split(";")
@@ -63,7 +98,51 @@ function creerCurseurPixel(pixel) {
 	])).toString("base64url");
 }
 
+function nettoyerMessageMultiligne(valeur) {
+	if (typeof valeur !== "string") return "";
+	return valeur
+		.replace(/\r\n?/g, "\n")
+		.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, "")
+		.trim();
+}
+
+function enregistrerSocketStaff(io) {
+	if (!io) return;
+
+	io.on("connection", (socket) => {
+		socket.on("staff:join", async (repondre) => {
+			const repondreAuClient = typeof repondre === "function" ? repondre : () => {};
+			let connexion;
+			try {
+				connexion = await db.getConnection();
+				const utilisateur = await lireUtilisateurSession(connexion, socket.request);
+				if (!utilisateur) {
+					repondreAuClient({ ok: false });
+					return;
+				}
+				const [membresStaff] = await connexion.execute(
+					"SELECT user_id FROM site_staff WHERE user_id = ? LIMIT 1",
+					[utilisateur.id],
+				);
+				if (!membresStaff[0]) {
+					repondreAuClient({ ok: false });
+					return;
+				}
+				await socket.join("staff:chat");
+				await socket.join("support:staff");
+				repondreAuClient({ ok: true });
+			} catch (error) {
+				console.error("Abonnement au chat staff impossible :", error.code || "erreur base de données");
+				repondreAuClient({ ok: false });
+			} finally {
+				if (connexion) connexion.release();
+			}
+		});
+	});
+}
+
 function creerRouteurModeration(io) {
+	enregistrerSocketStaff(io);
 	const routeur = express.Router();
 
 	// chaque requête vérifie la session et la liste staff côté serveur.
@@ -543,6 +622,391 @@ function creerRouteurModeration(io) {
 			return res.status(500).json({ message: "L'action n'a pas pu être annulée." });
 		} finally {
 			if (connexion) connexion.release();
+		}
+	});
+
+	routeur.get("/threads", async (req, res) => {
+		const filtre = typeof req.query.status === "string" ? req.query.status.trim() : "open";
+		if (!["open", "resolved", "all"].includes(filtre)) {
+			return res.status(400).json({ message: "Filtre de statut invalide." });
+		}
+
+		try {
+			const conditionStatut = filtre === "all" ? "" : "WHERE st.status = ?";
+			const params = filtre === "all" ? [] : [filtre];
+			const [fils] = await db.execute(
+				`SELECT CAST(st.id AS CHAR) AS id,
+					CAST(st.user_id AS CHAR) AS userId,
+					users.username,
+					st.topic,
+					st.coords,
+					st.status,
+					st.last_sender_role AS lastSenderRole,
+					st.closed_by_username AS closedByUsername,
+					DATE_FORMAT(st.closed_at, '%Y-%m-%dT%H:%i:%s.000Z') AS closedAt,
+					DATE_FORMAT(st.updated_at, '%Y-%m-%dT%H:%i:%s.000Z') AS updatedAt,
+					DATE_FORMAT(st.created_at, '%Y-%m-%dT%H:%i:%s.000Z') AS createdAt,
+					(SELECT COUNT(*) FROM support_messages WHERE thread_id = st.id) AS messageCount,
+					(SELECT message FROM support_messages WHERE thread_id = st.id ORDER BY id DESC LIMIT 1) AS lastMessage
+				FROM support_threads AS st
+				JOIN users ON users.id = st.user_id
+				${conditionStatut}
+				ORDER BY st.updated_at DESC, st.id DESC
+				LIMIT 50`,
+				params,
+			);
+			const [comptes] = await db.execute(
+				`SELECT
+					SUM(CASE WHEN status = 'open' THEN 1 ELSE 0 END) AS openCount,
+					SUM(CASE WHEN status = 'open' AND last_sender_role = 'user' THEN 1 ELSE 0 END) AS waitingCount
+				FROM support_threads`,
+			);
+
+			return res.json({
+				openCount: Number(comptes[0]?.openCount || 0),
+				waitingCount: Number(comptes[0]?.waitingCount || 0),
+				threads: fils.map((fil) => ({
+					...fil,
+					messageCount: Number(fil.messageCount || 0),
+				})),
+			});
+		} catch (error) {
+			console.error("Lecture des discussions support impossible :", error.code || "erreur base de données");
+			return res.status(500).json({ message: "Les discussions n'ont pas pu être chargées." });
+		}
+	});
+
+	routeur.get("/threads/:threadId", async (req, res) => {
+		const threadId = req.params.threadId;
+		if (!identifiantValide(threadId)) {
+			return res.status(400).json({ message: "L'identifiant de la discussion n'est pas valide." });
+		}
+
+		try {
+			const [fils] = await db.execute(
+				`SELECT CAST(st.id AS CHAR) AS id,
+					CAST(st.user_id AS CHAR) AS userId,
+					users.username,
+					st.topic,
+					st.coords,
+					st.status,
+					st.last_sender_role AS lastSenderRole,
+					st.closed_by_username AS closedByUsername,
+					DATE_FORMAT(st.closed_at, '%Y-%m-%dT%H:%i:%s.000Z') AS closedAt,
+					DATE_FORMAT(st.updated_at, '%Y-%m-%dT%H:%i:%s.000Z') AS updatedAt,
+					DATE_FORMAT(st.created_at, '%Y-%m-%dT%H:%i:%s.000Z') AS createdAt
+				FROM support_threads AS st
+				JOIN users ON users.id = st.user_id
+				WHERE st.id = ?
+				LIMIT 1`,
+				[threadId],
+			);
+			if (!fils[0]) {
+				return res.status(404).json({ message: "Cette discussion n'existe plus." });
+			}
+
+			const [messages] = await db.execute(
+				`SELECT CAST(id AS CHAR) AS id,
+					sender_username AS senderUsername,
+					is_staff AS isStaff,
+					message,
+					DATE_FORMAT(created_at, '%Y-%m-%dT%H:%i:%s.000Z') AS createdAt
+				FROM support_messages
+				WHERE thread_id = ?
+				ORDER BY id ASC
+				LIMIT 200`,
+				[threadId],
+			);
+
+			return res.json({
+				thread: fils[0],
+				messages: messages.map((m) => ({ ...m, isStaff: Boolean(m.isStaff) })),
+			});
+		} catch (error) {
+			console.error("Lecture d'une discussion support impossible :", error.code || "erreur base de données");
+			return res.status(500).json({ message: "La discussion n'a pas pu être chargée." });
+		}
+	});
+
+	routeur.post("/threads/:threadId/messages", reponseSupportLimitee, async (req, res) => {
+		const threadId = req.params.threadId;
+		if (!identifiantValide(threadId)) {
+			return res.status(400).json({ message: "L'identifiant de la discussion n'est pas valide." });
+		}
+
+		const message = nettoyerMessageMultiligne(req.body?.message);
+		if (message.length < 1 || message.length > 1200) {
+			return res.status(400).json({ message: "La réponse doit contenir entre 1 et 1200 caractères." });
+		}
+
+		let connexion;
+		let transactionOuverte = false;
+		try {
+			connexion = await db.getConnection();
+			await connexion.beginTransaction();
+			transactionOuverte = true;
+
+			const [fils] = await connexion.execute(
+				"SELECT id, user_id FROM support_threads WHERE id = ? LIMIT 1 FOR UPDATE",
+				[threadId],
+			);
+			const fil = fils[0];
+			if (!fil) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(404).json({ message: "Cette discussion n'existe plus." });
+			}
+
+			const [insertion] = await connexion.execute(
+				`INSERT INTO support_messages
+					(thread_id, sender_id, sender_username, is_staff, message, created_at)
+				VALUES (?, ?, ?, 1, ?, UTC_TIMESTAMP())`,
+				[threadId, req.moderateur.id, req.moderateur.username, message],
+			);
+
+			await connexion.execute(
+				`UPDATE support_threads
+				SET status = 'open',
+					closed_by = NULL,
+					closed_by_username = NULL,
+					closed_at = NULL,
+					last_sender_role = 'staff',
+					updated_at = UTC_TIMESTAMP()
+				WHERE id = ?`,
+				[threadId],
+			);
+
+			const [crees] = await connexion.execute(
+				`SELECT CAST(id AS CHAR) AS id,
+					sender_username AS senderUsername,
+					is_staff AS isStaff,
+					message,
+					DATE_FORMAT(created_at, '%Y-%m-%dT%H:%i:%s.000Z') AS createdAt
+				FROM support_messages WHERE id = ? LIMIT 1`,
+				[insertion.insertId],
+			);
+
+			await connexion.commit();
+			transactionOuverte = false;
+
+			io?.to(`support:thread:${threadId}`).emit("support:message", { threadId });
+			io?.to(`support:user:${fil.user_id}`).emit("support:updated", { threadId });
+			io?.to("support:staff").emit("support:updated", { threadId });
+
+			const cree = crees[0];
+			return res.status(201).json({
+				message: cree ? { ...cree, isStaff: Boolean(cree.isStaff) } : null,
+			});
+		} catch (error) {
+			if (connexion && transactionOuverte) await connexion.rollback().catch(() => {});
+			console.error("Envoi de réponse support impossible :", error.code || "erreur base de données");
+			return res.status(500).json({ message: "La réponse n'a pas pu être envoyée." });
+		} finally {
+			if (connexion) connexion.release();
+		}
+	});
+
+	routeur.post("/threads/:threadId/status", actionsModerationLimitees, async (req, res) => {
+		const threadId = req.params.threadId;
+		const nouveauStatut = typeof req.body?.status === "string" ? req.body.status.trim() : "";
+		if (!identifiantValide(threadId)) {
+			return res.status(400).json({ message: "L'identifiant de la discussion n'est pas valide." });
+		}
+		if (!["open", "resolved"].includes(nouveauStatut)) {
+			return res.status(400).json({ message: "Statut de discussion invalide." });
+		}
+
+		try {
+			const [fils] = await db.execute(
+				"SELECT id, user_id FROM support_threads WHERE id = ? LIMIT 1",
+				[threadId],
+			);
+			const fil = fils[0];
+			if (!fil) {
+				return res.status(404).json({ message: "Cette discussion n'existe plus." });
+			}
+
+			if (nouveauStatut === "resolved") {
+				await db.execute(
+					`UPDATE support_threads
+					SET status = 'resolved', closed_by = ?, closed_by_username = ?, closed_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP()
+					WHERE id = ?`,
+					[req.moderateur.id, req.moderateur.username, threadId],
+				);
+			} else {
+				await db.execute(
+					`UPDATE support_threads
+					SET status = 'open', closed_by = NULL, closed_by_username = NULL, closed_at = NULL, updated_at = UTC_TIMESTAMP()
+					WHERE id = ?`,
+					[threadId],
+				);
+			}
+
+			io?.to(`support:thread:${threadId}`).emit("support:message", { threadId });
+			io?.to(`support:user:${fil.user_id}`).emit("support:updated", { threadId });
+			io?.to("support:staff").emit("support:updated", { threadId });
+
+			return res.json({
+				status: nouveauStatut,
+				message: nouveauStatut === "resolved" ? "Discussion clôturée." : "Discussion rouverte.",
+			});
+		} catch (error) {
+			console.error("Mise à jour de la discussion impossible :", error.code || "erreur base de données");
+			return res.status(500).json({ message: "Le statut de la discussion n'a pas pu être mis à jour." });
+		}
+	});
+
+	routeur.get("/staff-chat", async (_req, res) => {
+		try {
+			const [messages] = await db.execute(
+				`SELECT * FROM (
+					SELECT CAST(id AS CHAR) AS id,
+						CAST(user_id AS CHAR) AS userId,
+						username,
+						message,
+						DATE_FORMAT(created_at, '%Y-%m-%dT%H:%i:%s.000Z') AS createdAt
+					FROM staff_messages
+					ORDER BY id DESC
+					LIMIT 80
+				) AS recent
+				ORDER BY CAST(recent.id AS UNSIGNED) ASC`,
+			);
+			return res.json({ messages });
+		} catch (error) {
+			console.error("Lecture du chat staff impossible :", error.code || "erreur base de données");
+			return res.status(500).json({ message: "Impossible de charger le salon staff." });
+		}
+	});
+
+	routeur.post("/staff-chat", chatStaffLimite, async (req, res) => {
+		const message = nettoyerMessageMultiligne(req.body?.message);
+		if (message.length < 1 || message.length > 800) {
+			return res.status(400).json({ message: "Le message doit contenir entre 1 et 800 caractères." });
+		}
+
+		try {
+			const [insertion] = await db.execute(
+				"INSERT INTO staff_messages (user_id, username, message, created_at) VALUES (?, ?, ?, UTC_TIMESTAMP())",
+				[req.moderateur.id, req.moderateur.username, message],
+			);
+			const [lignes] = await db.execute(
+				`SELECT CAST(id AS CHAR) AS id,
+					CAST(user_id AS CHAR) AS userId,
+					username,
+					message,
+					DATE_FORMAT(created_at, '%Y-%m-%dT%H:%i:%s.000Z') AS createdAt
+				FROM staff_messages WHERE id = ? LIMIT 1`,
+				[insertion.insertId],
+			);
+			io?.to("staff:chat").emit("staff:chat:new");
+			return res.status(201).json({ message: lignes[0] || null });
+		} catch (error) {
+			console.error("Envoi dans le chat staff impossible :", error.code || "erreur base de données");
+			return res.status(500).json({ message: "Le message n'a pas pu être envoyé." });
+		}
+	});
+
+	routeur.get("/announcements", async (_req, res) => {
+		try {
+			const [annonces] = await db.execute(
+				`SELECT CAST(id AS CHAR) AS id,
+					title,
+					category,
+					body,
+					link_url AS linkUrl,
+					link_label AS linkLabel,
+					is_featured AS isFeatured,
+					author_username AS authorUsername,
+					DATE_FORMAT(created_at, '%Y-%m-%dT%H:%i:%s.000Z') AS createdAt
+				FROM site_announcements
+				ORDER BY id DESC
+				LIMIT 50`,
+			);
+			return res.json({
+				announcements: annonces.map((annonce) => ({
+					...annonce,
+					isFeatured: Boolean(annonce.isFeatured),
+				})),
+			});
+		} catch (error) {
+			console.error("Lecture des annonces staff impossible :", error.code || "erreur base de données");
+			return res.status(500).json({ message: "Impossible de charger les annonces." });
+		}
+	});
+
+	routeur.post("/announcements", actionsModerationLimitees, async (req, res) => {
+		const corps = req.body || {};
+		const title = lireMotif(corps.title);
+		const category = typeof corps.category === "string" ? corps.category.trim() : "";
+		const body = nettoyerMessageMultiligne(corps.body);
+		const linkUrl = typeof corps.linkUrl === "string" ? corps.linkUrl.trim() : "";
+		const linkLabelBrut = lireMotif(corps.linkLabel);
+		const isFeatured = Boolean(corps.isFeatured);
+
+		if (title.length < 3 || title.length > 120) {
+			return res.status(400).json({ message: "Le titre doit contenir entre 3 et 120 caractères." });
+		}
+		if (!CATEGORIES_ANNONCES.has(category)) {
+			return res.status(400).json({ message: "Choisis une catégorie valide." });
+		}
+		if (body.length < 10 || body.length > 1500) {
+			return res.status(400).json({ message: "Le texte de l'annonce doit contenir entre 10 et 1500 caractères." });
+		}
+		if (!LIENS_ANNONCES_AUTORISES.has(linkUrl)) {
+			return res.status(400).json({ message: "La page liée sélectionnée n'est pas autorisée." });
+		}
+		if (linkUrl && linkLabelBrut && (linkLabelBrut.length < 2 || linkLabelBrut.length > 40)) {
+			return res.status(400).json({ message: "Le libellé du bouton doit contenir entre 2 et 40 caractères." });
+		}
+
+		const linkLabel = linkUrl ? (linkLabelBrut || "Voir la page") : null;
+
+		try {
+			const [insertion] = await db.execute(
+				`INSERT INTO site_announcements
+					(title, category, body, link_url, link_label, is_featured, author_id, author_username, created_at)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())`,
+				[
+					title,
+					category,
+					body,
+					linkUrl || null,
+					linkLabel,
+					isFeatured ? 1 : 0,
+					req.moderateur.id,
+					req.moderateur.username,
+				],
+			);
+
+			io?.emit("announcement:new");
+			return res.status(201).json({
+				id: String(insertion.insertId),
+				message: "Annonce publiée sur le site.",
+			});
+		} catch (error) {
+			console.error("Publication d'annonce impossible :", error.code || "erreur base de données");
+			return res.status(500).json({ message: "L'annonce n'a pas pu être publiée." });
+		}
+	});
+
+	routeur.delete("/announcements/:announcementId", actionsModerationLimitees, async (req, res) => {
+		const idAnnonce = req.params.announcementId;
+		if (!identifiantValide(idAnnonce)) {
+			return res.status(400).json({ message: "L'identifiant de l'annonce n'est pas valide." });
+		}
+
+		try {
+			const [resultat] = await db.execute(
+				"DELETE FROM site_announcements WHERE id = ?",
+				[idAnnonce],
+			);
+			if (!resultat.affectedRows) {
+				return res.status(404).json({ message: "Cette annonce n'existe plus." });
+			}
+			return res.json({ message: "Annonce supprimée." });
+		} catch (error) {
+			console.error("Suppression d'annonce impossible :", error.code || "erreur base de données");
+			return res.status(500).json({ message: "L'annonce n'a pas pu être supprimée." });
 		}
 	});
 

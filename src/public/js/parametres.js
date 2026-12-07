@@ -148,6 +148,7 @@ if (logoutButton && logoutMessage) {
             if (response.ok) {
                 try {
                     sessionStorage.removeItem("fd_session_username");
+                    sessionStorage.removeItem("fd_notif_popup_shown");
                 } catch (_error) {}
                 window.location.href = "connection.html";
                 return;

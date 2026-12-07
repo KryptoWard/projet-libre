@@ -1,0 +1,84 @@
+.room-panel {
+    flex: 0 0 auto;
+    min-height: 0;
+    margin: 0 auto;
+    overflow-wrap: anywhere;
+}
+
+.room-panel .auth-form input {
+    min-width: 0;
+}
+
+.room-panel :is(form, .auth-continue)[hidden],
+.room-board [hidden] {
+    display: none;
+}
+
+.room-panel small, .room-list time {
+    color: var(--text-muted);
+}
+
+.room-result {
+    border-top: 2px solid var(--border-subtle);
+    margin-top: 22px;
+    padding-top: 18px;
+}
+
+.room-list {
+    display: grid;
+    gap: 12px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.room-list li {
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    background: var(--bg-surface-alt);
+    border: 2px solid var(--border-subtle);
+}
+
+.room-list .auth-continue {
+    margin: 0;
+    justify-self: start;
+    cursor: pointer;
+}
+
+.room-board .brand {
+    min-width: 0;
+}
+
+.room-board .brand h1 {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.room-board-state {
+    margin: 24px auto;
+}
+
+.home-rooms {
+    padding: 14px 16px;
+    overflow-wrap: anywhere;
+}
+
+.home-rooms[hidden] {
+    display: none;
+}
+
+.home-rooms h2 {
+    margin: 0;
+    font-size: 17px;
+}
+
+.home-rooms .room-list {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+
+.home-rooms .room-list:empty {
+    display: none;
+}

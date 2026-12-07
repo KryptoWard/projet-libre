@@ -6,6 +6,8 @@
     <title>Fight &amp; Draw — Rejoindre un salon</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
     <link rel="stylesheet" href="public/css/style.css">
+    <link rel="stylesheet" href="public/css/rooms.css">
+    <link rel="stylesheet" href="public/css/coffres-pirates.css">
 </head>
 <body>
     <header class="site-topbar">
@@ -43,10 +45,28 @@
     <main class="page-shell">
         <div class="page-header">
             <h1>Rejoindre un salon</h1>
-            <a href="accueil.html" class="back-link">Retour à l'accueil</a>
+            <a href="createroom.html" class="back-link">Créer un salon</a>
         </div>
 
-        <section class="page-content" aria-label="Rejoindre un salon"></section>
+        <section class="page-content auth-content room-panel" aria-label="Rejoindre un salon">
+            <p>Saisis le code d’invitation et le mot de passe donnés par la personne qui t’invite.</p>
+            <p id="room-message" class="form-message" role="status">Chargement de tes salons…</p>
+            <a id="room-login" href="connection.html" class="auth-continue" hidden>Se connecter</a>
+
+            <form id="room-form" class="auth-form" data-action="join" hidden>
+                <label for="invite-code">Code d’invitation</label>
+                <input id="invite-code" name="inviteCode" type="text" maxlength="28" autocapitalize="characters" spellcheck="false" autocomplete="off" required>
+
+                <label for="room-password">Mot de passe du salon</label>
+                <input id="room-password" name="password" type="password" maxlength="72" autocomplete="off" required>
+                <button type="submit" class="auth-submit">Rejoindre le salon</button>
+            </form>
+        </section>
+
+        <section id="room-history" class="page-content auth-content room-panel" aria-labelledby="room-history-title" hidden>
+            <h2 id="room-history-title">Mes salons actifs</h2>
+            <ul id="room-list" class="room-list"></ul>
+        </section>
     </main>
 
     <footer class="site-footer">
@@ -55,8 +75,12 @@
             <a href="mentions-legales.html">Mentions légales</a>
             <a href="contact.html">Contact</a>
         </nav>
-    </footer>
+        <coffre-pirate class="coffre-cache" data-coffre-id="pirate-13" variante="braise"></coffre-pirate>
+</footer>
 
     <script src="public/js/main.js?v=20261202d"></script>
+    <script src="public/js/rooms.js" defer></script>
+<script defer src="public/js/coffre-pirate.js"></script>
+    <script defer src="public/js/coffres-recompenses.js"></script>
 </body>
 </html>

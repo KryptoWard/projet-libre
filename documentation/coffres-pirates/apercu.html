@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Coffres pirates · Fight &amp; Draw</title>
+  <script defer src="../../src/public/js/coffre-pirate.js"></script>
+  <style>
+    @font-face { font-family:Pixel; src:url("../../src/public/fonts/PixelCode.ttf") }
+    * { box-sizing:border-box }
+    body { margin:0; background:#0c1922; color:#f6ead2; font:16px/1.5 system-ui,sans-serif }
+    main { max-width:880px; margin:auto; padding:clamp(26px,5vw,64px) 20px }
+    header { border-top:2px solid #a58251; padding-top:20px }
+    header small { color:#e7bc7d; text-transform:uppercase; font:12px Pixel,monospace; letter-spacing:.12em }
+    h1 { margin:8px 0 0; font:clamp(26px,5vw,42px)/1.15 Pixel,monospace }
+    header p { margin:10px 0 24px; color:#bdcdd1 }
+    section { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px }
+    figure { margin:0; background:#13252d; border:1px solid #344b50; box-shadow:3px 3px #071218 }
+    .mer { position:relative; display:grid; place-items:center; min-height:150px;
+      background-color:#192e36; background-image:linear-gradient(#a5e8df08 1px,transparent 1px),linear-gradient(90deg,#a5e8df08 1px,transparent 1px); background-size:22px 22px }
+    .carte { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+    coffre-pirate { width:168px; max-width:100% }
+    figcaption { border-top:1px solid #344b50; padding:11px 14px; font:16px/1.5 Pixel,monospace }
+    figcaption::before { content:""; display:inline-block; width:8px; height:8px; background:var(--teinte); margin-right:12px }
+    @media (max-width:540px) { section { gap:12px } .mer { min-height:112px } figcaption { font-size:13px; padding:9px } figcaption::before { display:none } }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <g id="carte" fill="none" stroke="#668d8f" opacity=".42">
+      <path d="M-10 39q23 9 41-7t53-15l9-9 20-7 M-8 46q25 8 45-7t51-16l12-8 20-9 M-2 51q22 9 45-7t48-15l13-8 17-8 M277 182l-1-12 17-8 6-11 20-4 9-14 26-5 12 2 M285 183l-1-9 13-7 8-12 19-4 9-13 26-5 M294 183l-2-5 10-5 9-12 18-4 9-13 22-5"/>
+      <path stroke-dasharray="3 5" d="M-6 143 Q51 95 106 121 T225 95 T335 48"/>
+      <path d="m327 46 7-3 6 7m-9 3 6-12"/>
+      <g transform="translate(42 58)"><circle r="11"/><path d="M0-18 3-3 15 0 3 3 0 16-3 3-15 0-3-3z"/><path d="M0-16V0h14M0 15V0h-14"/></g>
+    </g>
+  </defs></svg>
+  <main>
+    <header><small>Traversée aventureuse</small><h1>Les coffres pirates</h1>
+      <p>Clique sur un coffre pour l’ouvrir. Un deuxième clic le referme.</p></header>
+    <section aria-label="Quatre coffres à essayer">
+      <figure style="--teinte:#7bcbcf"><div class="mer"><svg class="carte" viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#carte" transform="translate(0 0)"/></svg><coffre-pirate variante="maree"></coffre-pirate></div><figcaption>Marée d’azur</figcaption></figure>
+      <figure style="--teinte:#e99577"><div class="mer"><svg class="carte" viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#carte" transform="translate(360 0) scale(-1 1)"/></svg><coffre-pirate variante="braise"></coffre-pirate></div><figcaption>Braise du corsaire</figcaption></figure>
+      <figure style="--teinte:#8ac59b"><div class="mer"><svg class="carte" viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#carte" transform="translate(0 0)"/></svg><coffre-pirate variante="lagon"></coffre-pirate></div><figcaption>Perle du lagon</figcaption></figure>
+      <figure style="--teinte:#c298d1"><div class="mer"><svg class="carte" viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#carte" transform="translate(360 0) scale(-1 1)"/></svg><coffre-pirate variante="abysses"></coffre-pirate></div><figcaption>Kraken des abysses</figcaption></figure>
+    </section>
+  </main>
+</body>
+</html>

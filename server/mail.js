@@ -19,13 +19,14 @@ async function envoyerLienConfirmation(email, token) {
 	const lien = new URL("verification.html", `${process.env.PUBLIC_URL}/`);
 	// Le fragment n’est pas envoyé dans les journaux HTTP lors de l’ouverture du lien.
 	lien.hash = new URLSearchParams({ token }).toString();
+	const accueil = new URL("/", process.env.PUBLIC_URL).toString();
 
 	await transport.sendMail({
 		from: process.env.SMTP_FROM,
 		to: email,
 		subject: "Confirme ton adresse e-mail — Fight & Draw",
-		text: `Pour confirmer ton adresse e-mail, ouvre ce lien :\n\n${lien.toString()}\n\nCe lien expire dans 24 heures.`,
-		html: `<p>Pour confirmer ton adresse e-mail, clique sur ce lien :</p><p><a href="${lien.toString()}">Confirmer mon adresse</a></p><p>Ce lien expire dans 24 heures.</p>`,
+		text: `Fight & Draw\n\nConfirme ton adresse e-mail pour activer ton compte :\n\n${lien.toString()}\n\nCe lien expire dans 24 heures.\n\nTu reçois ce message parce qu’une inscription a été demandée sur Fight & Draw avec cette adresse e-mail. Si tu n’en es pas à l’origine, ignore ce message. Le compte ne sera pas activé sans confirmation.\n\nFight & Draw\n${accueil}`,
+		html: `<main style="max-width:560px;margin:0 auto;padding:24px;font-family:Arial,sans-serif;color:#18202a;line-height:1.6"><p style="margin:0 0 8px;font-size:14px;color:#596575">Fight &amp; Draw</p><h1 style="margin:0 0 20px;font-size:24px;line-height:1.3">Confirme ton adresse e-mail</h1><p>Confirme ton adresse pour activer ton compte Fight &amp; Draw.</p><p style="margin:24px 0"><a href="${lien.toString()}" style="display:inline-block;padding:12px 18px;background:#ff684f;color:#111;text-decoration:none;font-weight:bold">Confirmer mon adresse</a></p><p>Ce lien expire dans 24 heures.</p><hr style="margin:28px 0;border:0;border-top:1px solid #d8dde3"><p style="font-size:13px;color:#596575">Tu reçois ce message parce qu’une inscription a été demandée sur Fight &amp; Draw avec cette adresse e-mail. Si tu n’en es pas à l’origine, ignore ce message. Le compte ne sera pas activé sans confirmation.</p><p style="margin:20px 0 0;font-size:13px"><a href="${accueil}" style="color:#34465b">Fight &amp; Draw</a></p></main>`,
 	});
 }
 

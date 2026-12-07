@@ -12,12 +12,31 @@ const {
 const {
 	synchroniserProgressionUtilisateur,
 	construireEtatProgression,
+	lireSessionUtilisateur,
 } = require("./progression");
+const { estSalonPrive, lireAccesSalon } = require("./rooms");
 
 const COULEURS_BASE_AUTORISEES = new Set(BASE_COLORS.map((c) => c.toLowerCase()));
 
 function creerRouteurMural(io) {
 	const routeur = express.Router();
+
+	// Les fresques publiques restent accessibles sans session. Le slug d’un salon seul ne donne aucun droit.
+	routeur.use("/:slug", async (req, res, next) => {
+		if (!estSalonPrive(req.params.slug)) return next();
+		res.set("Cache-Control", "no-store");
+		try {
+			const utilisateur = await lireSessionUtilisateur(db, req);
+			if (!utilisateur) return res.status(401).json({ message: "Connecte-toi pour ouvrir ce salon." });
+			const salon = await lireAccesSalon(db, req.params.slug, utilisateur.id);
+			if (!salon) return res.status(404).json({ message: "Rejoins ce salon avec son code d’invitation et son mot de passe." });
+			if (salon.expired) return res.status(410).json({ code: "MURAL_CLOSED", message: "Ce salon a expiré." });
+			return next();
+		} catch (error) {
+			console.error("Vérification de l’accès au salon impossible :", error.code || "erreur base de données");
+			return res.status(500).json({ message: "L’accès à ce salon n’a pas pu être vérifié." });
+		}
+	});
 
 	function lireCookie(req, nom) {
 		const cookie = req.headers.cookie
@@ -43,7 +62,7 @@ function creerRouteurMural(io) {
 	// l'api compare les dates à utc pour que l'heure de la machine ne change pas le calendrier.
 	async function lireFresque(connexion, slug, verrouiller = false) {
 		const [fresques] = await connexion.execute(
-			`SELECT id, slug, width, height, is_open,
+			`SELECT id, slug, name, width, height, is_open,
 				opens_at_utc > UTC_TIMESTAMP(3) AS is_scheduled,
 				closes_at_utc <= UTC_TIMESTAMP(3) AS is_ended,
 				DATE_FORMAT(opens_at_utc, '%Y-%m-%dT%H:%i:%sZ') AS opens_at,
@@ -60,6 +79,7 @@ function creerRouteurMural(io) {
 		const isEnded = Boolean(fresque.closes_at && fresque.is_ended);
 		return {
 			slug: fresque.slug,
+			name: fresque.name,
 			width: fresque.width,
 			height: fresque.height,
 			isOpen: Boolean(fresque.is_open) && !isScheduled && !isEnded,
@@ -429,7 +449,7 @@ function creerRouteurMural(io) {
 			const nouveauStock = Number(ligne.pixel_stock) - coutTotal;
 			const nouveauStockMajMs = etaitPlein ? maintenant : Number(ligne.stock_updated_ms || maintenant);
 			const ancienTotalPoses = Number(ligne.pixels_placed_total || 0);
-			const nouveauTotalPoses = ancienTotalPoses + 1;
+			const nouveauTotalPoses = ancienTotalPoses + (estSalonPrive(fresque.slug) ? 0 : 1);
 			const paliersFranchis = Math.floor(nouveauTotalPoses / REWARD_PIXELS_STEP) - Math.floor(ancienTotalPoses / REWARD_PIXELS_STEP);
 			const piecesGagnees = paliersFranchis > 0 ? paliersFranchis * REWARD_COINS_AMOUNT : 0;
 			const nouveauSoldePieces = Number(ligne.coins || 0) + piecesGagnees;

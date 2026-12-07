@@ -6,6 +6,7 @@
     <title>Fight &amp; Draw — Connexion / Inscription</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
     <link rel="stylesheet" href="public/css/style.css">
+    <link rel="stylesheet" href="public/css/coffres-pirates.css">
 </head>
 <body class="connection-page">
     <header class="site-topbar">
@@ -50,18 +51,27 @@
             <section id="signup-panel" class="page-content auth-content" aria-labelledby="signup-title">
                 <h2 id="signup-title">Créer un compte</h2>
                 <p>Le compte sera activé après confirmation de l’adresse e-mail.</p>
+                <div id="signup-success-banner" class="signup-success-banner" role="alert" aria-live="assertive" hidden>
+                    <p class="signup-success-title">Vérifie tes mails pour activer ton compte</p>
+                    <p id="signup-success-detail" class="signup-success-detail"></p>
+                    <p class="signup-spam-warning">Attention : pense bien à vérifier tes spams / courriers indésirables !</p>
+                </div>
                 <form id="signup-form" class="auth-form">
                     <label for="signup-username">Pseudo</label>
-                    <input id="signup-username" name="username" type="text" minlength="3" maxlength="24" autocomplete="username" required>
+                    <input id="signup-username" name="username" type="text" minlength="3" maxlength="24" autocomplete="username" aria-describedby="signup-username-hint" required>
+                    <p id="signup-username-hint" class="auth-field-hint">3 à 24 caractères : lettres, chiffres, tiret (-) et tiret bas (_), sans espace.</p>
 
                     <label for="signup-email">Adresse e-mail</label>
-                    <input id="signup-email" name="email" type="email" maxlength="254" autocomplete="email" required>
+                    <input id="signup-email" name="email" type="email" maxlength="254" autocomplete="email" aria-describedby="signup-email-hint" required>
+                    <p id="signup-email-hint" class="auth-field-hint">Format valide requis (ex. nom@exemple.com, 254 caractères max). Un lien de confirmation sera envoyé.</p>
 
                     <label for="signup-password">Mot de passe</label>
-                    <input id="signup-password" name="password" type="password" minlength="10" autocomplete="new-password" required>
+                    <input id="signup-password" name="password" type="password" minlength="10" maxlength="72" autocomplete="new-password" aria-describedby="signup-password-hint" required>
+                    <p id="signup-password-hint" class="auth-field-hint">10 à 72 caractères (72 octets UTF-8 maximum).</p>
 
                     <label for="signup-password-confirm">Confirmer le mot de passe</label>
-                    <input id="signup-password-confirm" name="password-confirm" type="password" minlength="10" autocomplete="new-password" required>
+                    <input id="signup-password-confirm" name="password-confirm" type="password" minlength="10" maxlength="72" autocomplete="new-password" aria-describedby="signup-password-confirm-hint" required>
+                    <p id="signup-password-confirm-hint" class="auth-field-hint">Doit être identique au mot de passe saisi ci-dessus.</p>
 
                     <div id="turnstile-widget" aria-label="Vérification anti-robot"></div>
                     <p id="signup-message" class="form-message" role="status" aria-live="polite" hidden></p>
@@ -102,9 +112,12 @@
             <a href="mentions-legales.html">Mentions légales</a>
             <a href="contact.html">Contact</a>
         </nav>
-    </footer>
+        <coffre-pirate class="coffre-cache" data-coffre-id="pirate-05" variante="abysses"></coffre-pirate>
+</footer>
 
     <script src="public/js/main.js"></script>
     <script src="public/js/connection.js" defer></script>
+<script defer src="public/js/coffre-pirate.js"></script>
+    <script defer src="public/js/coffres-recompenses.js"></script>
 </body>
 </html>

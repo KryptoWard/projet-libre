@@ -6,6 +6,8 @@
     <title>Fight &amp; Draw — Créer un salon</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
     <link rel="stylesheet" href="public/css/style.css">
+    <link rel="stylesheet" href="public/css/rooms.css">
+    <link rel="stylesheet" href="public/css/coffres-pirates.css">
 </head>
 <body>
     <header class="site-topbar">
@@ -43,10 +45,44 @@
     <main class="page-shell">
         <div class="page-header">
             <h1>Créer un salon</h1>
-            <a href="accueil.html" class="back-link">Retour à l'accueil</a>
+            <a href="joinroom.html" class="back-link">Rejoindre un salon</a>
         </div>
 
-        <section class="page-content" aria-label="Créer un salon"></section>
+        <section class="page-content auth-content room-panel" aria-label="Créer un salon">
+            <p>Crée une fresque privée de 100 × 100 pixels. Invite tes amis avec le code du salon et le mot de passe.</p>
+            <p><a href="store.html?category=rooms" class="back-link">Acheter un code de création</a></p>
+
+            <p id="room-message" class="form-message" role="status">Chargement de tes codes…</p>
+            <a id="room-login" href="connection.html" class="auth-continue" hidden>Se connecter</a>
+
+            <form id="room-form" class="auth-form" data-action="create" hidden>
+                <label for="creation-code">Code de création</label>
+                <input id="creation-code" name="creationCode" type="text" list="creation-codes" maxlength="40" autocapitalize="characters" spellcheck="false" autocomplete="off" required>
+                <datalist id="creation-codes"></datalist>
+
+                <label for="room-name">Nom du salon</label>
+                <input id="room-name" name="name" type="text" maxlength="80" required>
+
+                <label for="room-password">Mot de passe du salon</label>
+                <input id="room-password" name="password" type="password" autocomplete="new-password" maxlength="72" aria-describedby="room-password-hint" required>
+                <small id="room-password-hint">Au moins 8 octets (8 lettres simples).</small>
+
+                <label for="room-duration">Durée en jours (90 max)</label>
+                <input id="room-duration" name="durationDays" type="number" min="1" max="90" step="1" value="7" inputmode="numeric" required>
+                <button type="submit" class="auth-submit">Créer le salon</button>
+            </form>
+
+            <section id="room-created" class="room-result" aria-labelledby="room-created-title" hidden>
+                <h2 id="room-created-title">Invitation</h2>
+                <p>Partage le code ci-dessous et le mot de passe que tu as choisi.</p>
+                <ul id="room-invitation" class="room-list"></ul>
+            </section>
+        </section>
+
+        <section id="room-history" class="page-content auth-content room-panel" aria-labelledby="room-history-title" hidden>
+            <h2 id="room-history-title">Mes salons actifs</h2>
+            <ul id="room-list" class="room-list"></ul>
+        </section>
     </main>
 
     <footer class="site-footer">
@@ -55,8 +91,12 @@
             <a href="mentions-legales.html">Mentions légales</a>
             <a href="contact.html">Contact</a>
         </nav>
-    </footer>
+        <coffre-pirate class="coffre-cache" data-coffre-id="pirate-07" variante="maree"></coffre-pirate>
+</footer>
 
     <script src="public/js/main.js?v=20261202d"></script>
+    <script src="public/js/rooms.js" defer></script>
+<script defer src="public/js/coffre-pirate.js"></script>
+    <script defer src="public/js/coffres-recompenses.js"></script>
 </body>
 </html>

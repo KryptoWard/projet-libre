@@ -6,6 +6,7 @@
     <title>Fight &amp; Draw | Modération</title>
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
     <link rel="stylesheet" href="public/css/style.css">
+    <link rel="stylesheet" href="public/css/coffres-pirates.css">
 </head>
 <body>
     <header class="site-topbar">
@@ -46,44 +47,178 @@
         <p id="moderation-access-message" class="form-message" role="status" aria-live="polite">Vérification des droits...</p>
 
         <div id="moderation-console" class="moderation-console" hidden>
-            <section class="page-content moderation-panel" aria-labelledby="moderation-search-title">
-                <h2 id="moderation-search-title">Rechercher un joueur</h2>
-                <form id="moderation-search-form" class="moderation-search-form">
-                    <label for="moderation-search-input">Pseudo</label>
-                    <div class="moderation-search-row">
-                        <input id="moderation-search-input" type="search" minlength="2" maxlength="24" autocomplete="off" required>
-                        <button class="place-button" type="submit">Rechercher</button>
+            <nav id="moderation-tabs" class="store-tabs" aria-label="Onglets de modération">
+                <button type="button" class="store-tab is-active" data-mod-tab="chats">
+                    Discussions &amp; Chat staff
+                    <span id="moderation-threads-tab-badge" class="moderation-tab-count" hidden>0</span>
+                </button>
+                <button type="button" class="store-tab" data-mod-tab="announcements">Annonces</button>
+                <button type="button" class="store-tab" data-mod-tab="players">Joueurs &amp; Pixels</button>
+            </nav>
+
+            <div class="moderation-section" data-mod-section="chats">
+                <section class="page-content moderation-panel moderation-contacts" aria-labelledby="moderation-threads-title">
+                    <div class="moderation-contacts-header">
+                        <div class="moderation-contacts-heading">
+                            <h2 id="moderation-threads-title">Discussions joueurs (Support)</h2>
+                            <span id="moderation-threads-count" class="moderation-contact-badge">0 à traiter</span>
+                        </div>
+                        <div class="moderation-contact-filters" role="group" aria-label="Filtrer les discussions">
+                            <button class="back-link moderation-filter-btn is-active" type="button" data-thread-filter="open">À traiter</button>
+                            <button class="back-link moderation-filter-btn" type="button" data-thread-filter="resolved">Clôturées</button>
+                            <button class="back-link moderation-filter-btn" type="button" data-thread-filter="all">Toutes</button>
+                        </div>
                     </div>
-                </form>
-                <ul id="moderation-search-results" class="moderation-user-results" aria-label="Résultats de la recherche"></ul>
-                <p id="moderation-feedback" class="form-message" role="status" aria-live="polite" hidden></p>
-            </section>
-
-            <section id="moderation-target" class="page-content moderation-panel moderation-target" aria-labelledby="moderation-target-title" hidden>
-                <h2 id="moderation-target-title">Dossier du joueur</h2>
-                <p id="moderation-target-identity" class="moderation-target-identity"></p>
-                <p id="moderation-target-status" class="settings-desc"></p>
-
-                <label for="moderation-reason">Motif de l'action</label>
-                <textarea id="moderation-reason" maxlength="300" rows="3" placeholder="Explique brièvement la décision."></textarea>
-                <div class="moderation-actions-row">
-                    <button id="moderation-ban" class="logout-button" type="button">Bannir de la pose</button>
-                    <button id="moderation-clear-pixels" class="place-button" type="button">Retirer ses pixels</button>
-                    <button id="moderation-unban" class="back-link" type="button" hidden>Lever le bannissement</button>
-                </div>
-
-                <section class="moderation-pixels" aria-labelledby="moderation-pixels-title">
-                    <h3 id="moderation-pixels-title">Pixels encore présents</h3>
-                    <p id="moderation-pixels-note" class="settings-desc"></p>
-                    <ul id="moderation-pixels-list" class="moderation-pixel-list"></ul>
-                    <button id="moderation-load-more-pixels" class="back-link moderation-load-more" type="button" hidden>Afficher les pixels suivants</button>
+                    <p id="moderation-threads-feedback" class="form-message" role="status" aria-live="polite" hidden></p>
+                    <div class="support-workspace">
+                        <ul id="moderation-threads-list" class="support-thread-list" aria-label="Liste des discussions joueurs"></ul>
+                        <div id="moderation-thread-detail" class="support-chat-panel" hidden>
+                            <div class="support-chat-header">
+                                <div>
+                                    <h3 id="moderation-thread-title">Discussion</h3>
+                                    <p id="moderation-thread-meta" class="settings-desc"></p>
+                                </div>
+                                <div class="support-thread-header-actions">
+                                    <button id="moderation-thread-open-player" class="back-link" type="button">Dossier joueur</button>
+                                    <button id="moderation-thread-toggle-status" class="place-button" type="button">Clôturer</button>
+                                </div>
+                            </div>
+                            <div id="moderation-thread-messages" class="support-messages" aria-live="polite"></div>
+                            <form id="moderation-reply-form" class="support-reply-form">
+                                <label for="moderation-reply-input">Répondre au joueur</label>
+                                <textarea id="moderation-reply-input" rows="3" maxlength="1200" placeholder="Écris ta réponse..." required></textarea>
+                                <p id="moderation-reply-status" class="form-message" role="status" aria-live="polite" hidden></p>
+                                <div class="moderation-actions-row">
+                                    <button id="moderation-reply-submit" class="place-button" type="submit">Envoyer la réponse</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
                 </section>
-            </section>
 
-            <section class="page-content moderation-panel moderation-history" aria-labelledby="moderation-history-title">
-                <h2 id="moderation-history-title">Actions récentes</h2>
-                <ol id="moderation-actions-list" class="moderation-action-list"></ol>
-            </section>
+                <section class="page-content moderation-panel" aria-labelledby="staff-chat-title">
+                    <div class="moderation-contacts-header">
+                        <h2 id="staff-chat-title">Salon interne Staff</h2>
+                        <span class="settings-desc">Visible uniquement par les modérateurs</span>
+                    </div>
+                    <div id="staff-chat-messages" class="staff-chat-messages" aria-live="polite"></div>
+                    <form id="staff-chat-form" class="staff-chat-form">
+                        <label for="staff-chat-input">Message interne</label>
+                        <textarea id="staff-chat-input" rows="2" maxlength="800" placeholder="Discuter entre modérateurs..." required></textarea>
+                        <p id="staff-chat-feedback" class="form-message" role="status" aria-live="polite" hidden></p>
+                        <div class="moderation-actions-row">
+                            <button id="staff-chat-submit" class="place-button" type="submit">Envoyer au staff</button>
+                        </div>
+                    </form>
+                </section>
+            </div>
+
+            <div class="moderation-section" data-mod-section="announcements" hidden>
+                <section class="page-content moderation-panel" aria-labelledby="announcement-create-title">
+                    <h2 id="announcement-create-title">Publier une annonce</h2>
+                    <form id="announcement-form" class="profile-form">
+                        <div class="announcement-form-grid">
+                            <div class="profile-field">
+                                <label for="announcement-title">Titre</label>
+                                <input id="announcement-title" type="text" minlength="3" maxlength="120" placeholder="Ex : Nouvel évènement ce week-end" required>
+                            </div>
+                            <div class="profile-field">
+                                <label for="announcement-category">Catégorie</label>
+                                <select id="announcement-category" required>
+                                    <option value="update">Mises à jour</option>
+                                    <option value="event">Évènements</option>
+                                    <option value="community">Communauté</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="profile-field">
+                            <label for="announcement-body">Contenu</label>
+                            <textarea id="announcement-body" rows="4" minlength="10" maxlength="1500" placeholder="Détails de l’annonce publiée sur l’accueil, les nouveautés et les notifications..." required></textarea>
+                        </div>
+
+                        <div class="announcement-form-grid">
+                            <div class="profile-field">
+                                <label for="announcement-link-url">Page liée (facultatif)</label>
+                                <select id="announcement-link-url">
+                                    <option value="">Aucun lien</option>
+                                    <option value="index.html">Fresque principale (index.html)</option>
+                                    <option value="event.html">La Clairière des lucioles (event.html)</option>
+                                    <option value="event2.html">Traversée aventureuse (event2.html)</option>
+                                    <option value="store.html">Boutique (store.html)</option>
+                                    <option value="achievement.html">Trophées (achievement.html)</option>
+                                    <option value="equipe.html">Clans (equipe.html)</option>
+                                    <option value="ranking.html">Classement (ranking.html)</option>
+                                    <option value="avenir.html">À venir (avenir.html)</option>
+                                    <option value="tuto.html">Tutoriel (tuto.html)</option>
+                                    <option value="archives.html">Archives (archives.html)</option>
+                                </select>
+                            </div>
+                            <div id="announcement-link-label-field" class="profile-field" hidden>
+                                <label for="announcement-link-label">Texte du bouton</label>
+                                <input id="announcement-link-label" type="text" maxlength="40" placeholder="Ex : Voir la fresque">
+                            </div>
+                        </div>
+
+                        <label class="canvas-pref-toggle">
+                            <input id="announcement-featured" type="checkbox">
+                            <span>Mettre en avant</span>
+                        </label>
+
+                        <p id="announcement-feedback" class="form-message" role="status" aria-live="polite" hidden></p>
+                        <div class="moderation-actions-row">
+                            <button id="announcement-submit" class="place-button" type="submit">Publier l’annonce</button>
+                        </div>
+                    </form>
+                </section>
+
+                <section class="page-content moderation-panel" aria-labelledby="announcement-list-title">
+                    <h2 id="announcement-list-title">Annonces en ligne</h2>
+                    <p id="announcement-list-feedback" class="form-message" role="status" aria-live="polite" hidden></p>
+                    <ol id="moderation-announcements-list" class="announcement-admin-list"></ol>
+                </section>
+            </div>
+
+            <div class="moderation-section" data-mod-section="players" hidden>
+                <section class="page-content moderation-panel" aria-labelledby="moderation-search-title">
+                    <h2 id="moderation-search-title">Rechercher un joueur</h2>
+                    <form id="moderation-search-form" class="moderation-search-form">
+                        <label for="moderation-search-input">Pseudo</label>
+                        <div class="moderation-search-row">
+                            <input id="moderation-search-input" type="search" minlength="2" maxlength="24" autocomplete="off" required>
+                            <button class="place-button" type="submit">Rechercher</button>
+                        </div>
+                    </form>
+                    <ul id="moderation-search-results" class="moderation-user-results" aria-label="Résultats de la recherche"></ul>
+                    <p id="moderation-feedback" class="form-message" role="status" aria-live="polite" hidden></p>
+                </section>
+
+                <section id="moderation-target" class="page-content moderation-panel moderation-target" aria-labelledby="moderation-target-title" hidden>
+                    <h2 id="moderation-target-title">Dossier du joueur</h2>
+                    <p id="moderation-target-identity" class="moderation-target-identity"></p>
+                    <p id="moderation-target-status" class="settings-desc"></p>
+
+                    <label for="moderation-reason">Motif de l'action</label>
+                    <textarea id="moderation-reason" maxlength="300" rows="3" placeholder="Explique brièvement la décision."></textarea>
+                    <div class="moderation-actions-row">
+                        <button id="moderation-ban" class="logout-button" type="button">Bannir de la pose</button>
+                        <button id="moderation-clear-pixels" class="place-button" type="button">Retirer ses pixels</button>
+                        <button id="moderation-unban" class="back-link" type="button" hidden>Lever le bannissement</button>
+                    </div>
+
+                    <section class="moderation-pixels" aria-labelledby="moderation-pixels-title">
+                        <h3 id="moderation-pixels-title">Pixels encore présents</h3>
+                        <p id="moderation-pixels-note" class="settings-desc"></p>
+                        <ul id="moderation-pixels-list" class="moderation-pixel-list"></ul>
+                        <button id="moderation-load-more-pixels" class="back-link moderation-load-more" type="button" hidden>Afficher les pixels suivants</button>
+                    </section>
+                </section>
+
+                <section class="page-content moderation-panel moderation-history" aria-labelledby="moderation-history-title">
+                    <h2 id="moderation-history-title">Actions récentes</h2>
+                    <ol id="moderation-actions-list" class="moderation-action-list"></ol>
+                </section>
+            </div>
         </div>
     </main>
 
@@ -93,9 +228,13 @@
             <a href="mentions-legales.html">Mentions légales</a>
             <a href="contact.html">Contact</a>
         </nav>
-    </footer>
+        <coffre-pirate class="coffre-cache" data-coffre-id="pirate-14" variante="abysses"></coffre-pirate>
+</footer>
 
+    <script src="/api/socket.io/socket.io.js"></script>
     <script src="public/js/main.js"></script>
     <script src="public/js/moderation.js" defer></script>
+<script defer src="public/js/coffre-pirate.js"></script>
+    <script defer src="public/js/coffres-recompenses.js"></script>
 </body>
 </html>

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fight &amp; Draw — Salon privé</title>
+    <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
+    <link rel="stylesheet" href="public/css/style.css">
+    <link rel="stylesheet" href="public/css/pixel-grid.css">
+    <link rel="stylesheet" href="public/css/rooms.css">
+    <meta name="referrer" content="same-origin">
+    <link rel="stylesheet" href="public/css/coffres-pirates.css">
+</head>
+<body class="canvas-fullscreen-page room-board">
+    <header class="topbar">
+        <a href="joinroom.html" class="back-link">&larr; Salons</a>
+
+        <div class="brand">
+            <img class="nav-logo" src="public/assets/logo.svg" alt="Logo Fight &amp; Draw">
+            <h1 id="room-board-title">Salon privé</h1>
+        </div>
+
+        <div class="topbar-right">
+            <coffre-pirate class="coffre-cache" data-coffre-id="pirate-18" variante="abysses"></coffre-pirate>
+            <p class="status" data-mural-status data-mural-dims>Salon privé</p>
+            <button class="nav-toggle burger-always" type="button" aria-expanded="false" aria-controls="topbar-menus" aria-label="Ouvrir le menu">
+                <span class="burger-icon" aria-hidden="true"></span>
+                <span class="nav-toggle-label">Menu</span>
+            </button>
+        </div>
+
+        <div class="topbar-drawer" id="topbar-menus">
+            <p class="drawer-status" data-mural-status data-mural-dims>Salon privé</p>
+            <nav class="main-nav" aria-label="Navigation principale">
+                <ul>
+                    <li><a href="accueil.html">Accueil</a></li>
+                    <li><a href="index.html">Jouer</a></li>
+                    <li><a href="store.html">Boutique</a></li>
+                    <li><a href="inventory.html">Inventaire</a></li>
+                    <li><a href="ranking.html">Classement</a></li>
+                    <li><a href="equipe.html">Clans</a></li>
+                </ul>
+            </nav>
+
+            <nav class="user-nav" aria-label="Compte et paramètres">
+                <ul>
+                    <li><a href="connection.html" class="nav-cta">Se connecter</a></li>
+                    <li><a href="parametres.html">Paramètres</a></li>
+                    <li><a href="#notifications" aria-label="Notifications">Notifs</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <section id="room-board-state" class="page-content auth-content room-panel room-board-state" aria-label="Accès au salon">
+        <p id="room-message" class="form-message" role="status">Chargement du salon…</p>
+        <a id="room-login" href="connection.html" class="auth-continue" hidden>Se connecter</a>
+        <a href="joinroom.html" class="auth-continue">Mes salons</a>
+    </section>
+
+    <main id="room-board" class="fullscreen-board" aria-label="Fresque du salon privé" hidden>
+        <div class="canvas-viewport is-locked" data-fit-board>
+            <canvas id="pixel-board" data-width="100" data-height="100" tabindex="0" aria-label="Grille de pixels" aria-describedby="selection-message" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Enter"></canvas>
+        </div>
+
+        <div class="zoom-controls" aria-label="Contrôles du zoom">
+            <button id="zoom-in" type="button" title="Zoomer (+)">+</button>
+            <span id="zoom-level">100%</span>
+            <button id="zoom-out" type="button" title="Dézoomer (-)">&minus;</button>
+            <button id="zoom-reset" type="button" title="Recentrer">Recentrer</button>
+        </div>
+        <button id="mobile-color-button" class="mobile-color-button" type="button" aria-controls="palette" aria-expanded="false" aria-label="Choisir une couleur">
+            <span class="mobile-color-swatch" aria-hidden="true"></span>
+            <span>Couleur</span>
+        </button>
+        <button id="toggle-controls-btn" class="toggle-controls-btn" type="button" aria-controls="controls-panel" aria-expanded="true">
+            Plus
+        </button>
+        <aside id="controls-panel" class="controls floating-controls is-locked" aria-label="Commandes">
+            <div class="controls-header">
+                <div id="controls-drag-handle" class="controls-drag-handle">
+                    <span class="controls-drag-grip" aria-hidden="true"></span>
+                    <h2>Commandes</h2>
+                </div>
+                <div class="controls-header-actions">
+                    <button id="toggle-palette-orientation" class="controls-action-btn" type="button" aria-pressed="false" title="Passer la palette au format horizontal" aria-label="Passer la palette au format horizontal">
+                        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="1" y="5" width="14" height="6" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="7" width="2" height="2" fill="currentColor"/><rect x="7" y="7" width="2" height="2" fill="currentColor"/><rect x="10" y="7" width="2" height="2" fill="currentColor"/></svg>
+                    </button>
+                    <button id="reset-palette-position" class="controls-action-btn" type="button" title="Replacer la palette à sa position d’origine" aria-label="Replacer la palette à sa position d’origine" hidden>&#8634;</button>
+                    <button id="close-controls-btn" class="controls-close-btn" type="button" aria-label="Fermer les commandes">&times;</button>
+                </div>
+            </div>
+            <div class="controls-body">
+                <div class="controls-meta-group">
+                    <div id="auth-lock-notice" class="controls-lock-notice">
+                        <p>Connectez-vous pour poser un pixel sur la fresque.</p>
+                        <a href="connection.html" class="auth-continue">Se connecter</a>
+                    </div>
+                    <div id="pixel-stock-box" class="pixel-stock-box" hidden>
+                        <p class="stock-count">Réserve : <strong id="pixel-stock">5</strong> / <span id="pixel-stock-max">50</span> pixels</p>
+                        <p id="stock-timer" class="stock-timer">Prochain pixel dans 10 s</p>
+                    </div>
+                    <fieldset id="reinforce-default-box" class="reinforce-default-box" hidden>
+                        <legend>Renforcement par défaut</legend>
+                        <div id="reinforce-default-options" class="reinforce-options" role="group" aria-label="Choisir le renforcement utilisé par défaut"></div>
+                        <p class="reinforce-default-hint">Utilisé automatiquement en double-clic ou double-tap.</p>
+                    </fieldset>
+                    <div class="controls-prefs">
+                        <label class="canvas-pref-toggle">
+                            <input id="pref-auto-recenter-canvas" type="checkbox">
+                            <span>Recentrage auto à la pose</span>
+                        </label>
+                        <label class="canvas-pref-toggle">
+                            <input id="pref-skip-placement-confirmation" type="checkbox">
+                            <span>Pose directe sans confirmation</span>
+                        </label>
+                        <label class="canvas-pref-toggle">
+                            <input id="pref-palette-horizontal" type="checkbox">
+                            <span>Palette horizontale</span>
+                        </label>
+                        <label class="canvas-pref-toggle">
+                            <input id="pref-palette-movable" type="checkbox">
+                            <span>Déplacer la palette</span>
+                        </label>
+                    </div>
+                    <p id="selection-message" class="hint" aria-live="polite">Connecte-toi pour sélectionner une case et poser un pixel.</p>
+                    <p id="live-status" class="live-status" role="status" aria-live="polite">Connexion en direct…</p>
+                </div>
+
+                <div class="controls-palette-group">
+                    <fieldset id="palette" class="palette">
+                        <legend>Couleur du pixel</legend>
+                    </fieldset>
+
+                    <button id="place-pixel" class="place-button" type="button" disabled>Connexion requise</button>
+                </div>
+            </div>
+            <p class="prototype-note">Flèches : déplacer la case • Entrée : poser • Molette ou 2 doigts : zoomer • Glisser : déplacer la fresque</p>
+        </aside>
+    </main>
+
+    <dialog id="pixel-confirmation" class="pixel-confirmation" aria-labelledby="pixel-confirmation-title" aria-describedby="pixel-confirmation-description confirmation-color-label">
+        <h2 id="pixel-confirmation-title">Poser ce pixel ?</h2>
+        <p id="pixel-confirmation-description">Confirme la couleur de la case sélectionnée.</p>
+        <p class="confirmation-color">
+            <span id="confirmation-color-preview" class="confirmation-color-preview" aria-hidden="true"></span>
+            <span id="confirmation-color-label"></span>
+        </p>
+        <div id="reinforce-box" class="reinforce-box">
+            <p id="reinforce-label" class="reinforce-label">Solidification</p>
+            <div id="reinforce-options" class="reinforce-options"></div>
+            <p id="placement-cost-summary" class="placement-cost-summary">Coût : 1 pixel</p>
+        </div>
+        <div class="confirmation-actions">
+            <button id="cancel-pixel-placement" class="confirmation-cancel" type="button">Annuler</button>
+            <button id="confirm-pixel-placement" class="confirmation-submit" type="button" autofocus>Confirmer la pose</button>
+        </div>
+    </dialog>
+
+    <script src="/api/socket.io/socket.io.js"></script>
+    <script src="public/js/catalog.js"></script>
+    <script src="public/js/rooms.js?v=20261206-fresques-actives"></script>
+<script defer src="public/js/coffre-pirate.js"></script>
+    <script defer src="public/js/coffres-recompenses.js"></script>
+</body>
+</html>

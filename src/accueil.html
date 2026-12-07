@@ -7,6 +7,8 @@
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
     <link rel="stylesheet" href="public/css/style.css">
     <link rel="stylesheet" href="public/css/event-forest.css">
+    <link rel="stylesheet" href="public/css/rooms.css?v=20261206-fresques-actives">
+    <link rel="stylesheet" href="public/css/coffres-pirates.css">
 </head>
 <body class="home-page">
     <!-- Barre de navigation supérieure -->
@@ -98,6 +100,12 @@
                 </div>
             </div>
 
+            <section id="home-rooms" class="card home-rooms" aria-labelledby="home-rooms-title" hidden>
+                <h2 id="home-rooms-title">Mes fresques actives</h2>
+                <p id="home-rooms-empty" hidden>Tu n’as pas encore de fresque privée active.</p>
+                <ul id="home-rooms-list" class="room-list"></ul>
+            </section>
+
             <!-- Ligne du bas : 4 boutons à gauche + Archives à droite -->
             <div class="bottom-grid">
                 <div class="quick-modes">
@@ -127,10 +135,13 @@
             <a href="mentions-legales.html">Mentions légales</a>
             <a href="contact.html">Contact</a>
         </nav>
-    </footer>
+        <coffre-pirate class="coffre-cache" data-coffre-id="pirate-01" variante="maree"></coffre-pirate>
+</footer>
 
     <script src="public/js/catalog.js"></script>
     <script src="/api/socket.io/socket.io.js"></script>
-    <script src="public/js/main.js"></script>
+    <script src="public/js/main.js?v=20261206-fresques-actives"></script>
+<script defer src="public/js/coffre-pirate.js"></script>
+    <script defer src="public/js/coffres-recompenses.js"></script>
 </body>
 </html>

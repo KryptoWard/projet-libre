@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="public/css/style.css">
     <link rel="stylesheet" href="public/css/pixel-grid.css">
     <link rel="stylesheet" href="public/css/event-forest.css">
+    <link rel="stylesheet" href="public/css/coffres-pirates.css">
 </head>
 <body class="canvas-fullscreen-page event-page">
     <header class="topbar">
@@ -19,6 +20,7 @@
         </div>
 
         <div class="topbar-right">
+            <coffre-pirate class="coffre-cache" data-coffre-id="pirate-09" variante="braise"></coffre-pirate>
             <p class="status" data-mural-status>Chargement…</p>
             <button class="nav-toggle burger-always" type="button" aria-expanded="false" aria-controls="topbar-menus" aria-label="Ouvrir le menu">
                 <span class="burger-icon" aria-hidden="true"></span>
@@ -74,40 +76,57 @@
 
         <aside id="controls-panel" class="controls floating-controls is-locked" aria-label="Commandes">
             <div class="controls-header">
-                <h2>Commandes</h2>
-                <button id="close-controls-btn" class="controls-close-btn" type="button" aria-label="Fermer les commandes">&times;</button>
+                <div id="controls-drag-handle" class="controls-drag-handle" title="Glisser pour déplacer la palette">
+                    <span class="controls-drag-grip" aria-hidden="true"></span>
+                    <h2>Commandes</h2>
+                </div>
+                <div class="controls-header-actions">
+                    <button id="toggle-palette-orientation" class="controls-action-btn controls-orientation-btn" type="button" aria-pressed="false" title="Passer la palette au format horizontal" aria-label="Passer la palette au format horizontal">
+                        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="1" y="5" width="14" height="6" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="7" width="2" height="2" fill="currentColor"/><rect x="7" y="7" width="2" height="2" fill="currentColor"/><rect x="10" y="7" width="2" height="2" fill="currentColor"/></svg>
+                    </button>
+                    <button id="reset-palette-position" class="controls-action-btn" type="button" title="Replacer la palette à sa position d’origine" aria-label="Replacer la palette à sa position d’origine" hidden>&#8634;</button>
+                    <button id="close-controls-btn" class="controls-close-btn" type="button" aria-label="Fermer les commandes">&times;</button>
+                </div>
             </div>
-            <div class="event-opening event-countdown" data-opening-countdown data-mural="forest" aria-live="polite">
-                <span data-opening-label>Chargement de l’horaire…</span>
-                <strong data-opening-remaining role="timer" hidden></strong>
-            </div>
-            <div id="auth-lock-notice" class="controls-lock-notice">
-                <p>Connecte-toi pour poser un pixel sur la fresque.</p>
-                <a href="connection.html" class="auth-continue">Se connecter</a>
-            </div>
-            <div id="pixel-stock-box" class="pixel-stock-box" hidden>
-                <p class="stock-count">Réserve · <strong id="pixel-stock">5</strong> / <span id="pixel-stock-max">50</span> pixels</p>
-                <p id="stock-timer" class="stock-timer">Prochain pixel dans 10 s</p>
-            </div>
-            <fieldset id="reinforce-default-box" class="reinforce-default-box" hidden>
-                <legend>Renforcement par défaut</legend>
-                <div id="reinforce-default-options" class="reinforce-options" role="group" aria-label="Choisir le renforcement utilisé par défaut"></div>
-                <p class="reinforce-default-hint">Ce choix s'applique au double-clic et au double-tap. Tu peux le modifier pour une pose dans la confirmation.</p>
-            </fieldset>
-            <label class="canvas-pref-toggle">
-                <input id="pref-auto-recenter-canvas" type="checkbox">
-                <span>Recentrage auto à la pose</span>
-            </label>
-            <p id="selection-message" class="hint" aria-live="polite">Chargement de la fresque…</p>
-            <p id="live-status" class="live-status" role="status">Connexion en direct…</p>
+            <div class="controls-body">
+                <div class="controls-meta-group">
+                    <div class="event-opening event-countdown" data-opening-countdown data-mural="forest" aria-live="polite">
+                        <span data-opening-label>Chargement de l’horaire…</span>
+                        <strong data-opening-remaining role="timer" hidden></strong>
+                    </div>
+                    <div id="auth-lock-notice" class="controls-lock-notice">
+                        <p>Connecte-toi pour poser un pixel sur la fresque.</p>
+                        <a href="connection.html" class="auth-continue">Se connecter</a>
+                    </div>
+                    <div id="pixel-stock-box" class="pixel-stock-box" hidden>
+                        <p class="stock-count">Réserve · <strong id="pixel-stock">5</strong> / <span id="pixel-stock-max">50</span> pixels</p>
+                        <p id="stock-timer" class="stock-timer">Prochain pixel dans 10 s</p>
+                    </div>
+                    <fieldset id="reinforce-default-box" class="reinforce-default-box" hidden>
+                        <legend>Renforcement par défaut</legend>
+                        <div id="reinforce-default-options" class="reinforce-options" role="group" aria-label="Choisir le renforcement utilisé par défaut"></div>
+                        <p class="reinforce-default-hint">Ce choix s'applique au double-clic et au double-tap. Tu peux le modifier pour une pose dans la confirmation.</p>
+                    </fieldset>
+                    <div class="controls-prefs">
+                        <label class="canvas-pref-toggle">
+                            <input id="pref-auto-recenter-canvas" type="checkbox">
+                            <span>Recentrage auto à la pose</span>
+                        </label>
+                    </div>
+                    <p id="selection-message" class="hint" aria-live="polite">Chargement de la fresque…</p>
+                    <p id="live-status" class="live-status" role="status">Connexion en direct…</p>
 
-            <button id="toggle-guide" class="guide-toggle" type="button" aria-pressed="false" hidden>Afficher les repères</button>
+                    <button id="toggle-guide" class="guide-toggle" type="button" aria-pressed="false" hidden>Afficher les repères</button>
+                </div>
 
-            <fieldset id="palette" class="palette">
-                <legend>Couleur du pixel</legend>
-            </fieldset>
+                <div class="controls-palette-group">
+                    <fieldset id="palette" class="palette">
+                        <legend>Couleur du pixel</legend>
+                    </fieldset>
 
-            <button id="place-pixel" class="place-button" type="button" disabled>Connexion requise</button>
+                    <button id="place-pixel" class="place-button" type="button" disabled>Connexion requise</button>
+                </div>
+            </div>
             <p class="prototype-note">Flèches : déplacer la case · Entrée : poser · Molette ou 2 doigts : zoomer · Glisser : déplacer la fresque</p>
         </aside>
     </main>
@@ -133,5 +152,7 @@
     <script src="/api/socket.io/socket.io.js"></script>
     <script src="public/js/catalog.js"></script>
     <script src="public/js/main.js"></script>
+<script defer src="public/js/coffre-pirate.js"></script>
+    <script defer src="public/js/coffres-recompenses.js"></script>
 </body>
 </html>

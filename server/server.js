@@ -8,9 +8,12 @@ const { Server: SocketServer } = require("socket.io");
 const db = require("./db");
 const authRoutes = require("./auth");
 const creerRouteurMural = require("./murals");
-const { creerRouteurProgression } = require("./progression");
+const { creerRouteurProgression, lireSessionUtilisateur } = require("./progression");
+const { creerRouteurSalons, estSalonPrive, lireAccesSalon } = require("./rooms");
 const creerRouteurClans = require("./clans");
 const creerRouteurModeration = require("./moderation");
+const creerRouteurContact = require("./contact");
+const creerRouteurAnnonces = require("./announcements");
 
 const app = express();
 const port = Number(process.env.PORT || 3000);
@@ -27,11 +30,16 @@ io.on("connection", (socket) => {
 		}
 
 		try {
-			const [fresques] = await db.execute(
-				"SELECT id FROM murals WHERE slug = ? LIMIT 1",
-				[slug],
-			);
-			if (!fresques[0]) {
+			let autorise;
+			if (estSalonPrive(slug)) {
+				const utilisateur = await lireSessionUtilisateur(db, socket.request);
+				const salon = utilisateur && await lireAccesSalon(db, slug, utilisateur.id);
+				autorise = salon && !salon.expired;
+			} else {
+				const [fresques] = await db.execute("SELECT id FROM murals WHERE slug = ? LIMIT 1", [slug]);
+				autorise = Boolean(fresques[0]);
+			}
+			if (!autorise) {
 				repondreAuClient({ ok: false });
 				return;
 			}
@@ -78,8 +86,11 @@ app.get("/api/config", (_req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/progression", creerRouteurProgression());
 app.use("/api/clans", creerRouteurClans(io));
+app.use("/api/rooms", creerRouteurSalons());
 app.use("/api/murals", creerRouteurMural(io));
 app.use("/api/moderation", creerRouteurModeration(io));
+app.use("/api/contact", creerRouteurContact(io));
+app.use("/api/announcements", creerRouteurAnnonces());
 app.use(express.static(path.join(__dirname, "..", "src"), { index: "accueil.html" }));
 
 async function demarrer() {
