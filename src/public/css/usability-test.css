@@ -1,0 +1,82 @@
+:root {
+    color-scheme: dark;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #10191c;
+    color: #eef7f4;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at 85% 0, #20504b 0, #10191c 42rem);
+}
+
+button, input { font: inherit; }
+
+.test-tool-shell {
+    width: min(100% - 2rem, 920px);
+    margin: 0 auto;
+    padding: 2rem 0 3rem;
+}
+
+.test-tool-shell header { margin-bottom: 1.5rem; }
+.test-tool-kicker { color: #9de3c8; font-size: .82rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+h1 { margin: .4rem 0 .7rem; font-size: clamp(2rem, 5vw, 3rem); }
+h2 { margin-top: 0; }
+
+.tool-card {
+    margin: 1rem 0;
+    padding: 1.25rem;
+    border: 1px solid #45655e;
+    border-radius: 16px;
+    background: #172528;
+    box-shadow: 0 14px 35px #06101266;
+}
+
+.tool-card p { color: #c1d5ce; line-height: 1.55; }
+.tool-card form { display: grid; gap: .75rem; max-width: 34rem; margin-top: 1rem; }
+.tool-card label { font-weight: 650; }
+.tool-card input {
+    min-height: 2.8rem;
+    padding: .6rem .75rem;
+    border: 1px solid #6b8980;
+    border-radius: 8px;
+    background: #0e1719;
+    color: #fff;
+}
+
+button {
+    min-height: 2.7rem;
+    padding: .55rem .85rem;
+    border: 0;
+    border-radius: 8px;
+    background: #8ce0b8;
+    color: #10201b;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+button:disabled { opacity: .48; cursor: not-allowed; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #ffe18d; outline-offset: 3px; }
+.task-buttons { display: flex; flex-wrap: wrap; gap: .65rem; margin: 1rem 0; }
+.task-buttons button { background: #b6d2ff; }
+.stop-button { background: #ffc078; }
+.secondary-button { background: #d3ded9; }
+.tool-status, .tool-message { min-height: 1.5rem; font-weight: 650; }
+.tool-status { padding: .8rem 1rem; border-left: 4px solid #8ce0b8; background: #172528; }
+.measurement-note { margin-top: 1.25rem; font-size: .9rem; }
+.results-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.results-heading > div { display: flex; flex-wrap: wrap; gap: .5rem; }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .65rem; border-bottom: 1px solid #45655e; text-align: left; vertical-align: top; }
+th { color: #9de3c8; white-space: nowrap; }
+footer { margin-top: 1.5rem; }
+a { color: #9de3c8; }
+
+@media (max-width: 620px) {
+    .results-heading { align-items: flex-start; flex-direction: column; }
+    .tool-card { padding: 1rem; }
+}

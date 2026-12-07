@@ -1,3 +1,41 @@
+// Le suivi d’utilisabilité ne s’active que dans une session de test locale explicitement lancée.
+(() => {
+    const cleActivation = "fd_usability_test_enabled";
+    const cleParticipant = "fd_usability_participant_code";
+
+    try {
+        const parametres = new URLSearchParams(window.location.search);
+        if (parametres.get("usabilityTest") === "1") {
+            sessionStorage.setItem(cleActivation, "1");
+            const codeParticipant = parametres.get("participantId") || "";
+            if (/^[A-Za-z0-9_-]{1,12}$/.test(codeParticipant)) {
+                sessionStorage.setItem(cleParticipant, codeParticipant.toUpperCase());
+            }
+        }
+        if (sessionStorage.getItem(cleActivation) !== "1") return;
+    } catch (_error) {
+        return;
+    }
+
+    fetch("/api/config", { cache: "no-store" })
+        .then((response) => response.ok ? response.json() : null)
+        .then((config) => {
+            if (!config?.usabilityTestToolsEnabled) {
+                sessionStorage.removeItem(cleActivation);
+                sessionStorage.removeItem(cleParticipant);
+                return;
+            }
+            if (document.querySelector("script[data-usability-tracker]")) return;
+
+            const script = document.createElement("script");
+            script.src = "/public/js/usability-tracker.js";
+            script.dataset.usabilityTracker = "true";
+            script.async = true;
+            document.head.append(script);
+        })
+        .catch(() => {});
+})();
+
 try {
     const savedPrefs = JSON.parse(localStorage.getItem("fd_preferences") || "{}");
     if (savedPrefs && savedPrefs.theme === "light") {
@@ -925,6 +963,14 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         const { baseWidth } = getBaseDimensions();
         const storedZoom = Number(localStorage.getItem("fd_recenter_zoom_percent"));
         const storedSpeed = Number(localStorage.getItem("fd_canvas_move_speed"));
+        const afficherPourcentage = (input, output) => {
+            const valeur = `${input.value} %`;
+            if (output) {
+                output.value = valeur;
+                output.textContent = valeur;
+            }
+            input.setAttribute("aria-valuetext", valeur);
+        };
 
         // le zoom conserve son réglage automatique tant qu'aucune valeur n'est choisie.
         if (recenterZoomInput) {
@@ -933,13 +979,18 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             }
             const initialZoom = recenterZoomScale ?? getAutoRecenterScale(baseWidth);
             recenterZoomInput.value = String(Math.max(100, Math.min(800, Math.round(initialZoom * 100 / 25) * 25)));
-            if (recenterZoomOutput) recenterZoomOutput.value = `${recenterZoomInput.value} %`;
+            afficherPourcentage(recenterZoomInput, recenterZoomOutput);
 
-            recenterZoomInput.addEventListener("input", () => {
+            const mettreAJourZoomDeRecentrage = () => {
                 recenterZoomScale = Number(recenterZoomInput.value) / 100;
                 localStorage.setItem("fd_recenter_zoom_percent", recenterZoomInput.value);
-                if (recenterZoomOutput) recenterZoomOutput.value = `${recenterZoomInput.value} %`;
-            });
+                afficherPourcentage(recenterZoomInput, recenterZoomOutput);
+
+                // le zoom suit le curseur du réglage pour montrer son effet immédiatement.
+                setZoom(Math.min(getMaxZoom(), recenterZoomScale));
+            };
+            recenterZoomInput.addEventListener("input", mettreAJourZoomDeRecentrage);
+            recenterZoomInput.addEventListener("change", mettreAJourZoomDeRecentrage);
         }
 
         if (storedSpeed >= 50 && storedSpeed <= 200) {
@@ -947,14 +998,16 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         }
         if (canvasMoveSpeedInput) {
             canvasMoveSpeedInput.value = String(Math.round(canvasMoveSpeed * 100));
-            if (canvasMoveSpeedOutput) canvasMoveSpeedOutput.value = `${canvasMoveSpeedInput.value} %`;
+            afficherPourcentage(canvasMoveSpeedInput, canvasMoveSpeedOutput);
 
             // la vitesse agit sur le déplacement par glissement et par pincement.
-            canvasMoveSpeedInput.addEventListener("input", () => {
+            const mettreAJourVitesseDeplacement = () => {
                 canvasMoveSpeed = Number(canvasMoveSpeedInput.value) / 100;
                 localStorage.setItem("fd_canvas_move_speed", canvasMoveSpeedInput.value);
-                if (canvasMoveSpeedOutput) canvasMoveSpeedOutput.value = `${canvasMoveSpeedInput.value} %`;
-            });
+                afficherPourcentage(canvasMoveSpeedInput, canvasMoveSpeedOutput);
+            };
+            canvasMoveSpeedInput.addEventListener("input", mettreAJourVitesseDeplacement);
+            canvasMoveSpeedInput.addEventListener("change", mettreAJourVitesseDeplacement);
         }
     }
 

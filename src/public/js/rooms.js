@@ -183,7 +183,7 @@
         ouvrirFresque().catch(afficherErreur).finally(() => {
             if (board.hidden) canevas.removeAttribute("id");
             const scriptCommun = document.createElement("script");
-            scriptCommun.src = "public/js/main.js";
+            scriptCommun.src = "public/js/main.js?v=20261207-view-controls";
             document.head.append(scriptCommun);
         });
     }

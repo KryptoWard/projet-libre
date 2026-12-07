@@ -477,7 +477,7 @@ const ACHIEVEMENTS_CATALOG = [
         unit: "découverte",
         description: "Trouver la borne d’arcade cachée de Fight & Draw.",
         tiers: [
-            { id: "unique_arcade", rankLabel: "Unique", target: 1, coins: 0, titleId: null }
+            { id: "unique_arcade", rankLabel: "Unique", target: 1, coins: 10, titleId: null }
         ]
     },
     {

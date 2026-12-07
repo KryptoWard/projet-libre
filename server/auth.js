@@ -6,6 +6,7 @@ const db = require("./db");
 const verifierTurnstile = require("./turnstile");
 const { envoyerLienConfirmation, envoyerLienReinitialisation } = require("./mail");
 const { contientMotInterditIdentifiant } = require("./chat-filter");
+const { outilsEssaiUtilisabiliteActifs } = require("./usability-test-mode");
 
 const router = express.Router();
 const dureeSessionSecondes = 7 * 24 * 60 * 60;
@@ -14,6 +15,12 @@ const empreinteFactice = bcrypt.hashSync("FightAndDrawCompteInexistant", 12);
 const inscriptionLimitee = rateLimit({
 	windowMs: 15 * 60 * 1000,
 	limit: 5,
+	standardHeaders: "draft-7",
+	legacyHeaders: false,
+});
+const creationCompteTestLimitee = rateLimit({
+	windowMs: 15 * 60 * 1000,
+	limit: 8,
 	standardHeaders: "draft-7",
 	legacyHeaders: false,
 });
@@ -68,6 +75,69 @@ function reponseInscription(res) {
 		message: "Si cette adresse peut être utilisée, un lien de confirmation vient d’être envoyé.",
 	});
 }
+
+router.post("/usability-test-account", creationCompteTestLimitee, async (req, res) => {
+	res.set("Cache-Control", "no-store");
+	if (!outilsEssaiUtilisabiliteActifs(req)) {
+		return res.status(404).json({ message: "La création de comptes de test n’est pas activée ici." });
+	}
+
+	const codeParticipant = typeof req.body?.participantCode === "string"
+		? req.body.participantCode.trim().toUpperCase()
+		: "";
+	if (!/^[A-Z0-9_-]{1,12}$/.test(codeParticipant)) {
+		return res.status(400).json({ message: "Le code participant doit contenir de 1 à 12 lettres, chiffres, tirets ou tirets bas." });
+	}
+
+	const pseudo = `Test-${crypto.randomBytes(6).toString("hex")}`;
+	const adresseFictive = `usability-${crypto.randomBytes(18).toString("hex")}@example.invalid`;
+	const motDePasseAleatoire = crypto.randomBytes(32).toString("base64url");
+	const empreinteMotDePasse = await bcrypt.hash(motDePasseAleatoire, 12);
+	const jetonSession = crypto.randomBytes(32).toString("base64url");
+	const empreinteSession = crypto.createHash("sha256").update(jetonSession).digest("hex");
+	const maintenantMs = Date.now();
+	let connexion;
+	let transactionOuverte = false;
+	let utilisateurId;
+
+	try {
+		connexion = await db.getConnection();
+		await connexion.beginTransaction();
+		transactionOuverte = true;
+
+		const [compte] = await connexion.execute(
+			"INSERT INTO users (username, email, password_hash, email_verified_at) VALUES (?, ?, ?, UTC_TIMESTAMP())",
+			[pseudo, adresseFictive, empreinteMotDePasse],
+		);
+		utilisateurId = compte.insertId;
+
+		// Le compte de test a des ressources suffisantes pour essayer la boutique et les clans.
+		await connexion.execute(
+			"INSERT INTO user_progression (user_id, coins, pixel_stock, stock_updated_ms) VALUES (?, 10000, 50, ?)",
+			[utilisateurId, maintenantMs],
+		);
+		await connexion.execute(
+			"INSERT INTO user_sessions (user_id, token_hash, expires_at) VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 DAY))",
+			[utilisateurId, empreinteSession],
+		);
+
+		await connexion.commit();
+		transactionOuverte = false;
+	} catch (error) {
+		if (connexion && transactionOuverte) await connexion.rollback().catch(() => {});
+		console.error("Création du compte de test impossible :", error.code || "erreur base de données");
+		return res.status(500).json({ message: "Le compte de test n’a pas pu être créé." });
+	} finally {
+		if (connexion) connexion.release();
+	}
+
+	definirCookieSession(res, jetonSession);
+	return res.status(201).json({
+		message: "Compte de test créé; aucune adresse réelle ni aucun courriel ne sont utilisés.",
+		participantCode: codeParticipant,
+		user: { username: pseudo },
+	});
+});
 
 router.post("/register", inscriptionLimitee, async (req, res) => {
 	const { username, email, password, captchaToken } = req.body || {};

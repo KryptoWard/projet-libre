@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fight &amp; Draw — Outil de séance</title>
+    <link rel="stylesheet" href="public/css/usability-test.css">
+</head>
+<body>
+    <main class="test-tool-shell">
+        <header>
+            <p class="test-tool-kicker">Fight &amp; Draw · outil réservé aux essais locaux</p>
+            <h1>Séance de test d’utilisabilité</h1>
+            <p>Crée un compte anonyme, ouvre la fenêtre de la personne participante, puis démarre et termine chaque tâche depuis cette page.</p>
+        </header>
+
+        <p id="tool-status" class="tool-status" role="status" aria-live="polite">Vérification du mode de test…</p>
+
+        <section id="account-section" class="tool-card" hidden>
+            <h2>Préparer une séance</h2>
+            <p>Le compte reçoit un pseudo aléatoire, 10&nbsp;000 pièces et 50 pixels. Aucun vrai courriel n’est demandé ou envoyé. Le compte est connecté automatiquement.</p>
+            <p>Utilise un profil de navigateur réservé aux essais : la session de ce profil sera remplacée par celle du compte de test.</p>
+            <form id="account-form">
+                <label for="participant-code">Code anonyme de la personne (ex. P1)</label>
+                <input id="participant-code" name="participantCode" type="text" minlength="1" maxlength="12" pattern="[A-Za-z0-9_-]+" value="P1" autocomplete="off" required>
+                <button id="create-account-button" type="submit">Créer le compte et ouvrir le site</button>
+            </form>
+            <p id="account-message" class="tool-message" role="status" aria-live="polite"></p>
+        </section>
+
+        <section id="task-section" class="tool-card" hidden>
+            <h2>Mesurer une tâche</h2>
+            <p>Commence le chronomètre juste avant de lire la consigne. Arrête-le quand la personne termine ou abandonne.</p>
+            <div class="task-buttons" aria-label="Démarrer une tâche">
+                <button type="button" data-start-task="T1" disabled>T1 · Poser un pixel</button>
+                <button type="button" data-start-task="T2" disabled>T2 · Boutique</button>
+                <button type="button" data-start-task="T3" disabled>T3 · Clan</button>
+            </div>
+            <button id="stop-task-button" class="stop-button" type="button" disabled>Terminer la tâche</button>
+            <p id="task-status" class="tool-message" role="status" aria-live="polite">Ouvre la fenêtre participante pour commencer.</p>
+            <p class="measurement-note">Le compteur relève les clics souris et appuis tactiles, la durée et les pages distinctes consultées. Il ne relève ni le texte saisi ni les interactions au clavier. Les relevés restent dans ce navigateur jusqu’à leur export ou leur effacement. Effacer les relevés ne supprime pas les comptes ou données de la base locale.</p>
+        </section>
+
+        <section id="results-section" class="tool-card" hidden>
+            <div class="results-heading">
+                <h2>Résultats de la séance</h2>
+                <div>
+                    <button id="export-results" type="button">Exporter en CSV</button>
+                    <button id="clear-results" class="secondary-button" type="button">Effacer les relevés locaux</button>
+                </div>
+            </div>
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Tâche</th>
+                            <th>Clics / appuis</th>
+                            <th>Durée (s)</th>
+                            <th>Pages distinctes</th>
+                        </tr>
+                    </thead>
+                    <tbody id="results-body"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <footer><a href="accueil.html">Retour au site</a></footer>
+    </main>
+    <script src="public/js/usability-test.js" defer></script>
+</body>
+</html>
