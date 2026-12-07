@@ -312,7 +312,16 @@ async function lireStatsTrophees(connexion, userId, ligne, idsAchats, statsFresq
 	const hasClan = ligne.profile_clan ? 1 : 0;
 	const isClanLeader = ligne.profile_clan && ligne.equipped_grade === "clan_leader" ? 1 : 0;
 
+	let arcadeDiscovered = 0;
+	try {
+		const [rows] = await connexion.execute("SELECT user_id FROM arcade_discoveries WHERE user_id = ?", [userId]);
+		arcadeDiscovered = rows.length;
+	} catch (error) {
+		if (error.code !== "ER_NO_SUCH_TABLE") throw error;
+	}
+
 	return {
+		arcadeDiscovered,
 		pixelsPlacedTotal: Number(ligne.pixels_placed_total || 0),
 		ownedMainPixels: Number(statsFresque?.ownedPixels || 0),
 		purchasesCount: idsAchats.length,
@@ -778,6 +787,22 @@ function creerRouteurProgression() {
 		}
 	});
 
+	routeur.post("/discoveries/arcade", async (req, res) => {
+		res.set("Cache-Control", "no-store");
+		try {
+			const utilisateur = await lireSessionUtilisateur(db, req);
+			if (!utilisateur) return res.json({ firstDiscovery: false });
+
+			// La clé primaire arbitre aussi les visites simultanées depuis deux onglets.
+			await db.execute("INSERT INTO arcade_discoveries (user_id) VALUES (?)", [utilisateur.id]);
+			return res.json({ firstDiscovery: true });
+		} catch (error) {
+			if (error.code === "ER_DUP_ENTRY") return res.json({ firstDiscovery: false });
+			console.error("Découverte de la borne impossible :", error.code || "erreur base de données");
+			return res.status(503).json({ message: "La découverte n’a pas pu être enregistrée." });
+		}
+	});
+
 	routeur.get("/achievements", async (req, res) => {
 		res.set("Cache-Control", "no-store");
 		for (let tentative = 0; tentative < 3; tentative++) {
@@ -905,7 +930,9 @@ function creerRouteurProgression() {
 			const suiteTitre = titreObjet ? ` et titre spécial « ${titreObjet.label} » débloqué dans ton profil` : "";
 
 			return res.json({
-				message: `Trophée « ${nomPalier} » validé : +${gainPieces} pièces${suiteTitre}.`,
+				message: gainPieces > 0
+					? `Trophée « ${nomPalier} » validé : +${gainPieces} pièces${suiteTitre}.`
+					: `Trophée « ${nomPalier} » validé${suiteTitre}.`,
 				coinsEarned: gainPieces,
 				unlockedTitle: titreObjet ? titreObjet.id : null,
 				coins: nouveauSolde,

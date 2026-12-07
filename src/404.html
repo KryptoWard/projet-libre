@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>404 · Hors de la fresque — Fight &amp; Draw</title>
+    <link rel="icon" href="/public/assets/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/public/css/style.css">
+    <link rel="stylesheet" href="/public/css/arcade-404.css?v=galerie">
+    <link rel="stylesheet" href="/public/css/arcade-pupitre.css">
+    <script defer src="/public/js/arcade-games.js?v=galerie"></script>
+    <script defer src="/public/js/arcade-404.js?v=galerie"></script>
+    <script defer src="/public/js/arcade-pupitre.js"></script>
+</head>
+<body class="arcade-page">
+    <header class="arcade-header">
+        <a class="arcade-brand" href="/accueil.html"><img src="/public/assets/logo.svg" width="38" height="38" alt="">Fight &amp; Draw</a>
+        <a id="home" href="/accueil.html"><span aria-hidden="true">←</span> Retour à l’accueil</a>
+    </header>
+    <main class="arcade-layout">
+        <section class="error-intro" aria-labelledby="error-title">
+            <h1 id="error-title">
+                <span class="sr-only">404 · </span>
+                <svg class="error-digits" viewBox="0 0 135 56" aria-hidden="true" shape-rendering="crispEdges">
+                    <defs><path id="quatre" d="M16 3h10v8h-5v7h-5v7h-5v5h16V17h10v13h5v9h-5v10H27V39H1V27h5v-8h5v-8h5z"/>
+                    <path id="zero" fill-rule="evenodd" d="M52 3h24v5h6v5h3v26h-3v5h-6v5H52v-5h-6v-5h-2V13h2V8h6zm6 9v4h-4v20h4v4h12v-4h5V16h-5v-4z"/>
+                    <g id="chiffres"><use href="#quatre"/><use href="#zero"/><use href="#quatre" x="89"/></g></defs>
+                    <use href="#chiffres" fill="#733e39" x="2" y="5"/><use href="#chiffres" fill="#ff7855"/>
+                    <path fill="#ffc995" d="M16 3h10v2H16zm36 0h24v2H52zm53 0h10v2h-10zM1 30h8v2H1zm88 0h7v2h-7z"/>
+                    <path fill="#ffc45f" d="M124 6h4v4h-4zm6-6h3v3h-3z"/>
+                </svg>
+                Page introuvable
+            </h1>
+            <p>Tu t’es perdu hors de la fresque. Profites-en pour faire une partie sur la borne.</p>
+            <div id="discovery" role="status"></div>
+        </section>
+        <section class="arcade-station" aria-label="Borne d’arcade">
+            <div class="cabinet">
+                <img class="cabinet-art" src="/public/assets/borne-404.svg" width="400" height="430" alt="">
+                <div id="screen">
+                    <div id="standby">
+                        <svg viewBox="0 0 80 50" width="80" height="50" aria-hidden="true" shape-rendering="crispEdges">
+                            <path fill="#375551" d="M25 47h30v2H25z"/>
+                            <path fill="#7baea0" d="M25 17h6v-6h16V8h2V5h4v3h-3v6h5v4h5v15h-3v5H24v-5h-4V21h5z"/>
+                            <path fill="#bce2be" d="M26 17h7v-4h13v3H33v4h-7z"/>
+                            <path fill="#243b39" d="M27 21h26v11H27z"/>
+                            <path fill="#f0cb84" d="M29 25h7v2h-7zm15 0h7v2h-7z"/>
+                            <path fill="#709689" d="M26 39h8v4h-4v2h-8v-3h4zm21 0h8v4h4v2H47z"/>
+                            <path fill="#81a99c" d="M60 10h7v2h-2v2h-2v1h4v2h-8v-2h2v-2h2v-1h-3zm9-8h8v2h-2v2h-2v1h4v2h-8V7h2V5h2V4h-4z"/>
+                        </svg>
+                        <strong>En veille</strong><span>Appuie sur START</span>
+                    </div>
+                    <div id="menu" hidden>
+                        <div class="gallery-heading"><h2>Choisis ton jeu</h2><span id="game-index"></span></div>
+                        <div class="gallery-strip">
+                            <button type="button" id="previous-game" aria-label="Jeu précédent">‹</button>
+                            <img id="game-cover" alt="">
+                            <button type="button" id="next-game" aria-label="Jeu suivant">›</button>
+                        </div>
+                        <div class="gallery-caption" aria-live="polite" aria-atomic="true">
+                            <strong id="gallery-title"></strong>
+                            <span id="gallery-description"></span>
+                        </div>
+                        <button type="button" id="launch-game">▶ Jouer</button>
+                    </div>
+                    <div id="session" hidden>
+                        <div class="scoreboard"><strong id="game-name"></strong><span>Score <b id="score"></b></span></div>
+                        <div class="play-area">
+                            <canvas id="playfield" tabindex="0" width="288" height="160" aria-describedby="instructions">Jeu d’arcade</canvas>
+                            <span id="game-message" role="status"></span>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" id="start" aria-controls="screen">START</button>
+            </div>
+            <div id="commands" hidden>
+                <p id="instructions"></p>
+                <div class="direction-pad" role="group" aria-label="Directions">
+                    <button type="button" data-dir="left" aria-label="Gauche">←</button>
+                    <button type="button" data-dir="up" aria-label="Haut">↑</button>
+                    <button type="button" data-dir="down" aria-label="Bas">↓</button>
+                    <button type="button" data-dir="right" aria-label="Droite">→</button>
+                </div>
+                <div class="game-actions">
+                    <button type="button" id="pause">Pause</button>
+                    <button type="button" id="restart">Rejouer</button>
+                    <button type="button" id="back-menu">Menu</button>
+                </div>
+            </div>
+            <noscript>Active JavaScript pour jouer sur la borne.</noscript>
+        </section>
+    </main>
+</body>
+</html>

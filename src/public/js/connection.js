@@ -242,20 +242,19 @@ if (formConnexion && messageConnexion && boutonConnexion) {
 				if (lienContinuer) lienContinuer.hidden = false;
 
 				const lienCompte = document.querySelector(".user-nav .nav-cta");
-				if (resultat.user?.username) {
-					try {
+				try {
+					if (resultat.user?.username) {
 						sessionStorage.setItem("fd_session_username", resultat.user.username);
-						sessionStorage.removeItem("fd_notif_popup_shown");
-					} catch (_error) {}
-					if (lienCompte) {
-						lienCompte.textContent = resultat.user.username;
-						lienCompte.href = "inventory.html";
-						lienCompte.setAttribute("aria-label", `Profil de ${resultat.user.username}`);
 					}
+					sessionStorage.removeItem("fd_notif_popup_shown");
+				} catch (_error) {}
+				if (resultat.user?.username && lienCompte) {
+					lienCompte.textContent = resultat.user.username;
+					lienCompte.href = "inventory.html";
+					lienCompte.setAttribute("aria-label", `Profil de ${resultat.user.username}`);
 				}
-				if (typeof window.fdRefreshNotifications === "function") {
-					window.fdRefreshNotifications({ forcePopup: true });
-				}
+				window.location.href = "accueil.html";
+				return;
 			}
 		} catch (_error) {
 			afficherMessage(messageConnexion, "Le serveur ne répond pas. Réessaie dans un instant.", true);

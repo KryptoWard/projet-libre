@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 64" width="128" height="64" shape-rendering="crispEdges">
+  <title>Casse-briques · Brèche dans la fournaise</title>
+  <defs>
+    <g id="b"><path fill="#392e3c" d="M1 1h18v7H1z"/><path fill="currentColor" d="M0 0h18v6H0z"/><path fill="#ffeed0" opacity=".7" d="M1 1h8v1H1z"/><path fill="#372e44" opacity=".35" d="M1 5h16v1H1z"/></g>
+  </defs>
+  <rect width="128" height="64" fill="#292536"/>
+  <path fill="#393045" d="m0 55 45-38 18 3-51 44H0zm42 9 51-47 13 3-50 44z"/>
+  <g color="#dd6959"><use href="#b" x="-5" y="5"/><use href="#b" x="15" y="5"/><use href="#b" x="35" y="5"/><use href="#b" x="55" y="5"/><use href="#b" x="75" y="5"/><use href="#b" x="95" y="5"/><use href="#b" x="115" y="5"/></g>
+  <g color="#ee986a"><use href="#b" x="-14" y="13"/><use href="#b" x="6" y="13"/><use href="#b" x="26" y="13"/><use href="#b" x="46" y="13"/><use href="#b" x="86" y="13"/><use href="#b" x="106" y="13"/></g>
+  <g color="#eabd75"><use href="#b" x="-5" y="21"/><use href="#b" x="15" y="21"/><use href="#b" x="35" y="21"/><use href="#b" x="95" y="21"/><use href="#b" x="115" y="21"/></g>
+  <g color="#78b8a9"><use href="#b" x="6" y="29"/><use href="#b" x="26" y="29"/><use href="#b" x="106" y="29"/></g>
+  <!-- Impact sur les briques, fragments et sillage géométrique. -->
+  <path fill="#bb685c" d="M66 16h6v3h-2v3h-4zm12 5h6v3h-3v2h-3zm-5 11h4v3h-4zm15-3h4v3h-4z"/>
+  <path fill="#ffe0a0" d="M69 12h4v2h-4zm10 0h3v3h-3zm2 5h5v2h-5zm-17 5h3v2h-3zm8 5h3v2h-3z"/>
+  <path fill="#8a736b" d="M44 47h5v2h-5zm7-6h4v2h-4zm7-4h3v2h-3z"/>
+  <path fill="#d4b88d" d="M59 31h5v3h-5zm4-4h4v4h-4z"/>
+  <path fill="#e6a45e" d="M70 20h5v2h3v5h-3v2h-6v-2h-2v-5h3z"/>
+  <path fill="#fff3d6" d="M69 20h6v2h1v3h-3v2h-5v-2h-2v-3h3z"/>
+  <path fill="#151e2c" d="M15 55h34v2h5v4h-4v2H17v-2h-5v-4h3z"/>
+  <path fill="#b55d52" d="M14 55h37v2h2v2h-4v2H17v-2h-5v-2h2z"/>
+  <path fill="#ed8669" d="M16 53h32v2h4v3H13v-3h3z"/>
+  <path fill="#ffe0a6" d="M17 53h30v2H17z"/><path fill="#4a5663" d="M21 55h22v4H21z"/><path fill="#a7b6ad" d="M22 55h19v2H22z"/>
+  <path fill="#906d65" d="M83 42h3v2h-3zm12-7h2v2h-2zm-88 8h2v2H7zm100 10h3v2h-3z"/>
+</svg>

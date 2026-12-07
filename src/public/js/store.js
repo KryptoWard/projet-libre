@@ -106,6 +106,50 @@ async function buyFromServer(payload) {
     }
 }
 
+async function equipFromStore(profileField, itemId, itemName) {
+    if (purchaseInFlight || storeAuthState !== "connected" || !storeUser || !storeProgression) return;
+    purchaseInFlight = true;
+    renderAllSections();
+
+    const profile = storeProgression.profile || {};
+    const isEquipped = profile[profileField] === itemId;
+    const nextValue = isEquipped ? "" : itemId;
+    const payload = {
+        tag: profile.customTag || profile.tag || "JOUE",
+        grade: profile.grade || "member",
+        emblemColor: profile.emblemColor || "",
+        tagColor: profile.tagColor || "",
+        nameColor: profile.nameColor || "",
+        quote: profile.quote || "",
+        cursor: profile.cursor || "",
+        [profileField]: nextValue,
+    };
+
+    try {
+        const response = await fetch("/api/progression/profile", {
+            method: "PUT",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+        });
+        const result = await response.json().catch(() => null);
+
+        if (!response.ok || !result?.progression) {
+            showStoreFeedback(result?.message || "Impossible d'équiper cet élément.", true);
+            return;
+        }
+
+        storeProgression = result.progression;
+        showStoreFeedback(nextValue ? `« ${itemName} » équipé !` : `« ${itemName} » retiré.`, false);
+    } catch (_error) {
+        showStoreFeedback("Le serveur ne répond pas. Réessaie dans un instant.", true);
+    } finally {
+        purchaseInFlight = false;
+        renderStoreHeader();
+        renderAllSections();
+    }
+}
+
 function createLevelPips(currentLevel, maxLevel) {
     const row = document.createElement("div");
     row.className = "upgrade-pips";
@@ -285,7 +329,7 @@ function buildUpgradeSection() {
     return section;
 }
 
-function createBuyButton(item) {
+function createBuyButton(item, profileField = "") {
     const owned = Boolean(storeUser && storeProgression?.purchases?.includes(item.id));
     const btn = document.createElement("button");
     btn.type = "button";
@@ -295,6 +339,23 @@ function createBuyButton(item) {
     if (owned) {
         btn.textContent = "Débloqué";
         btn.disabled = true;
+        if (profileField) {
+            const isEquipped = storeProgression?.profile?.[profileField] === item.id;
+            const actions = document.createElement("div");
+            actions.className = "store-card-actions";
+
+            const equipBtn = document.createElement("button");
+            equipBtn.type = "button";
+            equipBtn.className = isEquipped ? "store-equip-btn is-equipped" : "store-equip-btn";
+            equipBtn.textContent = isEquipped ? "Équipé" : "Équiper";
+            equipBtn.setAttribute("aria-pressed", String(isEquipped));
+            if (isEquipped) equipBtn.title = "Cliquer pour retirer";
+            equipBtn.disabled = purchaseInFlight;
+            equipBtn.addEventListener("click", () => equipFromStore(profileField, item.id, item.name));
+
+            actions.append(btn, equipBtn);
+            return actions;
+        }
     } else if (!Number.isInteger(item.price) || item.price < 0) {
         btn.textContent = "Pas encore en vente";
         btn.disabled = true;
@@ -368,7 +429,7 @@ function buildIdentityColorsSection() {
 
     const sub = document.createElement("p");
     sub.className = "store-category-desc";
-    sub.textContent = "Personnalise ta carte joueur et ton affichage sur l'accueil. Une fois achetées, équipe-les dans ton inventaire.";
+    sub.textContent = "Personnalise ta carte joueur et ton affichage sur l'accueil. Une fois achetées, équipe-les directement ici ou dans ton inventaire.";
 
     const grid = document.createElement("div");
     grid.className = "store-grid";
@@ -399,7 +460,7 @@ function buildIdentityColorsSection() {
         desc.textContent = item.description;
 
         top.append(preview, title, desc);
-        card.append(top, createBuyButton(item));
+        card.append(top, createBuyButton(item, "emblemColor"));
         grid.append(card);
     });
 
@@ -427,7 +488,7 @@ function buildIdentityColorsSection() {
         desc.textContent = item.description;
 
         top.append(preview, title, desc);
-        card.append(top, createBuyButton(item));
+        card.append(top, createBuyButton(item, "tagColor"));
         grid.append(card);
     });
 
@@ -454,7 +515,7 @@ function buildIdentityColorsSection() {
         desc.textContent = item.description;
 
         top.append(preview, title, desc);
-        card.append(top, createBuyButton(item));
+        card.append(top, createBuyButton(item, "nameColor"));
         grid.append(card);
     });
 
@@ -511,7 +572,7 @@ function buildCursorsSection() {
         desc.textContent = cursorItem.description;
 
         top.append(preview, title, desc);
-        card.append(top, createBuyButton(cursorItem));
+        card.append(top, createBuyButton(cursorItem, "cursor"));
         grid.append(card);
     });
 
@@ -556,7 +617,7 @@ function buildQuotesSection() {
         }
 
         top.append(title, quoteBox);
-        card.append(top, createBuyButton(quoteItem));
+        card.append(top, createBuyButton(quoteItem, "quote"));
         grid.append(card);
     });
 

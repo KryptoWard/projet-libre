@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 64" width="128" height="64" shape-rendering="crispEdges">
+  <title>Pluie de pixels · Le courrier des étoiles</title>
+  <rect width="128" height="64" fill="#172639"/>
+  <path fill="#253348" d="M0 52h6v-4h10v-5h12v-4h12v-5h16v-5h18v-4h18v-5h18v-6h10v-4h8v12h-8v4h-11v5H89v5H73v4H55v5H38v5H23v5H10v5H0z"/>
+  <path fill="#4b4563" d="M79 0h36v5h4v6h-3v6h-4v4h-8v3H91v-3h-7v-4h-4v-6h-2V4h1z"/>
+  <path fill="#6f6079" d="M79 4h7v2h17v3h12v3h-19v-2H84V8h-5zm7 12h12v2h10v2H94v-2h-8z"/>
+  <path fill="#988589" d="M65 22h7v-3h9v-3h11v-3h10v-3h9V7h8V4h5v2h-5v3h-7v3h-8v3H94v3H83v3H72v3h-9v-2z"/>
+  <path fill="#9babbe" d="M5 10h2v1H5zm14 29h1v2h-1zm22-29h2v1h-2zm76 26h1v2h-1zm-45 4h1v1h-1zM37 57h2v1h-2z"/>
+  <path fill="#ffcc76" d="M65 8h2v3h3v2h-3v3h-2v-3h-3v-2h3zm31 27h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/>
+  <path fill="#fff2bb" d="M65 11h2v2h-2zm31 27h2v2h-2z"/>
+  <path fill="#86485c" d="M29 0h3v10h-3zm6 5h2v9h-2zM9 22h2v9H9zm99 15h3v13h-3z"/>
+  <path fill="#e37269" d="M27 7h6v5h4v6h-3v3h-5v-3h-4v-8h2zM7 29h5v3h2v5H8v-3H6v-3h1zm99 17h7v7h-2v3h-4v-3h-2v-5h1z"/>
+  <path fill="#ffc08d" d="M27 12h3v4h-3zm-18 20h2v2H9zm99 16h2v3h-2z"/>
+  <!-- Vaisseau de récupération et réacteurs. -->
+  <path fill="#bf665a" d="M55 49h7v12h-2v3h-4v-6h-1zm15-2h6v10h-2v5h-3v-7h-1z"/>
+  <path fill="#ffd686" d="M57 50h4v7h-2v3h-2zm15-1h3v6h-3z"/>
+  <path fill="#1d2635" d="M43 49h3v-5h5v-4h6v-5h4v-8h3v-5h5v4h3v8h4v3h4v4h6v4h4v7H76v3h-6v-3h-7v3h-8v-3H43z"/>
+  <path fill="#488397" d="M45 47h6v-5h7v-5h5v-8h3v-5h2v6h3v7h5v3h4v5h6v5H73v2h-4v-3h-7v4h-6v-3H45z"/>
+  <path fill="#93dad1" d="M47 46h6v-4h7v-5h3v7h-4v3H47zm24-9h4v4h5v4h6v3H75v-4h-4z"/>
+  <path fill="#ffe7b7" d="M62 33h3v-7h3v5h2v8h-2v9h-6v-4h-2v-8h2z"/>
+  <path fill="#69b3c1" d="M64 31h4v7h-1v4h-4v-7h1z"/><path fill="#ddf4dd" d="M64 32h2v4h-2z"/>
+  <path fill="#ed9b73" d="M49 48h7v2h-7zm30-2h6v2h-6z"/>
+</svg>

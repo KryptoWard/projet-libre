@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 64" width="128" height="64" shape-rendering="crispEdges">
+  <title>Pong · Duel sur le court de nuit</title>
+  <rect width="128" height="64" fill="#22263c"/>
+  <path fill="#383149" d="M0 19h128v15H0z"/><path fill="#654151" d="M0 26h128v9H0z"/>
+  <path fill="#dc836c" d="M56 28V16h3v-4h4V9h15v3h4v4h3v12z"/>
+  <path fill="#f4b881" d="M59 18v-2h4v-3h15v2h4v3z"/><path fill="#674152" d="M54 21h33v2H54zm0 5h33v2H54z"/>
+  <path fill="#252b40" d="M0 28h8v-4h3v-4h2v-2h2v6h5v-7h5v-2h3v8h7v-3h4v6h7v-5h7v8h13v-4h4v4h7v-3h3v4h5v-8h4v-3h2v10h5v-6h5v-3h6v9h6v-6h6v5h9v9H0z"/>
+  <path fill="#e3a372" d="M10 26h1v2h-1zm12-6h1v2h-1zm24 5h2v1h-2zm54-1h2v2h-2z"/>
+  <path fill="#324553" d="M0 34h128v30H0z"/><path fill="#315365" d="M0 47h128v17H0z"/>
+  <g fill="none" stroke="#52687a"><path d="m59 34-39 30m44-30-7 30m12-30 28 30m-49-30L0 54m79-20 49 20M0 38h128M0 44h128M0 53h128"/></g>
+  <path fill="#a8aab2" d="M56 35h4v1h-4zm-5 3h4v1h-4zm-8 4h6v2h-6zm-11 7h7v2h-7zm-15 9h10v3H17z"/>
+  <path fill="#182532" d="m12 43 15-4 9 3-17 7zm83-16 12-3 9 3-13 4z"/>
+  <!-- Raquettes dessinées en perspective, clair sur tranche. -->
+  <path fill="#2b776f" d="M13 24h4v-2h5v-2h3v21h-3v2h-5v2h-4z"/>
+  <path fill="#8ce5cf" d="M12 22h4v-2h5v-2h4v5h-4v2h-5v2h-4z"/>
+  <path fill="#60bcae" d="M12 25h4v-2h5v-2h1v17h-4v2h-6z"/><path fill="#c0efda" d="M12 23h3v10h-3z"/>
+  <path fill="#9d4852" d="M101 15h4v-2h5v-2h2v16h-3v2h-5v1h-3z"/>
+  <path fill="#f38773" d="M100 13h4v-2h5V9h2v4h-3v2h-5v2h-3z"/><path fill="#d76665" d="M100 16h4v-2h5v11h-4v2h-5z"/>
+  <path fill="#ffc39a" d="M100 14h2v6h-2z"/>
+  <!-- La balle traverse le terrain avec trois échos décroissants. -->
+  <path fill="#77758a" d="M79 26h6v2h-6zm-6 4h7v2h-7z"/><path fill="#c3ab94" d="M64 31h8v3h-8zm-5 3h4v3h-4z"/>
+  <path fill="#dba46f" d="M51 35h7v1h3v6h-3v2h-6v-2h-3v-5h2z"/><path fill="#fff3d6" d="M51 35h6v2h2v3h-3v1h-5v-2h-2v-2h2z"/>
+  <path fill="#8596af" d="M7 7h2v1H7zm30 3h1v1h-1zm60-5h2v1h-2zm22 5h1v2h-1z"/>
+</svg>

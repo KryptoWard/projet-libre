@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 64" width="128" height="64" shape-rendering="crispEdges">
+  <title>Snake · Sous les fougères</title>
+  <rect width="128" height="64" fill="#152f32"/>
+  <!-- Rayons de soleil et frondaisons au second plan. -->
+  <path fill="#23443f" d="M20 0h14L0 41V25zm29 0h9L0 61v-9zm32 0h18L40 64H21z"/>
+  <path fill="#31534b" d="M103 3h9v2h4v4h2v6h-2v4h-4v2h-9v-2h-4v-4h-2V9h2V5h4z"/>
+  <path fill="#42604b" d="M106 5h5v2h3v4h-2V9h-6zm-3 10h4v2h-4z"/>
+  <path fill="#112c2d" d="M0 43h9V32h4v-4h3v15h4v-9h4v17h13v-8h6v10h20v-7h4v5h32v-9h6v6h6V36h4v-5h4v13h9v20H0z"/>
+  <!-- Silhouette enroulée, ventre ocre et écailles éclairées. -->
+  <path fill="#0b2226" d="M10 52h12v-4h10V36h4v-5h8v-3h15v3h7v5h4v9h9v-5h4V25h-4V14h5v-4h17v3h8v4h9v12h-5v3h-13v12h-4v7h-6v4H65v-3h-6v-6h-3v-6h-8v13h-4v5H30v3H17v-3h-7z"/>
+  <path fill="#4c8c61" d="M12 52h13v-3h9V37h5v-4h7v-3h12v3h6v5h4v9h13v-6h4V23h13v19h-4v7h-6v4H67v-3h-6v-7h-4v-5H46v13h-4v5H29v3H18v-3h-6z"/>
+  <path fill="#c2cb82" d="M24 55h11v-2h9v2h-3v2h-9v2h-8zm41-8h5v3h15v-2h6v2h-3v3H67v-2h-2zm29-19h4v12h-3v4h-3v-7h2z"/>
+  <path fill="#83c18a" d="M32 48h5v-9h4v-4h8v-2h9v3h-9v2H43v5h-4v6h-7zM64 37h2v7h-2zm22-6h4v5h-4zm-1 8h4v4h-4z"/>
+  <path fill="#76b980" d="M81 15h5v-3h14v3h8v4h7v8h-5v3H89v-3h-5v-4h-3z"/>
+  <path fill="#a7d69b" d="M83 16h5v-2h11v2h-8v3h-8zm22 3h8v2h-8z"/>
+  <path fill="#142f30" d="M97 16h6v6h-6zm8 9h9v2h-9z"/><path fill="#fff0b6" d="M98 16h3v3h-3z"/>
+  <path fill="#f77d65" d="M114 25h7v-2h4v2h-3v2h2v2h-4v-2h-6z"/>
+  <!-- Pomme, pousses et fougères du premier plan. -->
+  <path fill="#f48062" d="M20 32h4v1h4v-1h3v2h2v5h-2v3h-9v-2h-3v-6h1z"/>
+  <path fill="#ffcf97" d="M21 34h3v2h-3z"/><path fill="#9ac47f" d="M25 32v-4h2v1h4v2h-4v1z"/>
+  <path fill="#21493c" d="M0 64V47h2v4h4v4h3v-7h3v-3h4v3h-2v7h5v4h9v5zm92 0v-4h10v-7h3v5h3v-8h2v-4h4v4h-2v6h4v-6h4v-4h4v-5h4v23z"/>
+  <path fill="#548260" d="M4 57h4v3H4zm107 1h3v-4h2v-2h3v3h-3v4h-5z"/>
+  <path fill="#d9d89b" d="M13 21h2v2h-2zm59-8h1v2h-1zm42 24h2v2h-2z"/>
+</svg>

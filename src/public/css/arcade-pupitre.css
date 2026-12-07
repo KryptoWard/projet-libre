@@ -1,0 +1,81 @@
+.pupitre-dessin {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    shape-rendering: crispEdges;
+}
+
+/* Les cibles couvrent le dessin et le métal voisin. Les deux rangées restent
+   indépendantes jusque dans une colonne de 300 px. */
+.pupitre-commande {
+    position: absolute;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.pupitre-commande:focus-visible {
+    outline: 2px dashed #ffdf91;
+    outline-offset: -2px;
+}
+#pupitre-levier-gauche, #pupitre-levier-droite {
+    top: 66.8%;
+    width: 13.6%;
+    height: 14.2%;
+    touch-action: none;
+}
+#pupitre-levier-gauche { left: 4.5% }
+#pupitre-levier-droite { left: 18.3% }
+#pupitre-suivant, #pupitre-lancer {
+    top: 70.5%;
+    width: 14.3%;
+    height: 13.6%;
+}
+#pupitre-suivant { left: 32% }
+#pupitre-lancer { left: 46.6% }
+#pupitre-poignee, #pupitre-disque {
+    top: 85.3%;
+    width: 15%;
+    height: 13.8%;
+}
+#pupitre-poignee {
+    left: 27.3%;
+    cursor: grab;
+    touch-action: none;
+}
+#pupitre-poignee:active { cursor: grabbing }
+#pupitre-disque { left: 48% }
+
+.pupitre-dessin .manche-direction { transform-origin: 73px 329px }
+.pupitre-dessin .vers-gauche { transform: rotate(-16deg) }
+.pupitre-dessin .vers-droite { transform: rotate(23deg) }
+.pupitre-dessin .enfonce { filter: brightness(1.23); transform: translateY(2px) }
+.trappe-ouverte .poignee-tiroir { filter: brightness(1.3) }
+.pupitre-disque { opacity: 0 }
+.disque-sorti .pupitre-disque { opacity: 1; transform: translateY(23px) }
+.pupitre-reflet { transform-origin: 190px 377px }
+
+@media (prefers-reduced-motion: no-preference) {
+    .pupitre-dessin .manche-direction { transition: transform 90ms ease-out }
+    .disque-sorti .pupitre-disque { animation: pupitre-ejection 1.45s ease-in-out both }
+    .disque-sorti .pupitre-reflet { animation: pupitre-vinyle .5s linear infinite }
+    @keyframes pupitre-ejection {
+        0%, 100% { transform: translateY(0) }
+        27%, 72% { transform: translateY(23px) }
+    }
+    @keyframes pupitre-vinyle {
+        0%, 100% { transform: scaleX(1) }
+        50% { transform: scaleX(-1) }
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pupitre-pluie { display: none }
+    .pupitre-dessin .enfonce { transform: none }
+}

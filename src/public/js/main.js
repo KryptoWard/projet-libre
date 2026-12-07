@@ -682,6 +682,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     let dragMoved = false;
     let startX = 0;
     let startY = 0;
+    let lastCanvasPointer = null;
     const activePointers = new Map();
     const pointerTapStarts = new Map();
     let lastTouchTap = null;
@@ -935,21 +936,53 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         }, 240);
     }
 
-    function setZoom(newScale) {
+    function setZoom(newScale, anchorClientX = null, anchorClientY = null) {
         viewport.classList.remove("is-recentering");
-        scale = Math.min(Math.max(newScale, 0.5), getMaxZoom());
+        const nextScale = Math.min(Math.max(newScale, 0.5), getMaxZoom());
+        const zoomRatio = nextScale / scale;
+        const viewportBounds = viewport.getBoundingClientRect();
+        const canvasBounds = canvas.getBoundingClientRect();
+        const anchorX = anchorClientX ?? viewportBounds.left + viewportBounds.width / 2;
+        const anchorY = anchorClientY ?? viewportBounds.top + viewportBounds.height / 2;
+        const offsetX = anchorX - (canvasBounds.left + canvasBounds.width / 2);
+        const offsetY = anchorY - (canvasBounds.top + canvasBounds.height / 2);
+
+        // le point situé sous le pointeur est mesuré sur le canvas déjà affiché.
+        panX += offsetX * (1 - zoomRatio);
+        panY += offsetY * (1 - zoomRatio);
+        scale = nextScale;
         updateTransform();
     }
 
-    // Zoom à la molette
+    // le pavé tactile envoie de petits deltas, alors le zoom suit la distance parcourue.
+    // les boutons de zoom réutilisent aussi le dernier point visé sur la fresque.
+    viewport.addEventListener("pointermove", (event) => {
+        if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
+        lastCanvasPointer = { x: event.clientX, y: event.clientY };
+    });
+
+    function zoomerDepuisLePointeur(newScale) {
+        if (!lastCanvasPointer) {
+            setZoom(newScale);
+            return;
+        }
+        setZoom(newScale, lastCanvasPointer.x, lastCanvasPointer.y);
+    }
+
     viewport.addEventListener("wheel", (event) => {
         event.preventDefault();
-        const factor = event.deltaY < 0 ? 1.15 : 0.85;
-        setZoom(scale * factor);
+        lastCanvasPointer = { x: event.clientX, y: event.clientY };
+        // les molettes classiques peuvent exprimer le mouvement en lignes ou en pages.
+        const uniteDelta = event.deltaMode === 1
+            ? 48
+            : (event.deltaMode === 2 ? viewport.clientHeight : 1);
+        const deltaLimite = Math.max(-180, Math.min(180, event.deltaY * uniteDelta));
+        const factor = Math.exp(-deltaLimite * 0.00065);
+        setZoom(scale * factor, event.clientX, event.clientY);
     }, { passive: false });
 
-    zoomInBtn?.addEventListener("click", () => setZoom(scale * 1.25));
-    zoomOutBtn?.addEventListener("click", () => setZoom(scale * 0.8));
+    zoomInBtn?.addEventListener("click", () => zoomerDepuisLePointeur(scale * 1.25));
+    zoomOutBtn?.addEventListener("click", () => zoomerDepuisLePointeur(scale * 0.8));
     zoomResetBtn?.addEventListener("click", () => {
         scale = 1;
         panX = 0;
@@ -1316,9 +1349,58 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         return `${parts.join(" · ")}. Double-clique ou double-tape pour poser directement. Entrée ou le bouton ouvrent la confirmation.`;
     }
 
+    let paletteFamilyRows = Boolean(lirePreferencesLocales().paletteFamilyRows);
+    let lastExpandableFamilyNames = [];
+
+    const paletteHeader = document.createElement("div");
+    paletteHeader.className = "palette-header";
+
+    const paletteTitle = document.createElement("span");
+    paletteTitle.className = "palette-title";
+    paletteTitle.textContent = palette.querySelector("legend")?.textContent?.trim() || "Couleur du pixel";
+
+    const paletteActions = document.createElement("div");
+    paletteActions.className = "palette-actions";
+
+    const paletteRowsBtn = document.createElement("button");
+    paletteRowsBtn.id = "palette-family-rows-btn";
+    paletteRowsBtn.type = "button";
+    paletteRowsBtn.className = "palette-action-btn";
+    paletteRowsBtn.innerHTML = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="1" y="2" width="14" height="3" fill="currentColor"/><rect x="1" y="7" width="10" height="3" fill="currentColor"/><rect x="1" y="12" width="14" height="3" fill="currentColor"/></svg>';
+
+    const paletteExpandAllBtn = document.createElement("button");
+    paletteExpandAllBtn.id = "palette-expand-all-btn";
+    paletteExpandAllBtn.type = "button";
+    paletteExpandAllBtn.className = "palette-action-btn";
+
+    paletteActions.append(paletteRowsBtn, paletteExpandAllBtn);
+    paletteHeader.append(paletteTitle, paletteActions);
+
+    paletteRowsBtn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        paletteFamilyRows = !paletteFamilyRows;
+        sauvegarderPreferenceLocale("paletteFamilyRows", paletteFamilyRows);
+        rebuildPalette();
+    });
+
+    paletteExpandAllBtn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const allOpen = lastExpandableFamilyNames.length > 0
+            && lastExpandableFamilyNames.every((name) => expandedFamilies.has(name));
+        if (allOpen) {
+            expandedFamilies.clear();
+        } else {
+            lastExpandableFamilyNames.forEach((name) => expandedFamilies.add(name));
+        }
+        rebuildPalette();
+    });
+
     function rebuildPalette() {
         const legend = palette.querySelector("legend");
-        palette.replaceChildren(legend);
+        if (legend) legend.classList.add("sr-only");
+        palette.replaceChildren(legend, paletteHeader);
+        palette.classList.toggle("is-family-rows", paletteFamilyRows);
+
         const available = new Set(colors.map((color) => color.toLowerCase()));
         const shouldRestoreSaved = Boolean(preferredColor && available.has(preferredColor));
         if (shouldRestoreSaved) {
@@ -1346,11 +1428,38 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             if (!families.has(name)) expandedFamilies.delete(name);
         }
 
+        lastExpandableFamilyNames = [...families.entries()]
+            .filter(([, shades]) => shades.length > 1)
+            .map(([name]) => name);
+        const allExpanded = lastExpandableFamilyNames.length > 0
+            && lastExpandableFamilyNames.every((name) => expandedFamilies.has(name));
+
+        paletteRowsBtn.setAttribute("aria-pressed", String(paletteFamilyRows));
+        const rowsLabel = paletteFamilyRows
+            ? "Afficher les couleurs à la suite"
+            : "Afficher une famille de couleurs par ligne";
+        paletteRowsBtn.title = rowsLabel;
+        paletteRowsBtn.setAttribute("aria-label", rowsLabel);
+
+        paletteExpandAllBtn.hidden = lastExpandableFamilyNames.length === 0;
+        paletteExpandAllBtn.setAttribute("aria-pressed", String(allExpanded));
+        const expandLabel = allExpanded
+            ? "Tout fermer (réduire toutes les nuances)"
+            : "Tout ouvrir (afficher toutes les nuances)";
+        paletteExpandAllBtn.title = expandLabel;
+        paletteExpandAllBtn.setAttribute("aria-label", expandLabel);
+        paletteExpandAllBtn.textContent = allExpanded ? "−" : "+";
+
         // chaque famille garde sa place dans la grille et révèle ses nuances à côté de sa couleur principale.
         for (const [name, shades] of families) {
             const isExpanded = expandedFamilies.has(name);
             const canExpand = shades.length > 1;
             const visibleShades = isExpanded ? shades : shades.slice(0, 1);
+            const container = paletteFamilyRows ? document.createElement("div") : palette;
+            if (paletteFamilyRows) {
+                container.className = "palette-family-row";
+                container.dataset.family = name;
+            }
 
             visibleShades.forEach((color, index) => {
                 const isBase = index === 0;
@@ -1411,8 +1520,12 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
                     canvas.focus({ preventScroll: true });
                 });
 
-                palette.append(choice);
+                container.append(choice);
             });
+
+            if (paletteFamilyRows) {
+                palette.append(container);
+            }
         }
     }
 
@@ -2565,10 +2678,10 @@ if ((homePreviewCanvas && homePreviewCtx) || (homeBgCanvas && homeBgCtx)) {
                 id: `trophies-ready:${ready.map((e) => e.id).sort().join(",")}`,
                 tag: "Trophée",
                 tagClass: "is-gold",
-                title: ready.length === 1
+                title: totalCoins === 0 ? "Trophée à valider" : ready.length === 1
                     ? `Récompense prête : ${ready[0].name}`
                     : `${ready.length} récompenses de trophées prêtes`,
-                description: ready.length === 1
+                description: totalCoins === 0 ? sampleNames : ready.length === 1
                     ? `Réclame +${totalCoins} pièces${ready[0].titleLabel ? ` et le titre ${ready[0].titleLabel}` : ""}.`
                     : `${sampleNames}${ready.length > 2 ? "…" : ""} (+${totalCoins} pièces à réclamer).`,
                 href: "achievement.html"

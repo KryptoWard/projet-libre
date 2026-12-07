@@ -468,6 +468,19 @@ const ACHIEVEMENT_TITLES = [
 
 const ACHIEVEMENTS_CATALOG = [
     {
+        id: "unique_arcade",
+        name: "Hors de la fresque",
+        category: "fresque",
+        kind: "single",
+        mystery: true,
+        metric: "arcadeDiscovered",
+        unit: "découverte",
+        description: "Trouver la borne d’arcade cachée de Fight & Draw.",
+        tiers: [
+            { id: "unique_arcade", rankLabel: "Unique", target: 1, coins: 0, titleId: null }
+        ]
+    },
+    {
         id: "builder",
         name: "Grand Bâtisseur",
         category: "fresque",

@@ -495,7 +495,7 @@ function creerRouteurClans(io) {
 					grade: gradeFinal,
 					coins: Number(ligne.coins || 0),
 					isLeader: false,
-					clanTag,
+					clanTag: tagClan,
 					useClanTag,
 				},
 			});

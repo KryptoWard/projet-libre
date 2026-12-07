@@ -225,6 +225,21 @@ function renderTrophiesGrid() {
         desc.className = "settings-desc trophy-desc";
         desc.textContent = achievement.description;
 
+        if (achievement.mystery && !allClaimed && value < focusTier.target) {
+            const icon = document.createElement("img");
+            icon.src = "public/assets/trophee-mystere.svg";
+            icon.width = 32;
+            icon.height = 32;
+            icon.alt = "";
+            catBadge.textContent = "Mystère";
+            title.textContent = "???";
+            desc.textContent = "Ce trophée garde son secret.";
+            topRow.append(icon);
+            card.append(topRow, title, desc);
+            trophiesGridEl.append(card);
+            return;
+        }
+
         card.append(topRow, title, desc);
 
         if (achievement.kind === "evolving") {
@@ -294,7 +309,7 @@ function renderTrophiesGrid() {
         const coinsTag = document.createElement("span");
         coinsTag.className = "trophy-reward-pill";
         coinsTag.textContent = `+${focusTier.coins} pièces`;
-        rewardItems.append(coinsTag);
+        if (focusTier.coins > 0) rewardItems.append(coinsTag);
 
         const focusTitle = getTitleInfo(focusTier.titleId);
         if (focusTitle) {
@@ -321,7 +336,7 @@ function renderTrophiesGrid() {
             }
         }
 
-        card.append(rewardsBox);
+        if (rewardItems.childElementCount > 0) card.append(rewardsBox);
 
         const actionBtn = document.createElement("button");
         actionBtn.type = "button";
@@ -338,7 +353,9 @@ function renderTrophiesGrid() {
                 const tierLabel = achievement.kind === "evolving" ? ` ${claimableTier.rankLabel}` : "";
                 actionBtn.textContent = claimingId === claimableTier.id
                     ? "Validation..."
-                    : `Réclamer${tierLabel} (+${claimableTier.coins} pièces)`;
+                    : (claimableTier.coins > 0
+                        ? `Réclamer${tierLabel} (+${claimableTier.coins} pièces)`
+                        : "Valider le trophée");
                 actionBtn.disabled = Boolean(claimingId);
                 actionBtn.addEventListener("click", () => claimAchievement(claimableTier.id));
             }

@@ -16,6 +16,7 @@ const creerRouteurContact = require("./contact");
 const creerRouteurAnnonces = require("./announcements");
 
 const app = express();
+const staticRoot = process.env.STATIC_ROOT || path.join(__dirname, "..", "src");
 const port = Number(process.env.PORT || 3000);
 const host = process.env.HOST || "127.0.0.1";
 const serveurHttp = createServer(app);
@@ -91,7 +92,13 @@ app.use("/api/murals", creerRouteurMural(io));
 app.use("/api/moderation", creerRouteurModeration(io));
 app.use("/api/contact", creerRouteurContact(io));
 app.use("/api/announcements", creerRouteurAnnonces());
-app.use(express.static(path.join(__dirname, "..", "src"), { index: "accueil.html" }));
+app.use(express.static(staticRoot, { index: "accueil.html" }));
+
+// Les routes API et les ressources manquantes gardent leur réponse habituelle.
+app.get(/^(?!\/(?:api|public)(?:\/|$)).*/, (req, res, next) => {
+	if (!req.accepts("html")) return next();
+	res.status(404).sendFile(path.join(staticRoot, "404.html"));
+});
 
 async function demarrer() {
 	await db.query("SELECT 1");

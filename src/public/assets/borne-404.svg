@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 430" width="400" height="430" role="img" aria-labelledby="titre description" shape-rendering="crispEdges">
+  <title id="titre">Borne d’arcade Fight &amp; Draw</title>
+  <desc id="description">Cabinet bleu nuit aux flancs corail. Son enseigne ivoire surplombe un écran encastré et un pupitre à levier rouge.</desc>
+  <style>
+    #interactif:target ~ g .piece-mobile { display: none }
+  </style>
+  <defs>
+    <mask id="decoupe" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="430">
+      <path fill="white" d="M0 0h400v430H0z"/><path fill="black" d="M46 78h308v202H46z"/>
+    </mask>
+    <linearGradient id="vernis" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#fa8354"/><stop offset=".46" stop-color="#ff7048"/><stop offset="1" stop-color="#df513e"/>
+    </linearGradient>
+    <linearGradient id="tole" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#3a4b5a"/><stop offset=".65" stop-color="#2c3949"/><stop offset="1" stop-color="#24313d"/>
+    </linearGradient>
+    <linearGradient id="chrome">
+      <stop stop-color="#536779"/><stop offset=".22" stop-color="#a4afb2"/><stop offset=".48" stop-color="#e7ddd0"/><stop offset=".70" stop-color="#8f9b9e"/><stop offset="1" stop-color="#4c5e6b"/>
+    </linearGradient>
+    <pattern id="grille" width="5" height="4" patternUnits="userSpaceOnUse">
+      <path fill="#101922" d="M0 0h3v2H0z"/><path fill="#3c4c57" d="M0 2h3v1H0z"/>
+    </pattern>
+    <g id="vis"><path fill="#151d25" d="M1 0h4v1h1v3H5v1H1V4H0V1h1z"/><path fill="#87959b" d="M1 1h4v2H1z"/><path fill="#3f515f" d="M2 2h2v1H2z"/></g>
+    <g id="flash">
+      <path fill="#a03f36" d="M0 24 15 9h16L18 22h9L8 39l7-15z"/>
+      <path fill="#ffd36a" d="M0 21 15 6h16L18 19h9L8 36l7-15z"/>
+      <path fill="#fff0b9" d="M15 6h16l-3 3H12z"/>
+    </g>
+    <path id="arcade" d="M114 23h20v4h-20zM108 27h8v4h-8zM128 27h8v4h-8zM108 31h8v4h-8zM128 31h8v4h-8zM106 35h28v4h-28zM106 39h8v4h-8zM126 39h8v4h-8zM104 43h8v4h-8zM124 43h8v4h-8zM104 47h8v4h-8zM124 47h8v4h-8z
+         M142 23h24v4h-24zM140 27h8v4h-8zM160 27h8v4h-8zM140 31h8v4h-8zM160 31h8v4h-8zM138 35h24v4h-24zM138 39h8v4h-8zM150 39h8v4h-8zM136 43h8v4h-8zM152 43h8v4h-8zM136 47h8v4h-8zM156 47h8v4h-8z
+         M178 23h24v4h-24zM172 27h8v4h-8zM172 31h8v4h-8zM170 35h8v4h-8zM170 39h8v4h-8zM168 43h8v4h-8zM172 47h24v4h-24z
+         M210 23h20v4h-20zM204 27h8v4h-8zM224 27h8v4h-8zM204 31h8v4h-8zM224 31h8v4h-8zM202 35h28v4h-28zM202 39h8v4h-8zM222 39h8v4h-8zM200 43h8v4h-8zM220 43h8v4h-8zM200 47h8v4h-8zM220 47h8v4h-8z
+         M238 23h20v4h-20zM236 27h8v4h-8zM252 27h8v4h-8zM236 31h8v4h-8zM256 31h8v4h-8zM234 35h8v4h-8zM254 35h8v4h-8zM234 39h8v4h-8zM254 39h8v4h-8zM232 43h8v4h-8zM248 43h8v4h-8zM232 47h20v4h-20z
+         M270 23h28v4h-28zM268 27h8v4h-8zM268 31h8v4h-8zM266 35h24v4h-24zM266 39h8v4h-8zM264 43h8v4h-8zM264 47h28v4h-28z"/>
+    <g id="bouton">
+      <path fill="#19202a" d="M0 6h3V3h5V1h14v2h5v3h3v12h-3v3h-5v2H8v-2H3v-3H0z"/>
+      <path fill="#66747e" d="M2 12h26v5h-3v3h-6v1h-8v-1H6v-2H2z"/>
+      <path fill="#222c38" d="M3 11h24v6h-5v2H8v-2H3z"/>
+      <path fill="var(--ombre)" d="M4 6h3V4h16v2h3v8h-3v3H8v-2H4z"/>
+      <path fill="var(--couleur)" d="M4 5h4V3h14v2h4v6h-3v2H8v-2H4z"/>
+      <path fill="var(--eclat)" d="M8 4h11v2H9v1H6V6h2z"/>
+    </g>
+  </defs>
+  <g id="interactif"/>
+  <g mask="url(#decoupe)">
+    <!-- Pieds et silhouette du meuble, découpés en paliers. -->
+    <path fill="#0a1019" d="M31 0h338v3h7v5h6v47h-3v10h-8v215h4v12h5v12h6v12h6v52h-5v12h-13v34h-6v7h-11v7h-32v-6H75v6H43v-7H33v-7h-7v-34H13v-9H8v-55h6v-12h6v-12h5v-12h4V65h-8V55h-4V9h5V4h9z"/>
+    <path fill="#364755" d="M27 368h346v44h-8v5H36v-5h-9z"/>
+    <path fill="#24313e" d="M34 378h332v29h-6v5H40v-5h-6z"/>
+    <path fill="#121e28" d="M44 413h28v9H44zm284 0h28v9h-28z"/>
+    <path fill="#55626a" d="M46 417h22v2H46zm284 0h22v2h-22z"/>
+    <!-- Antidérapant, grille des haut-parleurs et trappe à jetons. -->
+    <path fill="#1c2732" d="M51 383h62v17H51zm204 0h92v17h-92z"/>
+    <path fill="url(#grille)" d="M54 385h56v13H54zm204 0h86v13h-86z"/>
+    <path fill="#101b23" d="M118 378h41v25h-41z"/>
+    <path fill="#52616c" d="M121 380h35v20h-35z"/><path fill="#1a2630" d="M123 382h31v16h-31z"/>
+    <path fill="#78848b" d="M122 382h3v3h-3zm30 0h3v3h-3z"/>
+    <g class="piece-mobile" id="poignee-tiroir">
+      <path fill="#111b23" d="M124 386h6v6h18v-6h6v9h-3v3h-24v-3h-3z"/>
+      <path fill="#c48c4e" d="M125 385h5v6h18v-6h5v9h-3v2h-23v-2h-2z"/>
+      <path fill="#f6d387" d="M126 386h3v5h-3zm3 6h20v2h-20zm20-6h3v5h-3z"/>
+    </g>
+    <path fill="#101b23" d="M159 378h82v25h-82z"/>
+    <path fill="#455561" d="M161 380h78v21h-78z"/>
+    <path fill="#232d36" d="M165 382h70v16h-70z"/>
+    <path fill="#839093" d="M173 385h34v8h-34z"/><path fill="#080f18" d="M175 387h30v4h-30z"/>
+    <path fill="#0c1723" d="M211 381h19v17h-19z"/>
+    <g class="piece-mobile" id="pastille-ejection"><path fill="#c95344" d="M214 383h13v13h-13z"/><path fill="#ff916a" d="M216 385h9v6h-9z"/>
+      <path fill="#ffe0a0" d="M220 385h1v1h1v1h1v1h-5v-1h1v-1h1zm-2 4h5v1h-5z"/>
+    </g>
+    <path fill="#536174" d="M38 406h100v2H38zm224 0h98v2h-98z"/>
+    <!-- Montants en stratifié corail et profilés en aluminium. -->
+    <path fill="#923b35" d="M26 53h348v241H26z"/>
+    <path fill="#ff784e" d="M29 55h9v230h-9z"/><path fill="#c45742" d="M362 55h7v230h-7z"/>
+    <path fill="#ffc284" d="M29 60h3v215h-3z"/><path fill="#ff9667" d="M365 62h3v218h-3z"/>
+    <path fill="#2d3946" d="M38 53h324v242H38z"/>
+    <path fill="#1c2631" d="M46 63h308v3h8v217h-7v7H44v-6h-7V69h9z"/>
+    <path fill="#0b131c" d="M43 71h314v213H43z"/>
+    <path fill="#5b6870" d="M45 281h310v2H45z"/><path fill="#35424c" d="M55 284h290v2H55z"/>
+    <path fill="#d46449" d="M27 95h7v21h-2v8h-5zm339 139h5v25h-5z"/>
+    <!-- Enseigne sérigraphiée, insérée dans son caisson en surplomb. -->
+    <path fill="#354351" d="M24 12h4V8h7V4h329v3h8v5h5v40h-4v7H28v-5h-5z"/>
+    <path fill="#72828b" d="M34 5h328v3H34z"/><path fill="#0d1720" d="M29 13h6V9h329v3h7v40h-4v4H32v-4h-3z"/>
+    <path fill="url(#vernis)" d="M33 16h5v-3h323v3h6v32h-4v4H36v-3h-3z"/>
+    <path fill="#ffae78" d="M37 15h324v2H37z"/>
+    <path fill="#c34d3f" d="M38 48h47v2H38zm273 0h51v2h-51z"/>
+    <path fill="#bd4838" d="M36 34h17l15-15H51zm24 8 19-19h9L69 42zm247-12 12-12h10l-12 12zm32 13 23-23v10l-13 13z"/>
+    <use href="#flash" transform="translate(50 9) scale(.88)"/><use href="#flash" transform="translate(326 8) scale(.88)"/>
+    <use href="#arcade" transform="translate(-1 0)" fill="#794443"/><use href="#arcade" transform="translate(-1 -3)" fill="#fff3d6"/>
+    <path fill="#92958e" d="M25 18h3v26h-3z"/><path fill="#566672" d="M372 18h3v25h-3z"/>
+    <path fill="#536371" d="M32 57h337v3H32z"/><path fill="#161e29" d="M34 60h332v4H34z"/>
+    <!-- Grille et témoin de la platine, sous l'écran. -->
+    <path fill="#1a2530" d="M37 288h325v12H37z"/>
+    <path fill="url(#grille)" d="M50 291h84v6H50zm216 0h83v6h-83z"/>
+    <path fill="#788c94" d="M184 291h31v5h-31z"/><path fill="#22303a" d="M186 292h27v3h-27z"/>
+    <path fill="#eebf69" d="M188 293h12v1h-12z"/>
+    <!-- Console inclinée, rails latéraux et chants en trois tons. -->
+    <path fill="#9b4239" d="M25 292h349l15 30v43h-5v9H16v-9h-5v-42z"/>
+    <path fill="url(#tole)" d="M31 296h337l14 29v31H19v-30z"/>
+    <path fill="#75838a" d="M34 298h332v2H34z"/>
+    <path fill="#52636d" d="M20 349h361v4H20z"/>
+    <path fill="#18242f" d="M91 306h139v2H91zm126 38h32v2h-32z"/>
+    <path fill="#5d7280" d="M30 336h3v10h-3zm4 0h2v10h-2zm4 0h1v10h-1z"/>
+    <path fill="#ff8558" d="M26 294h6l-14 31v30h-5v-32z"/>
+    <path fill="#ffaf73" d="M26 296h3l-13 29v18h-2v-20z"/>
+    <path fill="#ee704b" d="M366 294h7l15 30v25h-5v-24z"/>
+    <path fill="#a34236" d="M15 355h370v14h-4v4H19v-4h-4z"/>
+    <path fill="#ff8756" d="M16 355h368v5H16z"/><path fill="#ffd098" d="M20 355h144v2H20z"/>
+    <path fill="#742f31" d="M20 368h360v3H20z"/>
+    <path fill="#ffd681" d="m313 361 5 0-7 7h-5zm11 0h5l-7 7h-5zm11 0h5l-7 7h-5z"/>
+    <!-- Joystick sur soufflet en caoutchouc. -->
+    <path fill="#192430" d="M47 331h5v-4h9v-3h25v2h11v4h6v8h-6v4H52v-4h-5z"/>
+    <path fill="#84959b" d="M49 334h5v4h40v-2h7v2h-5v3H54v-2h-5z"/>
+    <path fill="#536577" d="M53 330h10v-3h23v2h10v3H53z"/>
+    <path fill="#263340" d="M58 328h7v-4h14v2h9v2h4v5H60z"/>
+    <path fill="#101d28" d="M64 326h17v7H64z"/>
+    <path fill="#a9b8bb" d="m40 327 4-3v6zm65-3 4 3-4 3z"/>
+    <g class="piece-mobile" id="manche-direction">
+    <path fill="#111e28" d="M58 307h11l8 18v5h-7z"/>
+    <path fill="url(#chrome)" d="M60 307h7l8 18v3h-4z"/>
+    <path fill="#18202a" d="M52 288h14v2h5v4h3v11h-3v4h-5v3H53v-2h-5v-4h-2v-11h2v-4h4z"/>
+    <path fill="#af453e" d="M52 290h14v2h4v4h2v8h-3v4h-5v2H54v-2h-5v-5h-1v-7h3v-4h1z"/>
+    <path fill="#ff6b4a" d="M53 291h11v2h4v4h2v5h-3v3H54v-2h-4v-7h3z"/>
+    <path fill="#ffac79" d="M54 292h9v3h-7v4h-4v-4h2z"/>
+    <path fill="#ffe1ac" d="M54 293h4v2h-4z"/>
+    </g>
+    <g class="piece-mobile" id="poussoir-jaune" style="--couleur:#e9b948;--ombre:#ac7834;--eclat:#ffe393"><use href="#bouton" x="144" y="319"/><path fill="#815f32" d="m157 324 5 3-5 3zm6 0h1v6h-1z"/></g>
+    <g class="piece-mobile" id="poussoir-corail" style="--couleur:#ff8157;--ombre:#b94c3b;--eclat:#ffc099"><use href="#bouton" x="185" y="313"/><path fill="#904634" d="m198 318 6 3-6 4z"/></g>
+    <!-- Logement du bouton START interactif HTML. -->
+    <path fill="#17212b" d="M265 315h84v2h3v36h-3v3h-84v-3h-3v-35h3z"/>
+    <path fill="#7d8688" d="M263 349h3v4h82v-3h2v4h-2v2h-83v-2h-2z"/>
+    <g><use href="#vis" x="33" y="66"/><use href="#vis" x="361" y="66"/><use href="#vis" x="32" y="300"/><use href="#vis" x="361" y="300"/><use href="#vis" x="40" y="387"/><use href="#vis" x="354" y="387"/></g>
+  </g>
+</svg>

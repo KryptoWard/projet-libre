@@ -180,6 +180,14 @@ CREATE TABLE IF NOT EXISTS user_achievements (
         ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS arcade_discoveries (
+    user_id BIGINT UNSIGNED NOT NULL,
+    PRIMARY KEY (user_id),
+    CONSTRAINT arcade_discoveries_user_fk
+        FOREIGN KEY (user_id) REFERENCES users (id)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS treasure_chest_claims (
     user_id BIGINT UNSIGNED NOT NULL,
     chest_id VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,

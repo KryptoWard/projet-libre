@@ -1416,6 +1416,7 @@ footer p {
     grid-template-columns: repeat(6, 36px);
     gap: 6px;
     min-width: 0;
+    scrollbar-gutter: stable;
     margin: 0 0 20px;
     padding: 0;
     border: 0;
@@ -1429,6 +1430,84 @@ footer p {
     text-transform: uppercase;
 }
 
+.palette-header {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.palette-title {
+    font-family: var(--font-pixel);
+    font-size: 13px;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: var(--text-main);
+}
+
+.palette-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+}
+
+.palette-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    font-family: var(--font-pixel);
+    font-size: 15px;
+    font-weight: bold;
+    line-height: 1;
+    color: var(--text-main);
+    background: var(--bg-surface-alt);
+    border: 2px solid var(--border-strong);
+    box-shadow: 2px 2px 0 var(--shadow-hard);
+    cursor: pointer;
+}
+
+.palette-action-btn[hidden] {
+    display: none;
+}
+
+.palette-action-btn:hover {
+    background: var(--accent);
+    color: var(--text-dark);
+}
+
+.palette-action-btn[aria-pressed="true"] {
+    border-color: var(--gold);
+    color: var(--gold);
+}
+
+.palette-action-btn[aria-pressed="true"]:hover {
+    color: var(--text-dark);
+}
+
+.palette-action-btn svg {
+    display: block;
+}
+
+.palette.is-family-rows .palette-family-row {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(6, 36px);
+    gap: 6px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.palette.is-family-rows .palette-family-row:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
 .color-choice {
     position: relative;
     display: block;
@@ -1437,12 +1516,13 @@ footer p {
     border: 2px solid var(--bg-topbar);
     padding: 0;
     cursor: pointer;
-    transition: transform 0.1s ease;
+    transition: border-color 0.1s ease;
 }
 
+/* le survol change la bordure sans agrandir la case ni la zone défilante. */
 .color-choice:hover:not(:disabled) {
     z-index: 3;
-    transform: scale(1.07);
+    border-color: var(--gold);
 }
 
 .color-choice:disabled {
@@ -2259,6 +2339,7 @@ html:has(.canvas-fullscreen-page) {
     width: 290px;
     max-height: calc(100% - 78px);
     overflow-y: auto;
+    scrollbar-gutter: stable;
     overscroll-behavior: contain;
     transition: transform 0.2s ease, opacity 0.2s ease, visibility 0.2s ease;
 }
@@ -2354,6 +2435,23 @@ html:has(.canvas-fullscreen-page) {
     max-height: 112px;
     overflow-y: auto;
     overscroll-behavior: contain;
+}
+
+.floating-controls.is-horizontal .palette.is-family-rows {
+    max-height: 150px;
+}
+
+.floating-controls.is-horizontal .palette.is-family-rows .palette-family-row {
+    grid-template-columns: repeat(auto-fill, 32px);
+    gap: 5px;
+}
+
+.floating-controls.is-horizontal .palette-header {
+    margin-bottom: 2px;
+}
+
+.floating-controls.is-horizontal .palette-title {
+    font-size: 11px;
 }
 
 .floating-controls.is-horizontal .palette legend {
@@ -2725,6 +2823,24 @@ html:has(.canvas-fullscreen-page) {
         padding-bottom: 4px;
     }
 
+    .floating-controls .palette.is-family-rows .palette-family-row {
+        grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+        gap: 6px;
+    }
+
+    .floating-controls.is-horizontal .palette.is-family-rows {
+        grid-template-columns: minmax(0, 1fr);
+        grid-auto-flow: row;
+        grid-auto-columns: auto;
+        max-height: 28dvh;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    .floating-controls.is-horizontal .palette.is-family-rows .palette-family-row {
+        grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+    }
+
     .floating-controls.is-horizontal .palette legend {
         display: none;
     }
@@ -2965,6 +3081,45 @@ html:has(.canvas-fullscreen-page) {
     color: var(--text-dark);
     font-family: var(--font-pixel);
     font-weight: bold;
+}
+
+.store-card-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+}
+
+.store-equip-btn {
+    min-height: 42px;
+    padding: 8px 10px;
+    border: 2px solid var(--border-strong);
+    background: var(--bg-surface-alt);
+    color: var(--text-main);
+    font: inherit;
+    font-weight: bold;
+    text-align: center;
+    cursor: pointer;
+}
+
+.store-equip-btn:hover:not(:disabled) {
+    background: var(--accent);
+    color: var(--text-dark);
+}
+
+.store-equip-btn.is-equipped {
+    border-color: var(--gold);
+    color: var(--gold);
+}
+
+.store-equip-btn.is-equipped:hover:not(:disabled) {
+    background: var(--gold);
+    color: var(--text-dark);
+}
+
+.store-equip-btn:disabled {
+    cursor: wait;
+    opacity: 0.65;
 }
 
 .cosmetic-preview-box {
