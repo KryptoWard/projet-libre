@@ -14,7 +14,11 @@ const creerRouteurClans = require("./clans");
 const creerRouteurModeration = require("./moderation");
 const creerRouteurContact = require("./contact");
 const creerRouteurAnnonces = require("./announcements");
-const { outilsEssaiUtilisabiliteActifs } = require("./usability-test-mode");
+const {
+	cleOrganisateurRequise,
+	configurationEssaiDisponible,
+	outilsEssaiUtilisabiliteActifs,
+} = require("./usability-test-mode");
 
 const app = express();
 const staticRoot = process.env.STATIC_ROOT || path.join(__dirname, "..", "src");
@@ -84,6 +88,8 @@ app.get("/api/config", (_req, res) => {
 	res.set("Cache-Control", "no-store");
 	res.json({
 		turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || "",
+		usabilityTestSetupEnabled: configurationEssaiDisponible(_req),
+		usabilityTestAccessKeyRequired: cleOrganisateurRequise(_req),
 		usabilityTestToolsEnabled: outilsEssaiUtilisabiliteActifs(_req),
 	});
 });

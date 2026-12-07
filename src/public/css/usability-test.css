@@ -13,7 +13,7 @@ body {
     background: radial-gradient(circle at 85% 0, #20504b 0, #10191c 42rem);
 }
 
-button, input { font: inherit; }
+button, input, select { font: inherit; }
 
 .test-tool-shell {
     width: min(100% - 2rem, 920px);
@@ -38,7 +38,7 @@ h2 { margin-top: 0; }
 .tool-card p { color: #c1d5ce; line-height: 1.55; }
 .tool-card form { display: grid; gap: .75rem; max-width: 34rem; margin-top: 1rem; }
 .tool-card label { font-weight: 650; }
-.tool-card input {
+.tool-card input, .tool-card select {
     min-height: 2.8rem;
     padding: .6rem .75rem;
     border: 1px solid #6b8980;
@@ -46,6 +46,10 @@ h2 { margin-top: 0; }
     background: #0e1719;
     color: #fff;
 }
+.participant-launch { display: flex; flex-wrap: wrap; align-items: end; gap: .7rem; margin-top: .6rem; }
+.participant-launch select { min-width: 15rem; }
+.warning-note { padding: .8rem 1rem; border-left: 4px solid #ffc078; background: #30271d; color: #ffe1bd !important; }
+.tool-card code { color: #aee7cf; }
 
 button {
     min-height: 2.7rem;
@@ -59,7 +63,7 @@ button {
 }
 
 button:disabled { opacity: .48; cursor: not-allowed; }
-button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #ffe18d; outline-offset: 3px; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #ffe18d; outline-offset: 3px; }
 .task-buttons { display: flex; flex-wrap: wrap; gap: .65rem; margin: 1rem 0; }
 .task-buttons button { background: #b6d2ff; }
 .stop-button { background: #ffc078; }

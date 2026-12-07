@@ -11,6 +11,15 @@ const formMotDePasseOublie = document.querySelector("#forgot-password-form");
 const messageMotDePasseOublie = document.querySelector("#forgot-password-message");
 const boutonMotDePasseOublie = formMotDePasseOublie?.querySelector('button[type="submit"]');
 
+function destinationApresConnexion() {
+	const parametres = new URLSearchParams(window.location.search);
+	const codeParticipant = parametres.get("participantId") || "";
+	if (parametres.get("usabilityTest") === "1" && /^[A-Za-z0-9_-]{1,12}$/.test(codeParticipant)) {
+		return `accueil.html?usabilityTest=1&participantId=${encodeURIComponent(codeParticipant.toUpperCase())}`;
+	}
+	return "accueil.html";
+}
+
 const authPanels = Array.from(document.querySelectorAll(".auth-panels .auth-content"));
 if (authPanels.length === 2) {
 	let panneauActif = authPanels[1];
@@ -253,7 +262,7 @@ if (formConnexion && messageConnexion && boutonConnexion) {
 					lienCompte.href = "inventory.html";
 					lienCompte.setAttribute("aria-label", `Profil de ${resultat.user.username}`);
 				}
-				window.location.href = "accueil.html";
+				window.location.href = destinationApresConnexion();
 				return;
 			}
 		} catch (_error) {

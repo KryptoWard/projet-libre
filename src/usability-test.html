@@ -3,63 +3,85 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
     <title>Fight &amp; Draw — Outil de séance</title>
     <link rel="stylesheet" href="public/css/usability-test.css">
 </head>
 <body>
     <main class="test-tool-shell">
         <header>
-            <p class="test-tool-kicker">Fight &amp; Draw · outil réservé aux essais locaux</p>
+            <p class="test-tool-kicker">Fight &amp; Draw · outil réservé à l’équipe</p>
             <h1>Séance de test d’utilisabilité</h1>
-            <p>Crée un compte anonyme, ouvre la fenêtre de la personne participante, puis démarre et termine chaque tâche depuis cette page.</p>
+            <p>Prépare les six comptes tests, ouvre la connexion dans une fenêtre participante et relève T1, T2 et T3. T3 inclut le trophée à réclamer à la fin.</p>
         </header>
 
         <p id="tool-status" class="tool-status" role="status" aria-live="polite">Vérification du mode de test…</p>
 
         <section id="account-section" class="tool-card" hidden>
-            <h2>Préparer une séance</h2>
-            <p>Le compte reçoit un pseudo aléatoire, 10&nbsp;000 pièces et 50 pixels. Aucun vrai courriel n’est demandé ou envoyé. Le compte est connecté automatiquement.</p>
-            <p>Utilise un profil de navigateur réservé aux essais : la session de ce profil sera remplacée par celle du compte de test.</p>
+            <h2>1. Préparer les comptes</h2>
+            <p>Une seule génération crée P1 à P5 et PROF. Les adresses se terminent par <code>.invalid</code> et aucun courriel n’est envoyé. Les mots de passe s’affichent une seule fois : télécharge et garde le fichier de codes séparément des résultats.</p>
             <form id="account-form">
-                <label for="participant-code">Code anonyme de la personne (ex. P1)</label>
-                <input id="participant-code" name="participantCode" type="text" minlength="1" maxlength="12" pattern="[A-Za-z0-9_-]+" value="P1" autocomplete="off" required>
-                <button id="create-account-button" type="submit">Créer le compte et ouvrir le site</button>
+                <label for="organizer-key">Clé organisateur (requise sur le VPS)</label>
+                <input id="organizer-key" name="organizerKey" type="password" autocomplete="off" spellcheck="false">
+                <button id="create-account-button" type="submit">Générer les 6 identifiants</button>
             </form>
             <p id="account-message" class="tool-message" role="status" aria-live="polite"></p>
+            <div id="credentials-section" hidden>
+                <div class="results-heading">
+                    <h3>Identifiants — visibles seulement cette fois</h3>
+                    <button id="download-credentials" type="button">Télécharger les identifiants CSV</button>
+                </div>
+                <div class="table-scroll">
+                    <table>
+                        <thead><tr><th>Code</th><th>Adresse fictive</th><th>Mot de passe</th></tr></thead>
+                        <tbody id="credentials-body"></tbody>
+                    </table>
+                </div>
+                <p class="warning-note">Ne joins pas ce fichier au formulaire, au classeur de résultats ni au rapport. Ne filme pas l’écran des identifiants.</p>
+            </div>
+        </section>
+
+        <section id="session-section" class="tool-card" hidden>
+            <h2>2. Ouvrir une séance</h2>
+            <label for="participant-code">Compte à utiliser</label>
+            <div class="participant-launch">
+                <select id="participant-code" name="participantCode">
+                    <option value="P1">P1 — participant·e 1</option>
+                    <option value="P2">P2 — participant·e 2</option>
+                    <option value="P3">P3 — participant·e 3</option>
+                    <option value="P4">P4 — participant·e 4</option>
+                    <option value="P5">P5 — participant·e 5</option>
+                    <option value="PROF">PROF — démonstration</option>
+                </select>
+                <button id="open-participant" type="button">Ouvrir l’écran de connexion</button>
+            </div>
+            <p class="warning-note">Les essais se font sur la version publique et sa vraie base de données : les pixels posés et les messages de clan seront visibles sur le site. N’utilise aucune donnée personnelle dans les messages.</p>
         </section>
 
         <section id="task-section" class="tool-card" hidden>
-            <h2>Mesurer une tâche</h2>
-            <p>Commence le chronomètre juste avant de lire la consigne. Arrête-le quand la personne termine ou abandonne.</p>
+            <h2>3. Mesurer une tâche</h2>
+            <p>Choisis « Démarrer » juste avant de lire le scénario; arrête le relevé quand la tâche est terminée, abandonnée ou arrivée à sa limite.</p>
             <div class="task-buttons" aria-label="Démarrer une tâche">
-                <button type="button" data-start-task="T1" disabled>T1 · Poser un pixel</button>
-                <button type="button" data-start-task="T2" disabled>T2 · Boutique</button>
-                <button type="button" data-start-task="T3" disabled>T3 · Clan</button>
+                <button type="button" data-start-task="T1" disabled>T1 · Connexion + pixel</button>
+                <button type="button" data-start-task="T2" disabled>T2 · Acheter + équiper</button>
+                <button type="button" data-start-task="T3" disabled>T3 · Clan + message + trophée</button>
             </div>
             <button id="stop-task-button" class="stop-button" type="button" disabled>Terminer la tâche</button>
             <p id="task-status" class="tool-message" role="status" aria-live="polite">Ouvre la fenêtre participante pour commencer.</p>
-            <p class="measurement-note">Le compteur relève les clics souris et appuis tactiles, la durée et les pages distinctes consultées. Il ne relève ni le texte saisi ni les interactions au clavier. Les relevés restent dans ce navigateur jusqu’à leur export ou leur effacement. Effacer les relevés ne supprime pas les comptes ou données de la base locale.</p>
+            <p class="measurement-note">Le compteur relève les clics souris et appuis tactiles, la durée et les pages distinctes consultées. Il ne relève ni le texte saisi ni les interactions au clavier. Les relevés sont conservés dans ce navigateur jusqu’à leur export ou leur effacement; les identifiants n’y sont jamais ajoutés.</p>
         </section>
 
         <section id="results-section" class="tool-card" hidden>
             <div class="results-heading">
-                <h2>Résultats de la séance</h2>
+                <h2>Relevés de navigation</h2>
                 <div>
-                    <button id="export-results" type="button">Exporter en CSV</button>
+                    <button id="export-results" type="button">Exporter les relevés CSV</button>
                     <button id="clear-results" class="secondary-button" type="button">Effacer les relevés locaux</button>
                 </div>
             </div>
             <div class="table-scroll">
                 <table>
-                    <thead>
-                        <tr>
-                            <th>Code</th>
-                            <th>Tâche</th>
-                            <th>Clics / appuis</th>
-                            <th>Durée (s)</th>
-                            <th>Pages distinctes</th>
-                        </tr>
-                    </thead>
+                    <thead><tr><th>Code</th><th>Tâche</th><th>Clics / appuis</th><th>Durée (s)</th><th>Pages distinctes</th></tr></thead>
                     <tbody id="results-body"></tbody>
                 </table>
             </div>

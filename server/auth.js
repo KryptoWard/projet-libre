@@ -6,7 +6,10 @@ const db = require("./db");
 const verifierTurnstile = require("./turnstile");
 const { envoyerLienConfirmation, envoyerLienReinitialisation } = require("./mail");
 const { contientMotInterditIdentifiant } = require("./chat-filter");
-const { outilsEssaiUtilisabiliteActifs } = require("./usability-test-mode");
+const {
+	autoriserPreparationComptes,
+	definirCookieModeEssai,
+} = require("./usability-test-mode");
 
 const router = express.Router();
 const dureeSessionSecondes = 7 * 24 * 60 * 60;
@@ -20,7 +23,7 @@ const inscriptionLimitee = rateLimit({
 });
 const creationCompteTestLimitee = rateLimit({
 	windowMs: 15 * 60 * 1000,
-	limit: 8,
+	limit: 3,
 	standardHeaders: "draft-7",
 	legacyHeaders: false,
 });
@@ -76,50 +79,62 @@ function reponseInscription(res) {
 	});
 }
 
-router.post("/usability-test-account", creationCompteTestLimitee, async (req, res) => {
+router.post("/usability-test-accounts", creationCompteTestLimitee, async (req, res) => {
 	res.set("Cache-Control", "no-store");
-	if (!outilsEssaiUtilisabiliteActifs(req)) {
-		return res.status(404).json({ message: "La création de comptes de test n’est pas activée ici." });
+	if (!autoriserPreparationComptes(req)) {
+		return res.status(404).json({ message: "La préparation des comptes de test n’est pas autorisée depuis cet accès." });
 	}
 
-	const codeParticipant = typeof req.body?.participantCode === "string"
-		? req.body.participantCode.trim().toUpperCase()
-		: "";
-	if (!/^[A-Z0-9_-]{1,12}$/.test(codeParticipant)) {
-		return res.status(400).json({ message: "Le code participant doit contenir de 1 à 12 lettres, chiffres, tirets ou tirets bas." });
-	}
-
-	const pseudo = `Test-${crypto.randomBytes(6).toString("hex")}`;
-	const adresseFictive = `usability-${crypto.randomBytes(18).toString("hex")}@example.invalid`;
-	const motDePasseAleatoire = crypto.randomBytes(32).toString("base64url");
-	const empreinteMotDePasse = await bcrypt.hash(motDePasseAleatoire, 12);
-	const jetonSession = crypto.randomBytes(32).toString("base64url");
-	const empreinteSession = crypto.createHash("sha256").update(jetonSession).digest("hex");
+	const comptes = ["P1", "P2", "P3", "P4", "P5", "PROF"];
+	const alphabetMotDePasse = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+	const identifiants = comptes.map((code) => {
+		let motDePasse = "";
+		for (let index = 0; index < 16; index++) {
+			motDePasse += alphabetMotDePasse[crypto.randomInt(alphabetMotDePasse.length)];
+		}
+		return {
+			code,
+			username: `Test-${code}`,
+			email: `${code.toLowerCase()}@usability-test.invalid`,
+			password: motDePasse,
+		};
+	});
 	const maintenantMs = Date.now();
 	let connexion;
 	let transactionOuverte = false;
-	let utilisateurId;
 
 	try {
 		connexion = await db.getConnection();
 		await connexion.beginTransaction();
 		transactionOuverte = true;
 
-		const [compte] = await connexion.execute(
-			"INSERT INTO users (username, email, password_hash, email_verified_at) VALUES (?, ?, ?, UTC_TIMESTAMP())",
-			[pseudo, adresseFictive, empreinteMotDePasse],
+		const [comptesExistants] = await connexion.execute(
+			"SELECT username FROM users WHERE username IN (?, ?, ?, ?, ?, ?) OR email IN (?, ?, ?, ?, ?, ?) FOR UPDATE",
+			[
+				...identifiants.map((compte) => compte.username),
+				...identifiants.map((compte) => compte.email),
+			],
 		);
-		utilisateurId = compte.insertId;
+		if (comptesExistants.length) {
+			await connexion.rollback();
+			transactionOuverte = false;
+			definirCookieModeEssai(res, req);
+			return res.status(409).json({
+				message: "Les comptes de test existent déjà. Les mots de passe n’étant affichés qu’une fois, ne relance pas la création; demande à l’équipe de réinitialiser les comptes avant l’essai.",
+			});
+		}
 
-		// Le compte de test a des ressources suffisantes pour essayer la boutique et les clans.
-		await connexion.execute(
-			"INSERT INTO user_progression (user_id, coins, pixel_stock, stock_updated_ms) VALUES (?, 10000, 50, ?)",
-			[utilisateurId, maintenantMs],
-		);
-		await connexion.execute(
-			"INSERT INTO user_sessions (user_id, token_hash, expires_at) VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 DAY))",
-			[utilisateurId, empreinteSession],
-		);
+		for (const compte of identifiants) {
+			const empreinteMotDePasse = await bcrypt.hash(compte.password, 12);
+			const [nouveauCompte] = await connexion.execute(
+				"INSERT INTO users (username, email, password_hash, email_verified_at) VALUES (?, ?, ?, UTC_TIMESTAMP())",
+				[compte.username, compte.email, empreinteMotDePasse],
+			);
+			await connexion.execute(
+				"INSERT INTO user_progression (user_id, coins, pixel_stock, stock_updated_ms) VALUES (?, 1000, 50, ?)",
+				[nouveauCompte.insertId, maintenantMs],
+			);
+		}
 
 		await connexion.commit();
 		transactionOuverte = false;
@@ -131,11 +146,10 @@ router.post("/usability-test-account", creationCompteTestLimitee, async (req, re
 		if (connexion) connexion.release();
 	}
 
-	definirCookieSession(res, jetonSession);
+	definirCookieModeEssai(res, req);
 	return res.status(201).json({
-		message: "Compte de test créé; aucune adresse réelle ni aucun courriel ne sont utilisés.",
-		participantCode: codeParticipant,
-		user: { username: pseudo },
+		message: "Les six comptes de test sont prêts. Les mots de passe ne seront affichés qu’une fois.",
+		credentials: identifiants,
 	});
 });
 
