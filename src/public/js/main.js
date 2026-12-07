@@ -330,6 +330,7 @@ const recenterZoomOutput = document.querySelector("#pref-recenter-zoom-value");
 const canvasMoveSpeedInput = document.querySelector("#pref-canvas-move-speed");
 const canvasMoveSpeedOutput = document.querySelector("#pref-canvas-move-speed-value");
 const skipPlacementConfirmationCheckbox = document.querySelector("#pref-skip-placement-confirmation");
+const highlightOwnPixelsCheckbox = document.querySelector("#pref-highlight-own-pixels");
 const placementCostSummary = document.querySelector("#placement-cost-summary");
 const cancelPlacementButton = document.querySelector("#cancel-pixel-placement");
 const confirmPlacementButton = document.querySelector("#confirm-pixel-placement");
@@ -652,6 +653,13 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         skipPlacementConfirmationCheckbox.addEventListener("change", () => {
             sauvegarderPreferenceLocale("skipPlacementConfirmation", skipPlacementConfirmationCheckbox.checked);
         });
+    }
+    if (highlightOwnPixelsCheckbox) {
+    highlightOwnPixelsCheckbox.checked = Boolean(lirePreferencesLocales().highlightOwnPixels);
+    highlightOwnPixelsCheckbox.addEventListener("change", () => {
+        sauvegarderPreferenceLocale("highlightOwnPixels", highlightOwnPixelsCheckbox.checked);
+        drawBoard();
+    });
     }
 
     function reconstruireGrilleSvg() {
@@ -1274,6 +1282,21 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(pixelLayer, 0, 0, boardWidth, boardHeight, 0, 0, canvas.width, canvas.height);
 
+        // Mode "Mes pixels" : assombrit tout le plateau puis redessine uniquement les cases du joueur connecté
+        if (utilisateurConnecte && highlightOwnPixelsCheckbox?.checked) {
+            ctx.fillStyle = "rgba(10, 15, 22, 0.72)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const monPseudo = utilisateurConnecte.username;
+            for (let y = 0; y < boardHeight; y++) {
+                for (let x = 0; x < boardWidth; x++) {
+                    if (cellMeta[y]?.[x]?.username === monPseudo && String(grid[y][x] || "").toLowerCase() !== "#ffffff") {
+                        fillPixelCell(x, y, grid[y][x]);
+                    }
+                }
+            }
+        }
+
         // le repère suit le zoom comme une couche de pixels, mais ne part jamais au serveur.
         if (showGuide && guideImage?.complete) {
             ctx.drawImage(guideImage, 0, 0, canvas.width, canvas.height);
@@ -1679,6 +1702,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             }
         }
         mettreAJourBoutonBombe();
+        drawBoard();
     }
 
     rebuildPalette();
