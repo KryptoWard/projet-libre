@@ -890,6 +890,102 @@ function creerRouteurClans(io) {
 		}
 	});
 
+	routeur.put("/messages/:id", messageClanLimite, async (req, res) => {
+		res.set("Cache-Control", "no-store");
+		const messageId = String(req.params.id || "");
+		if (!/^\d{1,20}$/.test(messageId)) {
+			return res.status(400).json({ message: "Identifiant de message invalide" });
+		}
+
+		const nouveauTexte = typeof req.body?.message === "string"
+			? req.body.message.replace(/\r\n/g, "\n").trim()
+			: "";
+		if (!nouveauTexte || nouveauTexte.length > 500) {
+			return res.status(400).json({ message: "Le message doit contenir entre 1 et 500 caractères." });
+		}
+
+		let connexion;
+		try {
+			connexion = await db.getConnection();
+			const utilisateur = await lireSessionUtilisateur(connexion, req);
+			if (!utilisateur) return res.status(401).json({ message: "Connecte-toi pour modifier ce message." });
+
+			const [lignes] = await connexion.execute(
+				"SELECT id, clan_name, user_id FROM clan_messages WHERE id = ? LIMIT 1",
+				[messageId],
+			);
+			const msg = lignes[0];
+			if (!msg) return res.status(404).json({ message: "Ce message n'existe plus." });
+			if (String(msg.user_id) !== String(utilisateur.id)) {
+				return res.status(403).json({ message: "Tu ne peux modifier que tes propres messages." });
+			}
+
+			await connexion.execute("UPDATE clan_messages SET message = ? WHERE id = ?", [nouveauTexte, messageId]);
+
+			if (io) {
+				io.to(creerSalleClan(msg.clan_name)).emit("clan:message:updated", {
+					id: messageId,
+					message: nouveauTexte,
+				});
+			}
+
+			return res.json({ id: messageId, message: nouveauTexte });
+		} catch (error) {
+			console.error("Modification message clan impossible :", error.code || error.message);
+			return res.status(500).json({ message: "Le message n'a pas pu être modifié." });
+		} finally {
+			if (connexion) connexion.release();
+		}
+	});
+
+	routeur.delete("/messages/:id", actionClanLimitee, async (req, res) => {
+		res.set("Cache-Control", "no-store");
+		const messageId = String(req.params.id || "");
+		if (!/^\d{1,20}$/.test(messageId)) {
+			return res.status(400).json({ message: "Identifiant de message invalide" });
+		}
+
+		let connexion;
+		try {
+			connexion = await db.getConnection();
+			const utilisateur = await lireSessionUtilisateur(connexion, req);
+			if (!utilisateur) return res.status(401).json({ message: "Connecte-toi pour supprimer ce message." });
+
+			const [lignes] = await connexion.execute(
+				"SELECT id, clan_name, user_id FROM clan_messages WHERE id = ? LIMIT 1",
+				[messageId],
+			);
+			const msg = lignes[0];
+			if (!msg) return res.status(404).json({ message: "Ce message n'existe plus." });
+
+			// autorise l'auteur du message OU le chef du clan à supprimer
+			const [prog] = await connexion.execute(
+				"SELECT profile_clan, equipped_grade FROM user_progression WHERE user_id = ? LIMIT 1",
+				[utilisateur.id],
+			);
+			const estAuteur = String(msg.user_id) === String(utilisateur.id);
+			const estChefDuClan = prog[0]?.equipped_grade === "clan_leader"
+				&& String(prog[0]?.profile_clan || "").toLowerCase() === String(msg.clan_name).toLowerCase();
+
+			if (!estAuteur && !estChefDuClan) {
+				return res.status(403).json({ message: "Tu n'as pas l'autorisation de supprimer ce message." });
+			}
+
+			await connexion.execute("DELETE FROM clan_messages WHERE id = ?", [messageId]);
+
+			if (io) {
+				io.to(creerSalleClan(msg.clan_name)).emit("clan:message:deleted", { id: messageId });
+			}
+
+			return res.json({ deletedId: messageId });
+		} catch (error) {
+			console.error("Suppression message clan impossible :", error.code || error.message);
+			return res.status(500).json({ message: "Le message n'a pas pu être supprimé." });
+		} finally {
+			if (connexion) connexion.release();
+		}
+	});
+
 	return routeur;
 }
 

@@ -100,11 +100,138 @@ function createClanMessageElement(message) {
         : new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" }).format(date);
     heading.append(username, time);
 
-    // textcontent affiche le message sans interpréter le html qu'il pourrait contenir.
+    const isOwnMessage = Boolean(clanUser && message.username === clanUser.username);
+    const canDelete = isOwnMessage || Boolean(clanUser?.isLeader);
+
+    if (isOwnMessage || canDelete) {
+        const actions = document.createElement("span");
+        actions.className = "clan-message-actions";
+
+        if (isOwnMessage) {
+            const editBtn = document.createElement("button");
+            editBtn.type = "button";
+            editBtn.className = "clan-msg-action-btn";
+            editBtn.textContent = "Modifier";
+            editBtn.addEventListener("click", () => startEditingClanMessage(item, String(message.id)));
+            actions.append(editBtn);
+        }
+
+        if (canDelete) {
+            const deleteBtn = document.createElement("button");
+            deleteBtn.type = "button";
+            deleteBtn.className = "clan-msg-action-btn is-danger";
+            deleteBtn.textContent = "Supprimer";
+            deleteBtn.addEventListener("click", () => deleteClanMessage(String(message.id), deleteBtn));
+            actions.append(deleteBtn);
+        }
+
+        heading.append(actions);
+    }
+
     const content = document.createElement("p");
+    content.className = "clan-chat-message-text";
     content.textContent = message.message || "";
     item.append(heading, content);
     return item;
+}
+
+function startEditingClanMessage(item, messageId) {
+    if (item.querySelector(".clan-msg-edit-form")) return;
+    const textEl = item.querySelector(".clan-chat-message-text");
+    if (!textEl) return;
+
+    const currentText = textEl.textContent;
+    textEl.hidden = true;
+
+    const form = document.createElement("form");
+    form.className = "clan-msg-edit-form";
+
+    const textarea = document.createElement("textarea");
+    textarea.rows = 2;
+    textarea.maxLength = 500;
+    textarea.value = currentText;
+    textarea.required = true;
+
+    const btnRow = document.createElement("div");
+    btnRow.className = "clan-msg-edit-buttons";
+
+    const saveBtn = document.createElement("button");
+    saveBtn.type = "submit";
+    saveBtn.className = "clan-msg-action-btn is-save";
+    saveBtn.textContent = "Enregistrer";
+
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.className = "clan-msg-action-btn";
+    cancelBtn.textContent = "Annuler";
+    cancelBtn.addEventListener("click", () => {
+        form.remove();
+        textEl.hidden = false;
+    });
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const updatedText = textarea.value.trim();
+        if (!updatedText || updatedText === currentText) {
+            form.remove();
+            textEl.hidden = false;
+            return;
+        }
+
+        saveBtn.disabled = true;
+        try {
+            const response = await fetch(`/api/clans/messages/${encodeURIComponent(messageId)}`, {
+                method: "PUT",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message: updatedText })
+            });
+            const result = await response.json().catch(() => null);
+            if (!response.ok) {
+                showClanChatStatus(result?.message || "Impossible de modifier le message.", true);
+                return;
+            }
+            textEl.textContent = result.message;
+            form.remove();
+            textEl.hidden = false;
+        } catch (_error) {
+            showClanChatStatus("Le serveur ne répond pas.", true);
+        } finally {
+            saveBtn.disabled = false;
+        }
+    });
+
+    btnRow.append(saveBtn, cancelBtn);
+    form.append(textarea, btnRow);
+    item.append(form);
+    textarea.focus();
+}
+
+async function deleteClanMessage(messageId, buttonEl) {
+    if (buttonEl) buttonEl.disabled = true;
+    try {
+        const response = await fetch(`/api/clans/messages/${encodeURIComponent(messageId)}`, {
+            method: "DELETE",
+            credentials: "same-origin"
+        });
+        const result = await response.json().catch(() => null);
+        if (!response.ok) {
+            showClanChatStatus(result?.message || "Impossible de supprimer le message.", true);
+            if (buttonEl) buttonEl.disabled = false;
+            return;
+        }
+        removeClanMessageFromDom(messageId);
+    } catch (_error) {
+        showClanChatStatus("Le serveur ne répond pas.", true);
+        if (buttonEl) buttonEl.disabled = false;
+    }
+}
+
+function removeClanMessageFromDom(messageId) {
+    const id = String(messageId);
+    clanChatMessageIds.delete(id);
+    const el = clanChatMessagesEl?.querySelector(`[data-message-id="${CSS.escape(id)}"]`);
+    el?.remove();
 }
 
 function addClanMessages(messages, position = "append") {
@@ -310,6 +437,14 @@ function updateClanChat() {
     clanSocket.on("connect_error", () => showClanChatStatus("Connexion à la messagerie impossible.", true));
     // le serveur envoie une notification vide, puis cette route revérifie l'accès au clan.
     clanSocket.on("clan:message:new", syncNewClanMessages);
+    clanSocket.on("clan:message:updated", (payload) => {
+        if (!payload?.id) return;
+        const el = clanChatMessagesEl?.querySelector(`[data-message-id="${CSS.escape(String(payload.id))}"] .clan-chat-message-text`);
+        if (el) el.textContent = payload.message;
+    });
+    clanSocket.on("clan:message:deleted", (payload) => {
+        if (payload?.id) removeClanMessageFromDom(payload.id);
+    });
     clanSocket.on("clan:membership-changed", async () => {
         await chargerClans();
         renderClansPage();
