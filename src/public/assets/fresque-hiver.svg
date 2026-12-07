@@ -35,6 +35,9 @@
       <path fill="#253449" d="M0 3h3v16H0zM12 1h4v18h-4z"/><path fill="#835249" d="M4 1h4v18H4z"/>
       <path fill="#b27d49" d="M8 4h4v15H8z"/><path fill="#c5a568" d="M1 6h2v1H1zM5 4h2v1H5zM9 7h2v1H9zM13 4h2v1h-2zM5 16h2v1H5zM9 17h2v1H9z"/>
     </g>
+    <filter id="hiver-ombre-exterieure" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="2" dy="3" stdDeviation="1" flood-color="#172337" flood-opacity=".45"/>
+    </filter>
   </defs>
   <g id="verger-hiver" shape-rendering="crispEdges">
 <style>
@@ -443,7 +446,7 @@
   </g>
   <g class="fj-en-vol"><g class="fj-disque-libre"><g class="fj-assiette"><use href="#fj-frisbee"/></g></g></g>
 </g>
-  <g class="cadre-large">
+  <g class="cadre-large" filter="url(#hiver-ombre-exterieure)">
     <!-- L’ouverture utile fait exactement 560 × 268,8 unités. -->
     <g fill="none" shape-rendering="crispEdges">
       <rect x="71" y="96" width="566" height="274.8" stroke="#172337" stroke-width="4"/>
@@ -752,7 +755,7 @@
 </g>
   </g>
   <!-- Sur téléphone, le parc conserve son rythme et deux montants étroits bordent le jeu. -->
-  <g class="cadre-etroit" id="menuiserie-compacte" shape-rendering="crispEdges">
+  <g class="cadre-etroit" id="menuiserie-compacte" shape-rendering="crispEdges" filter="url(#hiver-ombre-exterieure)">
     <path fill="#162333" d="M12 90h16v5h10v2h642v-4h7v-7h14v313h7v14H11V97h1z
       M42 100v305.28h636V100z" fill-rule="evenodd"/>
     <path fill="#513b3b" d="M17 114h19v289H17zM684 96h16v311h-16zM22 407h680v7H22z"/>

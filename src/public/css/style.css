@@ -528,23 +528,31 @@ footer p {
 
 .canvas-card {
     container-type: inline-size;
-    display: grid;
-    grid-template-rows: 1fr auto;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: center;
+    display: block;
     padding: 0;
-    background: #102033;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    transition: none;
 }
 
 .canvas-card:is(:hover, :active) {
-    background: #102033;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+}
+
+.canvas-card:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
 }
 
 .home-winter-scene {
     position: relative;
     width: 100%;
     aspect-ratio: 720 / 426;
-    background: radial-gradient(ellipse at 55% 36%, #1b3049, #102033 72%);
+    background: transparent;
 }
 
 .home-winter-scene::before {
@@ -568,15 +576,6 @@ footer p {
                       linear-gradient(to bottom, #263b51 1px, transparent 1px);
     background-size: 4% calc(100% / 12);
     pointer-events: none;
-}
-
-:root[data-theme="light"] .canvas-card,
-:root[data-theme="light"] .canvas-card:is(:hover, :active) {
-    background: var(--bg-surface-alt);
-}
-
-:root[data-theme="light"] .home-winter-scene {
-    background: transparent;
 }
 
 :root[data-theme="light"] #home-mural-preview {
@@ -643,10 +642,6 @@ footer p {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .canvas-card, .canvas-card:is(:hover, :active) {
-        transition: none;
-        transform: none;
-    }
     .home-winter-scene { --winter-art: url("../assets/fresque-hiver.svg#fixe"); }
     @container (max-width: 460px) {
         .home-winter-scene { --winter-art: url("../assets/fresque-hiver.svg#compact-fixe"); }
@@ -2242,9 +2237,26 @@ html:has(.canvas-fullscreen-page) {
         margin-bottom: 8px;
     }
 
+    .floating-controls .stock-count {
+        font-size: 12px;
+    }
+
     .floating-controls .reinforce-default-box {
         padding: 8px 10px;
         margin-bottom: 8px;
+    }
+
+    .floating-controls .reinforce-default-box legend {
+        font-size: 11px;
+    }
+
+    .floating-controls .reinforce-default-box .reinforce-choice {
+        padding: 4px 1px;
+        font-size: 10px;
+    }
+
+    .floating-controls .reinforce-default-hint {
+        font-size: 9px;
     }
 
     .floating-controls .canvas-pref-toggle {
@@ -2614,8 +2626,8 @@ html:has(.canvas-fullscreen-page) {
 /* choix utilisé pour les poses directes. */
 .reinforce-default-box {
     min-width: 0;
-    margin: 0 0 14px;
-    padding: 10px 12px;
+    margin: 0 0 10px;
+    padding: 8px 10px;
     background: var(--bg-surface-alt);
     border: 2px solid var(--border-subtle);
 }
@@ -2634,14 +2646,24 @@ html:has(.canvas-fullscreen-page) {
 }
 
 .reinforce-default-box .reinforce-options {
-    margin-bottom: 6px;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    margin-bottom: 4px;
+}
+
+.reinforce-default-box .reinforce-choice {
+    min-width: 0;
+    padding: 5px 2px;
+    font-size: 11px;
+    text-align: center;
 }
 
 .reinforce-default-hint {
     margin: 0;
     font-family: var(--font-pixel);
-    font-size: 11px;
-    line-height: 1.5;
+    font-size: 10px;
+    line-height: 1.25;
     color: var(--text-muted);
 }
 

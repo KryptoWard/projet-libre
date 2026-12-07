@@ -542,7 +542,11 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             button.className = "reinforce-choice";
             button.classList.toggle("is-selected", level === defaultReinforce);
             button.setAttribute("aria-pressed", String(level === defaultReinforce));
-            button.textContent = level === 0 ? "Normal (+0)" : `+${level} (+${level} px)`;
+            button.textContent = level === 0 ? "0" : `+${level}`;
+            button.title = level === 0 ? "Normal (+0 px)" : `Renforcement +${level} (+${level} px)`;
+            button.setAttribute("aria-label", level === 0
+                ? "Normal, sans renforcement supplémentaire"
+                : `Renforcement +${level}, coût supplémentaire : ${level} pixel${level > 1 ? "s" : ""}`);
             button.addEventListener("click", () => {
                 defaultReinforce = level;
                 selectedReinforce = level;
