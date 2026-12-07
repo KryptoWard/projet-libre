@@ -24,7 +24,9 @@ if (newsTabs) {
         const filter = btn.dataset.newsFilter || "all";
 
         newsTabs.querySelectorAll(".store-tab").forEach((tab) => {
-            tab.classList.toggle("is-active", tab === btn);
+            const active = tab === btn;
+            tab.classList.toggle("is-active", active);
+            tab.setAttribute("aria-pressed", String(active));
         });
 
         appliquerFiltreNews(filter);

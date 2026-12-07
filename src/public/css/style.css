@@ -128,7 +128,9 @@ a {
 /* Le focus reste visible quand on navigue au clavier. */
 button:focus-visible,
 a:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
     outline: 3px solid var(--accent);
     outline-offset: 2px;
 }

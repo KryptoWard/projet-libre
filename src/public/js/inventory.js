@@ -1,3 +1,5 @@
+const isInventoryTouchDevice = window.matchMedia?.("(hover: none)")?.matches ?? false;
+
 const GRADES_CATALOG = [
     {
         id: "staff",
@@ -274,7 +276,7 @@ function renderProfilePreview() {
         }
         if (inventoryCursorHint) {
             inventoryCursorHint.textContent = chosenCursorObj
-                ? "Survole cette zone pour tester le curseur"
+                ? (isInventoryTouchDevice ? "Aperçu (curseur visible sur PC)" : "Survole cette zone pour tester le curseur")
                 : "Curseur standard sur la fresque";
         }
     }
@@ -585,7 +587,7 @@ function renderUnlockedItemsGrid() {
             iconWrap.append(buildCursorGraphic(item, 24));
             const hint = document.createElement("span");
             hint.className = "cursor-hover-hint";
-            hint.textContent = "Survole pour tester";
+            hint.textContent = isInventoryTouchDevice ? "Aperçu (souris sur PC)" : "Survole pour tester";
             preview.append(iconWrap, hint);
             card.append(preview);
         }
