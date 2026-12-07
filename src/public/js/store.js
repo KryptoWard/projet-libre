@@ -122,6 +122,7 @@ async function equipFromStore(profileField, itemId, itemName) {
         tagColor: profile.tagColor || "",
         nameColor: profile.nameColor || "",
         quote: profile.quote || "",
+        sound: profile.sound || "",
         cursor: profile.cursor || "",
         [profileField]: nextValue,
     };
@@ -149,6 +150,55 @@ async function equipFromStore(profileField, itemId, itemName) {
         renderStoreHeader();
         renderAllSections();
     }
+}
+
+function buildSoundsSection() {
+    const section = document.createElement("section");
+    section.className = "store-category-block";
+
+    const heading = document.createElement("h2");
+    heading.className = "store-category-title";
+    heading.textContent = "Sons de pose de pixel";
+
+    const sub = document.createElement("p");
+    sub.className = "store-category-desc";
+    sub.textContent = "Teste chaque bruitage avant de l'acheter, puis équipe-le ici ou dans ton inventaire.";
+
+    const grid = document.createElement("div");
+    grid.className = "store-grid";
+
+    CLICK_SOUNDS.forEach((soundItem) => {
+        const card = document.createElement("article");
+        card.className = "page-content store-card";
+
+        const top = document.createElement("div");
+        const preview = document.createElement("div");
+        preview.className = "cosmetic-preview-box";
+
+        const testBtn = document.createElement("button");
+        testBtn.type = "button";
+        testBtn.className = "back-link";
+        testBtn.textContent = "🔊 Écouter l'aperçu";
+        testBtn.addEventListener("click", () => {
+            const audio = new Audio(soundItem.file);
+            audio.volume = 0.5;
+            audio.play().catch(() => {});
+        });
+        preview.append(testBtn);
+
+        const title = document.createElement("h3");
+        title.textContent = soundItem.name;
+        const desc = document.createElement("p");
+        desc.className = "settings-desc";
+        desc.textContent = soundItem.description;
+
+        top.append(preview, title, desc);
+        card.append(top, createBuyButton(soundItem, "sound"));
+        grid.append(card);
+    });
+
+    section.append(heading, sub, grid);
+    return section;
 }
 
 function createLevelPips(currentLevel, maxLevel) {
@@ -687,6 +737,9 @@ function renderAllSections() {
     }
     if (activeCategory === "all" || activeCategory === "cursors") {
         storeSectionsEl.append(buildCursorsSection());
+    }
+    if (activeCategory === "all" || activeCategory === "sounds") {
+    storeSectionsEl.append(buildSoundsSection());
     }
     if (activeCategory === "all" || activeCategory === "quotes") {
         storeSectionsEl.append(buildQuotesSection());

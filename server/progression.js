@@ -16,6 +16,7 @@ const {
 	TAG_COLORS,
 	NAME_COLORS,
 	CUSTOM_CURSORS,
+	CLICK_SOUNDS,
 	PURCHASABLE_QUOTES,
 	ACHIEVEMENT_TITLES,
 	getAllAchievementTiers,
@@ -42,6 +43,7 @@ const TOUS_LES_ARTICLES = new Map();
 	...TAG_COLORS,
 	...NAME_COLORS,
 	...CUSTOM_CURSORS,
+	...CLICK_SOUNDS,
 	...PURCHASABLE_QUOTES,
 ].forEach((article) => {
 	TOUS_LES_ARTICLES.set(article.id, article);
@@ -191,6 +193,7 @@ function construireEtatProgression(ligne, idsAchats, maintenant = Date.now(), st
 			nameColor: ligne.equipped_name_color || "",
 			quote: ligne.equipped_quote || "",
 			cursor: ligne.equipped_cursor || "",
+			sound: ligne.equipped_sound || "",
 		},
 		muralStats: statsFresque,
 	};
@@ -638,10 +641,11 @@ function creerRouteurProgression() {
 			const nameColor = validerCosmetique(req.body?.nameColor, NAME_COLORS);
 			const quote = validerCosmetique(req.body?.quote, PURCHASABLE_QUOTES);
 			const cursor = validerCosmetique(req.body?.cursor, CUSTOM_CURSORS);
+			const sound = validerCosmetique(req.body?.sound, CLICK_SOUNDS);
 
 			await connexion.execute(
-				"UPDATE user_progression SET profile_tag = ?, equipped_grade = ?, equipped_emblem_color = ?, equipped_tag_color = ?, equipped_name_color = ?, equipped_quote = ?, equipped_cursor = ? WHERE user_id = ?",
-				[tagPropre, gradeChoisi, emblemColor, tagColor, nameColor, quote, cursor, utilisateur.id],
+    		"UPDATE user_progression SET profile_tag = ?, equipped_grade = ?, equipped_emblem_color = ?, equipped_tag_color = ?, equipped_name_color = ?, equipped_quote = ?, equipped_cursor = ?, equipped_sound = ? WHERE user_id = ?",
+    		[tagPropre, gradeChoisi, emblemColor, tagColor, nameColor, quote, cursor, sound, utilisateur.id],
 			);
 
 			ligne.profile_tag = tagPropre;
@@ -651,6 +655,7 @@ function creerRouteurProgression() {
 			ligne.equipped_name_color = nameColor;
 			ligne.equipped_quote = quote;
 			ligne.equipped_cursor = cursor;
+			ligne.equipped_sound = sound;
 
 			await connexion.commit();
 			transactionOuverte = false;

@@ -4239,6 +4239,61 @@ html:has(.canvas-fullscreen-page) {
     color: var(--text-muted);
 }
 
+.clan-message-actions {
+    display: inline-flex;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.clan-msg-action-btn {
+    padding: 2px 7px;
+    font-family: var(--font-pixel);
+    font-size: 11px;
+    color: var(--text-muted);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    cursor: pointer;
+}
+
+.clan-msg-action-btn:hover {
+    color: var(--text-main);
+    border-color: var(--border-strong);
+}
+
+.clan-msg-action-btn.is-danger:hover {
+    color: #fff3d6;
+    background: #9b1717;
+    border-color: var(--border-strong);
+}
+
+.clan-msg-action-btn.is-save {
+    color: var(--text-dark);
+    background: var(--accent);
+    border-color: var(--border-strong);
+    font-weight: bold;
+}
+
+.clan-msg-edit-form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.clan-msg-edit-form textarea {
+    width: 100%;
+    padding: 6px 8px;
+    font: inherit;
+    color: var(--text-main);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+}
+
+.clan-msg-edit-buttons {
+    display: flex;
+    gap: 6px;
+}
+
 .clan-search-box {
     width: min(100%, 300px);
 }
@@ -4942,6 +4997,15 @@ html:has(.canvas-fullscreen-page) {
     .tuto-actions {
         justify-content: center;
     }
+}
+
+.tuto-cell.is-selected {
+    outline: 3px solid #111111;
+    outline-offset: -3px;
+}
+
+.tuto-actions .place-button {
+    width: auto;
 }
 
 /* les trois zones de modération s'empilent sans réduire la lisibilité sur téléphone. */

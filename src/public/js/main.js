@@ -836,6 +836,14 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             canvas.style.cursor = "";
         }
 
+        const soundId = progression.profile?.sound || "";
+        const soundObj = typeof CLICK_SOUNDS !== "undefined" ? CLICK_SOUNDS.find((s) => s.id === soundId) : null;
+        const targetAudioPath = soundObj ? soundObj.file : "public/assets/pixel-pop.wav";
+        if (!sonPosePixel.src.endsWith(targetAudioPath)) {
+            sonPosePixel = new Audio(targetAudioPath);
+            sonPosePixel.volume = 0.5;
+        }
+
         updateStockUI();
     }
 
@@ -2107,7 +2115,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         ouvrirConfirmationPose();
     }
 
-    const sonPosePixel = new Audio("public/assets/pixel-pop.wav");
+    let sonPosePixel = new Audio("public/assets/pixel-pop.wav");
     sonPosePixel.volume = 0.5; // Volume
 
     function jouerSonPosePixel() {

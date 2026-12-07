@@ -1,4 +1,6 @@
 const isInventoryTouchDevice = window.matchMedia?.("(hover: none)")?.matches ?? false;
+const soundSelect = document.querySelector("#profile-sound-select");
+const testSoundBtn = document.querySelector("#inventory-test-sound");
 
 const GRADES_CATALOG = [
     {
@@ -375,6 +377,7 @@ async function saveProfileToServer(customGradeOverride = null) {
                 tagColor: tagColorSelect?.value || "",
                 nameColor: nameColorSelect?.value || "",
                 cursor: cursorSelect?.value || "",
+                sound: soundSelect?.value || "",
                 quote: quoteSelect?.value || ""
             })
         });
@@ -524,6 +527,7 @@ function renderUnlockedItemsGrid() {
         ...TAG_COLORS,
         ...NAME_COLORS,
         ...CUSTOM_CURSORS,
+        ...CLICK_SOUNDS,
         ...PURCHASABLE_QUOTES
     ].filter((item) => purchases.has(item.id));
 
@@ -606,6 +610,14 @@ function renderUnlockedItemsGrid() {
     });
 }
 
+testSoundBtn?.addEventListener("click", () => {
+    const selectedId = soundSelect?.value || "";
+    const found = typeof CLICK_SOUNDS !== "undefined" ? CLICK_SOUNDS.find((s) => s.id === selectedId) : null;
+    const audio = new Audio(found ? found.file : "public/assets/pixel-pop.wav");
+    audio.volume = 0.5;
+    audio.play().catch(() => {});
+});
+
 function hydrateAll(user, progression) {
     currentUser = user;
     currentProgression = progression;
@@ -638,6 +650,7 @@ function hydrateAll(user, progression) {
     populateCosmeticSelect(tagColorSelect, "Tag par défaut", TAG_COLORS, prof.tagColor || "");
     populateCosmeticSelect(nameColorSelect, "Pseudo par défaut", NAME_COLORS, prof.nameColor || "");
     populateCosmeticSelect(cursorSelect, "Croix par défaut", CUSTOM_CURSORS, prof.cursor || "");
+    populateCosmeticSelect(soundSelect, "Pop par défaut", CLICK_SOUNDS, prof.sound || "");
     populateCosmeticSelect(quoteSelect, "Aucune citation", PURCHASABLE_QUOTES, prof.quote || "");
 
     renderProfilePreview();
