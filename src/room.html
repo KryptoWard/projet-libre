@@ -123,6 +123,19 @@
                             <span>Déplacer la palette</span>
                         </label>
                     </div>
+                    <fieldset class="canvas-view-settings">
+                        <legend>Réglages de la vue</legend>
+                        <label class="canvas-view-setting" for="pref-recenter-zoom">
+                            <span>Zoom au recentrage</span>
+                            <output id="pref-recenter-zoom-value" for="pref-recenter-zoom">400 %</output>
+                            <input id="pref-recenter-zoom" type="range" min="100" max="800" step="25" value="400" aria-label="Zoom au recentrage">
+                        </label>
+                        <label class="canvas-view-setting" for="pref-canvas-move-speed">
+                            <span>Vitesse de déplacement</span>
+                            <output id="pref-canvas-move-speed-value" for="pref-canvas-move-speed">100 %</output>
+                            <input id="pref-canvas-move-speed" type="range" min="50" max="200" step="25" value="100" aria-label="Vitesse de déplacement de la fresque">
+                        </label>
+                    </fieldset>
                     <p id="selection-message" class="hint" aria-live="polite">Connecte-toi pour sélectionner une case et poser un pixel.</p>
                     <p id="live-status" class="live-status" role="status" aria-live="polite">Connexion en direct…</p>
                 </div>

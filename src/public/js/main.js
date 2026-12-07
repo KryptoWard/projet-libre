@@ -287,6 +287,10 @@ const reinforceOptions = document.querySelector("#reinforce-options");
 const reinforceDefaultBox = document.querySelector("#reinforce-default-box");
 const reinforceDefaultOptions = document.querySelector("#reinforce-default-options");
 const autoRecenterCanvasCheckbox = document.querySelector("#pref-auto-recenter-canvas");
+const recenterZoomInput = document.querySelector("#pref-recenter-zoom");
+const recenterZoomOutput = document.querySelector("#pref-recenter-zoom-value");
+const canvasMoveSpeedInput = document.querySelector("#pref-canvas-move-speed");
+const canvasMoveSpeedOutput = document.querySelector("#pref-canvas-move-speed-value");
 const skipPlacementConfirmationCheckbox = document.querySelector("#pref-skip-placement-confirmation");
 const placementCostSummary = document.querySelector("#placement-cost-summary");
 const cancelPlacementButton = document.querySelector("#cancel-pixel-placement");
@@ -682,6 +686,8 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     let dragMoved = false;
     let startX = 0;
     let startY = 0;
+    let dragOriginPanX = 0;
+    let dragOriginPanY = 0;
     let lastCanvasPointer = null;
     const activePointers = new Map();
     const pointerTapStarts = new Map();
@@ -693,6 +699,8 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     let pinchStartMidX = 0;
     let pinchStartMidY = 0;
     let suppressClickUntil = 0;
+    let recenterZoomScale = null;
+    let canvasMoveSpeed = 1;
     const expandedFamilies = new Set();
 
     const colorFamilies = [
@@ -901,6 +909,10 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     }
 
     function getAutoRecenterScale(baseWidth) {
+        if (recenterZoomScale !== null) {
+            return Math.min(getMaxZoom(), recenterZoomScale);
+        }
+
         const isDesktop = window.innerWidth > 900 && !window.matchMedia("(pointer: coarse)").matches;
         if (isDesktop) {
             return Math.min(getMaxZoom(), 4);
@@ -909,10 +921,51 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         return Math.min(getMaxZoom(), Math.max(3, Math.min(8, computed)));
     }
 
+    function configurerReglagesDeVue() {
+        const { baseWidth } = getBaseDimensions();
+        const storedZoom = Number(localStorage.getItem("fd_recenter_zoom_percent"));
+        const storedSpeed = Number(localStorage.getItem("fd_canvas_move_speed"));
+
+        // le zoom conserve son réglage automatique tant qu'aucune valeur n'est choisie.
+        if (recenterZoomInput) {
+            if (storedZoom >= 100 && storedZoom <= 800) {
+                recenterZoomScale = storedZoom / 100;
+            }
+            const initialZoom = recenterZoomScale ?? getAutoRecenterScale(baseWidth);
+            recenterZoomInput.value = String(Math.max(100, Math.min(800, Math.round(initialZoom * 100 / 25) * 25)));
+            if (recenterZoomOutput) recenterZoomOutput.value = `${recenterZoomInput.value} %`;
+
+            recenterZoomInput.addEventListener("input", () => {
+                recenterZoomScale = Number(recenterZoomInput.value) / 100;
+                localStorage.setItem("fd_recenter_zoom_percent", recenterZoomInput.value);
+                if (recenterZoomOutput) recenterZoomOutput.value = `${recenterZoomInput.value} %`;
+            });
+        }
+
+        if (storedSpeed >= 50 && storedSpeed <= 200) {
+            canvasMoveSpeed = storedSpeed / 100;
+        }
+        if (canvasMoveSpeedInput) {
+            canvasMoveSpeedInput.value = String(Math.round(canvasMoveSpeed * 100));
+            if (canvasMoveSpeedOutput) canvasMoveSpeedOutput.value = `${canvasMoveSpeedInput.value} %`;
+
+            // la vitesse agit sur le déplacement par glissement et par pincement.
+            canvasMoveSpeedInput.addEventListener("input", () => {
+                canvasMoveSpeed = Number(canvasMoveSpeedInput.value) / 100;
+                localStorage.setItem("fd_canvas_move_speed", canvasMoveSpeedInput.value);
+                if (canvasMoveSpeedOutput) canvasMoveSpeedOutput.value = `${canvasMoveSpeedInput.value} %`;
+            });
+        }
+    }
+
+    configurerReglagesDeVue();
+
     function recentrerSurCase(x, y) {
         const { baseWidth, baseHeight } = getBaseDimensions();
         const targetScale = getAutoRecenterScale(baseWidth);
-        scale = Math.min(getMaxZoom(), Math.max(scale, targetScale));
+        scale = recenterZoomScale === null
+            ? Math.min(getMaxZoom(), Math.max(scale, targetScale))
+            : targetScale;
 
         const gridWidth = Math.max(1, baseWidth * scale - canvasBorderWidth);
         const gridHeight = Math.max(1, baseHeight * scale - canvasBorderHeight);
@@ -1006,8 +1059,10 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         if (activePointers.size === 1) {
             isDragging = true;
             dragMoved = false;
-            startX = event.clientX - panX;
-            startY = event.clientY - panY;
+            startX = event.clientX;
+            startY = event.clientY;
+            dragOriginPanX = panX;
+            dragOriginPanY = panY;
         } else if (activePointers.size === 2) {
             isDragging = false;
             dragMoved = true;
@@ -1043,8 +1098,8 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             const relX = pinchStartMidX - centerX;
             const relY = pinchStartMidY - centerY;
 
-            panX = (midX - centerX) - (relX - pinchStartPanX) * ratio;
-            panY = (midY - centerY) - (relY - pinchStartPanY) * ratio;
+            panX = pinchStartPanX + (midX - pinchStartMidX) * canvasMoveSpeed + (pinchStartPanX - relX) * (ratio - 1);
+            panY = pinchStartPanY + (midY - pinchStartMidY) * canvasMoveSpeed + (pinchStartPanY - relY) * (ratio - 1);
             scale = newScale;
             dragMoved = true;
             suppressClickUntil = Date.now() + 300;
@@ -1053,8 +1108,8 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         }
 
         if (!isDragging || activePointers.size !== 1) return;
-        const dx = event.clientX - startX;
-        const dy = event.clientY - startY;
+        const dx = dragOriginPanX + (event.clientX - startX) * canvasMoveSpeed;
+        const dy = dragOriginPanY + (event.clientY - startY) * canvasMoveSpeed;
         if (Math.abs(dx - panX) > 4 || Math.abs(dy - panY) > 4) {
             dragMoved = true;
         }
@@ -1107,8 +1162,10 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
 
         if (activePointers.size === 1) {
             const remaining = Array.from(activePointers.values())[0];
-            startX = remaining.x - panX;
-            startY = remaining.y - panY;
+            startX = remaining.x;
+            startY = remaining.y;
+            dragOriginPanX = panX;
+            dragOriginPanY = panY;
             isDragging = true;
         } else if (activePointers.size === 0) {
             isDragging = false;

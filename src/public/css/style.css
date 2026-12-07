@@ -3231,6 +3231,51 @@ html:has(.canvas-fullscreen-page) {
     flex-shrink: 0;
 }
 
+.canvas-view-settings {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    margin: 0 0 12px;
+    padding: 8px 10px 10px;
+    border: 2px solid var(--border-subtle);
+    background: var(--bg-surface-alt);
+    color: var(--text-main);
+    font-family: var(--font-pixel);
+    font-size: 11px;
+}
+
+.canvas-view-settings legend {
+    padding: 0 5px;
+    color: var(--gold);
+}
+
+.canvas-view-setting {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 5px 8px;
+    min-width: 0;
+}
+
+.canvas-view-setting output {
+    color: var(--gold);
+}
+
+.canvas-view-setting input[type="range"] {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin: 0;
+    accent-color: var(--accent);
+}
+
+@media (max-width: 420px) {
+    .canvas-view-settings {
+        gap: 7px;
+        padding: 7px;
+        font-size: 9px;
+    }
+}
+
 .reinforce-box {
     margin: 14px 0 4px;
     padding: 12px;
