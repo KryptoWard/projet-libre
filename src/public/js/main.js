@@ -2825,7 +2825,9 @@ if ((homePreviewCanvas && homePreviewCtx) || (homeBgCanvas && homeBgCtx)) {
         }
     }
 
-    function setPanelOpen(open) {
+    let lastNotifTrigger = null;
+
+    function setPanelOpen(open, { restoreFocus = false } = {}) {
         if (open) hideNotifToast();
         panel.hidden = !open;
         notifLinks.forEach((link) => {
@@ -2838,6 +2840,13 @@ if ((homePreviewCanvas && homePreviewCtx) || (homeBgCanvas && homeBgCtx)) {
                 navToggle?.setAttribute("aria-expanded", "false");
             }
             renderNotifications();
+            closeBtn.focus({ preventScroll: true });
+        } else if (restoreFocus) {
+            if (lastNotifTrigger && lastNotifTrigger.offsetParent !== null) {
+                lastNotifTrigger.focus({ preventScroll: true });
+            } else if (navToggle && navToggle.offsetParent !== null) {
+                navToggle.focus({ preventScroll: true });
+            }
         }
     }
 
@@ -2845,11 +2854,19 @@ if ((homePreviewCanvas && homePreviewCtx) || (homeBgCanvas && homeBgCtx)) {
         link.addEventListener("click", (event) => {
             event.preventDefault();
             event.stopPropagation();
-            setPanelOpen(panel.hidden);
+            lastNotifTrigger = link;
+            setPanelOpen(panel.hidden, { restoreFocus: !panel.hidden });
+        });
+        link.addEventListener("keydown", (event) => {
+            if (event.key === " ") {
+                event.preventDefault();
+                lastNotifTrigger = link;
+                setPanelOpen(panel.hidden, { restoreFocus: !panel.hidden });
+            }
         });
     });
 
-    closeBtn.addEventListener("click", () => setPanelOpen(false));
+    closeBtn.addEventListener("click", () => setPanelOpen(false, { restoreFocus: true }));
 
     markAllBtn.addEventListener("click", () => {
         currentItems.forEach((item) => readIds.add(item.id));
@@ -2866,7 +2883,7 @@ if ((homePreviewCanvas && homePreviewCtx) || (homeBgCanvas && homeBgCtx)) {
 
     document.addEventListener("keydown", (event) => {
         if (event.key === "Escape" && !panel.hidden) {
-            setPanelOpen(false);
+            setPanelOpen(false, { restoreFocus: true });
         }
     });
 

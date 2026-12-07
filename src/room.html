@@ -78,13 +78,13 @@
         </button>
         <aside id="controls-panel" class="controls floating-controls is-locked" aria-label="Commandes">
             <div class="controls-header">
-                <div id="controls-drag-handle" class="controls-drag-handle">
+                <div id="controls-drag-handle" class="controls-drag-handle" title="Glisser pour déplacer la palette">
                     <span class="controls-drag-grip" aria-hidden="true"></span>
                     <h2>Commandes</h2>
                 </div>
                 <div class="controls-header-actions">
-                    <button id="toggle-palette-orientation" class="controls-action-btn" type="button" aria-pressed="false" title="Passer la palette au format horizontal" aria-label="Passer la palette au format horizontal">
-                        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="1" y="5" width="14" height="6" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="7" width="2" height="2" fill="currentColor"/><rect x="7" y="7" width="2" height="2" fill="currentColor"/><rect x="10" y="7" width="2" height="2" fill="currentColor"/></svg>
+                    <button id="toggle-palette-orientation" class="controls-action-btn controls-orientation-btn" type="button" aria-pressed="false" title="Passer la palette au format horizontal" aria-label="Passer la palette au format horizontal">
+                        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="1" y="5" width="14" height="6" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="7" width="2" height="2" fill="currentColor"/><rect x="7" y="7" width="2" height="2" fill="currentColor"/><rect x="10" y="7" width="2" height="2" fill="currentColor"/></svg>
                     </button>
                     <button id="reset-palette-position" class="controls-action-btn" type="button" title="Replacer la palette à sa position d’origine" aria-label="Replacer la palette à sa position d’origine" hidden>&#8634;</button>
                     <button id="close-controls-btn" class="controls-close-btn" type="button" aria-label="Fermer les commandes">&times;</button>
@@ -113,14 +113,6 @@
                         <label class="canvas-pref-toggle">
                             <input id="pref-skip-placement-confirmation" type="checkbox">
                             <span>Pose directe sans confirmation</span>
-                        </label>
-                        <label class="canvas-pref-toggle">
-                            <input id="pref-palette-horizontal" type="checkbox">
-                            <span>Palette horizontale</span>
-                        </label>
-                        <label class="canvas-pref-toggle">
-                            <input id="pref-palette-movable" type="checkbox">
-                            <span>Déplacer la palette</span>
                         </label>
                     </div>
                     <fieldset class="canvas-view-settings">

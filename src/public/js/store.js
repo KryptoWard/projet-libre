@@ -11,6 +11,7 @@ let storeLoadError = "";
 let activeCategory = new URLSearchParams(location.search).get("category") === "rooms" ? "rooms" : "all";
 let purchaseInFlight = false;
 let roomCodePurchaseId;
+const isStoreTouchDevice = window.matchMedia?.("(hover: none)")?.matches ?? false;
 
 function showStoreFeedback(text, isError = false) {
     if (!storeMessageEl) return;
@@ -347,9 +348,9 @@ function createBuyButton(item, profileField = "") {
             const equipBtn = document.createElement("button");
             equipBtn.type = "button";
             equipBtn.className = isEquipped ? "store-equip-btn is-equipped" : "store-equip-btn";
-            equipBtn.textContent = isEquipped ? "Équipé" : "Équiper";
+            equipBtn.textContent = isEquipped ? "Équipé · Retirer" : "Équiper";
             equipBtn.setAttribute("aria-pressed", String(isEquipped));
-            if (isEquipped) equipBtn.title = "Cliquer pour retirer";
+            if (isEquipped) equipBtn.title = "Retirer cet élément";
             equipBtn.disabled = purchaseInFlight;
             equipBtn.addEventListener("click", () => equipFromStore(profileField, item.id, item.name));
 
@@ -533,7 +534,9 @@ function buildCursorsSection() {
 
     const sub = document.createElement("p");
     sub.className = "store-category-desc";
-    sub.textContent = "Survole l'aperçu d'une carte pour essayer le curseur avant de l'acheter.";
+    sub.textContent = isStoreTouchDevice
+        ? "Aperçu des curseurs personnalisés (visibles sur ordinateur avec souris)."
+        : "Survole l'aperçu d'une carte pour essayer le curseur avant de l'acheter.";
 
     const grid = document.createElement("div");
     grid.className = "store-grid";
@@ -562,7 +565,7 @@ function buildCursorsSection() {
 
         const hint = document.createElement("span");
         hint.className = "cursor-hover-hint";
-        hint.textContent = "Survole ici pour tester";
+        hint.textContent = isStoreTouchDevice ? "Aperçu (souris sur PC)" : "Survole ici pour tester";
         preview.append(iconWrap, hint);
 
         const title = document.createElement("h3");
@@ -691,10 +694,16 @@ function renderAllSections() {
 }
 
 storeTabButtons.forEach((btn) => {
-    btn.classList.toggle("is-active", btn.dataset.category === activeCategory);
+    const isCurrent = btn.dataset.category === activeCategory;
+    btn.classList.toggle("is-active", isCurrent);
+    btn.setAttribute("aria-pressed", String(isCurrent));
     btn.addEventListener("click", () => {
         activeCategory = btn.dataset.category || "all";
-        storeTabButtons.forEach((b) => b.classList.toggle("is-active", b === btn));
+        storeTabButtons.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle("is-active", active);
+            b.setAttribute("aria-pressed", String(active));
+        });
         renderAllSections();
     });
 });
