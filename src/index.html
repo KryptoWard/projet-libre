@@ -59,8 +59,12 @@
             <button id="zoom-out" type="button" title="Dézoomer (-)">&minus;</button>
             <button id="zoom-reset" type="button" title="Recentrer">Recentrer</button>
         </div>
+        <button id="mobile-color-button" class="mobile-color-button" type="button" aria-controls="palette" aria-expanded="false" aria-label="Choisir une couleur">
+            <span class="mobile-color-swatch" aria-hidden="true"></span>
+            <span>Couleur</span>
+        </button>
         <button id="toggle-controls-btn" class="toggle-controls-btn" type="button" aria-controls="controls-panel" aria-expanded="true">
-            Masquer la palette
+            Plus
         </button>
         <aside id="controls-panel" class="controls floating-controls is-locked" aria-label="Commandes">
             <div class="controls-header">
@@ -83,6 +87,10 @@
             <label class="canvas-pref-toggle">
                 <input id="pref-auto-recenter-canvas" type="checkbox">
                 <span>Recentrage auto à la pose</span>
+            </label>
+            <label class="canvas-pref-toggle">
+                <input id="pref-skip-placement-confirmation" type="checkbox">
+                <span>Pose directe sans confirmation</span>
             </label>
             <p id="selection-message" class="hint" aria-live="polite">Connecte-toi pour sélectionner une case et poser un pixel.</p>
             <p id="live-status" class="live-status" role="status" aria-live="polite">Connexion en direct…</p>

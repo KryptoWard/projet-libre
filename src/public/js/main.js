@@ -263,6 +263,8 @@ const selectionMessageEl = document.querySelector("#selection-message");
 const controlsPanel = document.querySelector("#controls-panel");
 const toggleControlsBtn = document.querySelector("#toggle-controls-btn");
 const closeControlsBtn = document.querySelector("#close-controls-btn");
+const mobileColorButton = document.querySelector("#mobile-color-button");
+const mobileColorSwatch = mobileColorButton?.querySelector(".mobile-color-swatch");
 const authLockNotice = document.querySelector("#auth-lock-notice");
 const guideToggleButton = document.querySelector("#toggle-guide");
 const claimBombButton = document.querySelector("#claim-bomb");
@@ -282,6 +284,7 @@ const reinforceOptions = document.querySelector("#reinforce-options");
 const reinforceDefaultBox = document.querySelector("#reinforce-default-box");
 const reinforceDefaultOptions = document.querySelector("#reinforce-default-options");
 const autoRecenterCanvasCheckbox = document.querySelector("#pref-auto-recenter-canvas");
+const skipPlacementConfirmationCheckbox = document.querySelector("#pref-skip-placement-confirmation");
 const placementCostSummary = document.querySelector("#placement-cost-summary");
 const cancelPlacementButton = document.querySelector("#cancel-pixel-placement");
 const confirmPlacementButton = document.querySelector("#confirm-pixel-placement");
@@ -305,11 +308,14 @@ function sauvegarderPreferenceLocale(cle, valeur) {
 
 // bouton pour masquer / réafficher la palette
 if (toggleControlsBtn && controlsPanel) {
+    function mettreAJourLibellesCommandes(isOpen, paletteOpen = false) {
+        const compact = window.innerWidth <= 700;
+        toggleControlsBtn.textContent = compact ? "Plus" : (isOpen ? "Masquer la palette" : "Afficher la palette");
+        mobileColorButton?.setAttribute("aria-expanded", String(paletteOpen));
+    }
+
     function mettreAJourLibelleBoutonPalette(isOpen) {
-        const compact = window.innerWidth <= 560;
-        toggleControlsBtn.textContent = isOpen
-            ? (compact ? "Masquer" : "Masquer la palette")
-            : (compact ? "Palette" : "Afficher la palette");
+        mettreAJourLibellesCommandes(isOpen, !palette.classList.contains("is-mobile-hidden"));
     }
 
     function setControlsOpen(isOpen) {
@@ -326,6 +332,11 @@ if (toggleControlsBtn && controlsPanel) {
 
     toggleControlsBtn.addEventListener("click", (event) => {
         event.stopPropagation();
+        if (window.innerWidth <= 700) {
+            const isCurrentlyHidden = controlsPanel.classList.contains("is-hidden");
+            setControlsOpen(isCurrentlyHidden);
+            return;
+        }
         const isCurrentlyHidden = controlsPanel.classList.contains("is-hidden");
         setControlsOpen(isCurrentlyHidden);
     });
@@ -334,6 +345,28 @@ if (toggleControlsBtn && controlsPanel) {
         event.stopPropagation();
         setControlsOpen(false);
     });
+
+    mobileColorButton?.addEventListener("click", (event) => {
+        event.stopPropagation();
+        if (controlsPanel.classList.contains("is-hidden")) {
+            controlsPanel.classList.remove("is-hidden");
+            controlsPanel.setAttribute("aria-hidden", "false");
+            toggleControlsBtn.setAttribute("aria-expanded", "true");
+        }
+        const isOpen = palette.classList.toggle("is-mobile-hidden");
+        mettreAJourLibellesCommandes(!controlsPanel.classList.contains("is-hidden"), !isOpen);
+        if (!isOpen) {
+            palette.querySelector(".color-choice.is-selected")?.focus({ preventScroll: true });
+        }
+    });
+
+    if (window.innerWidth <= 700) {
+        controlsPanel.classList.add("is-hidden");
+        palette.classList.add("is-mobile-hidden");
+        controlsPanel.setAttribute("aria-hidden", "true");
+        mettreAJourLibellesCommandes(false, false);
+        toggleControlsBtn.setAttribute("aria-expanded", "false");
+    }
 }
 
 if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
@@ -343,6 +376,9 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             localStorage.setItem("fd_last_mural", muralSlug);
         }
     } catch (_error) {}
+    const muralColorStorageKey = /^[a-z0-9-]{1,64}$/.test(muralSlug)
+        ? `fd_last_color:${muralSlug}`
+        : "fd_last_color";
     const muralUrl = `/api/murals/${encodeURIComponent(muralSlug)}/pixels`;
     let boardWidth = Number(canvas.dataset.width) || 500;
     let boardHeight = Number(canvas.dataset.height) || 240;
@@ -428,6 +464,12 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             sauvegarderPreferenceLocale("autoRecenter", autoRecenterCanvasCheckbox.checked);
         });
     }
+    if (skipPlacementConfirmationCheckbox) {
+        skipPlacementConfirmationCheckbox.checked = Boolean(lirePreferencesLocales().skipPlacementConfirmation);
+        skipPlacementConfirmationCheckbox.addEventListener("change", () => {
+            sauvegarderPreferenceLocale("skipPlacementConfirmation", skipPlacementConfirmationCheckbox.checked);
+        });
+    }
 
     function reconstruireGrilleSvg() {
         gridOverlay.setAttribute("viewBox", `0 0 ${boardWidth} ${boardHeight}`);
@@ -463,7 +505,13 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     let selectedCoords = null;
     let preferredColor = "";
     try {
-        preferredColor = String(localStorage.getItem("fd_last_color") || "").trim().toLowerCase();
+        const savedMuralColor = localStorage.getItem(muralColorStorageKey);
+        const savedGlobalColor = localStorage.getItem("fd_last_color");
+        preferredColor = String(savedMuralColor || savedGlobalColor || "").trim().toLowerCase();
+        // Au premier passage, fige l'ancienne préférence globale pour cette fresque.
+        if (!savedMuralColor && preferredColor && muralColorStorageKey !== "fd_last_color") {
+            localStorage.setItem(muralColorStorageKey, preferredColor);
+        }
     } catch (_error) {}
     let restoredSavedColor = false;
     let selectedColor = colors[0];
@@ -1187,12 +1235,17 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
 
                 choice.setAttribute("aria-pressed", String(color === selectedColor));
                 if (color === selectedColor) choice.classList.add("is-selected");
+                if (color === selectedColor && mobileColorSwatch) {
+                    mobileColorSwatch.style.background = style?.css || color;
+                    mobileColorSwatch.title = colorLabel;
+                }
 
                 choice.addEventListener("click", () => {
                     selectedColor = color;
                     preferredColor = color;
                     restoredSavedColor = true;
                     try {
+                        localStorage.setItem(muralColorStorageKey, color);
                         localStorage.setItem("fd_last_color", color);
                     } catch (_error) {}
                     if (isBase && canExpand) {
@@ -1202,6 +1255,10 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
 
                     rebuildPalette();
                     updateSelectionReticle();
+                    if (window.innerWidth <= 700) {
+                        palette.classList.add("is-mobile-hidden");
+                        mobileColorButton?.setAttribute("aria-expanded", "false");
+                    }
                     message.textContent = selectedCoords
                         ? decrireCaseSelectionnee(selectedCoords.x, selectedCoords.y)
                         : "Couleur choisie. Clique une case ou utilise une flèche pour placer le curseur.";
@@ -1477,13 +1534,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         canvas.focus({ preventScroll: true });
         drawBoard();
         if (poserDirectement) {
-            // le double-clic reprend le niveau enregistré avant de calculer le coût.
-            selectedReinforce = maxReinforce > 0 ? Math.min(defaultReinforce, Math.floor(maxReinforce)) : 0;
-            if (pixelStock < calculerCoutTotal()) {
-                message.textContent = "Tu n'as pas assez de pixels en réserve pour cette case.";
-                return;
-            }
-            void enregistrerPixel();
+            poserSelectionDirectement();
         }
     }
 
@@ -1556,7 +1607,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
 
         if (event.key === "Enter") {
             event.preventDefault();
-            if (selectedCoords) ouvrirConfirmationPose();
+            if (selectedCoords) demanderConfirmationOuPoser();
         }
     });
 
@@ -1641,6 +1692,26 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         renderReinforceChoices();
         confirmationDialog.showModal();
         confirmPlacementButton.focus();
+    }
+
+    function poserSelectionDirectement() {
+        if (!utilisateurConnecte || !fresqueChargee || !fresqueOuverte || !selectedCoords || enregistrementEnCours) return;
+
+        // Sans confirmation, la pose reprend le renforcement configuré par défaut.
+        selectedReinforce = maxReinforce > 0 ? Math.min(defaultReinforce, Math.floor(maxReinforce)) : 0;
+        if (pixelStock < calculerCoutTotal()) {
+            message.textContent = "Tu n'as pas assez de pixels en réserve pour cette case.";
+            return;
+        }
+        void enregistrerPixel();
+    }
+
+    function demanderConfirmationOuPoser() {
+        if (skipPlacementConfirmationCheckbox?.checked) {
+            poserSelectionDirectement();
+            return;
+        }
+        ouvrirConfirmationPose();
     }
 
     const sonPosePixel = new Audio("public/assets/pixel-pop.wav");
@@ -1743,7 +1814,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         }
     }
 
-    placeButton.addEventListener("click", ouvrirConfirmationPose);
+    placeButton.addEventListener("click", demanderConfirmationOuPoser);
     confirmationDialog?.addEventListener("close", () => {
         if (utilisateurConnecte) canvas.focus({ preventScroll: true });
     });

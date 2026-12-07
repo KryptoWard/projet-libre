@@ -7,6 +7,9 @@
     .cadre-etroit { display: none }
     #compact:target ~ .cadre-large, #compact-fixe:target ~ .cadre-large { display: none }
     #compact:target ~ .cadre-etroit, #compact-fixe:target ~ .cadre-etroit { display: inline }
+    #hiver-talus { clip-path: url(#talus-au-dessus-du-cadre) }
+    #compact:target ~ #verger-hiver #hiver-talus,
+    #compact-fixe:target ~ #verger-hiver #hiver-talus { clip-path: none }
     #fixe:target ~ g *, #compact-fixe:target ~ g * { animation: none !important }
     #fixe:target ~ #jeu-frisbee .fj-disque-libre, #compact-fixe:target ~ #jeu-frisbee .fj-disque-libre { offset-path: none; transform: translate(339px,57px) rotate(-9deg) }
     .averse { opacity: .76; transform: translateY(17px) }
@@ -27,6 +30,12 @@
   <g id="fixe"/><g id="compact"/><g id="compact-fixe"/>
   <!-- L’enveloppe du dessin et de ses mouvements garde une marge sur les quatre côtés. -->
   <defs>
+    <clipPath id="talus-au-dessus-du-cadre"><rect x="69" y="0" width="651" height="426"/></clipPath>
+    <linearGradient id="ciel-sous-lanterne" gradientUnits="userSpaceOnUse" x1="27" x2="69" y1="0" y2="0">
+      <stop stop-color="#151619"/>
+      <stop offset=".45" stop-color="#17212a"/>
+      <stop offset="1" stop-color="#1b3247"/>
+    </linearGradient>
     <path id="neige-poudre" fill="#91aac0" d="M0 0h1v1H0z"/>
     <path id="neige-grain" fill="#c4daef" d="M0 0h2v1H0zM1 1h1v1H1z"/>
     <g id="neige-etoile"><path fill="#8fa7c9" d="M0 -2h1v4H0zM-2 0h5v1h-5z"/>
@@ -39,6 +48,19 @@
       <feDropShadow dx="2" dy="3" stdDeviation="1" flood-color="#172337" flood-opacity=".45"/>
     </filter>
   </defs>
+  <!-- Le talus se prolonge derrière le tronc jusqu’à la bibliothèque. -->
+  <g class="cadre-large" shape-rendering="crispEdges" aria-hidden="true">
+    <path fill="url(#ciel-sous-lanterne)" d="M27 89h5v7h37v24H21v-4h2v-8h2v-9h1v-7h1z"/>
+    <path fill="#203349" d="M22 118h6v-7h5v-5h7v2h6v5h6v3h6v-1h6v-3h5v35H20v-21h2z"/>
+    <use href="#hiverBois-pin-lointain" transform="translate(22 99) scale(.8)"/>
+    <use href="#hiverBois-pin-lointain" transform="translate(49 102) scale(.85)"/>
+    <use href="#hiverBois-sapin" transform="translate(34 91) scale(.88)"/>
+    <path fill="#4a627e" d="M19 135h8v-4h8v-2h9v2h8v-2h8v3h9v15H19z"/>
+    <path fill="#a5b9cd" d="M24 133h3v-2h8v-2h9v2h8v-2h8v3h9v2h-9v-2h-8v2h-9v-2h-8v2h-7v1h-4z"/>
+    <path fill="#d0dce5" d="M35 129h9v1h-9zM52 129h8v1h-8zM61 132h8v1h-8z"/>
+    <use href="#hiverBois-rocher" transform="translate(48 136) scale(.7)"/>
+    <path fill="#7d94ae" d="M27 139h7v1h-7zM36 140h6v1h-6zM60 144h7v1h-7z"/>
+  </g>
   <g id="verger-hiver" shape-rendering="crispEdges">
 <style>
   @media (prefers-reduced-motion: no-preference) {
@@ -558,8 +580,8 @@
   <path fill="#8c5d46" d="M13 151h4v224h-4zM62 153h4v220h-4z"/>
   <path fill="#bb8359" d="M14 155h1v52h-1zM64 156h1v42h-1zM14 216h1v53h-1zM63 246h1v49h-1zM14 293h1v59h-1zM64 334h1v37h-1z"/>
   <path fill="#66433d" d="M13 149l14-7 19 1 23 7v7l-21-3-20-1-15 3z"/>
-  <path fill="#9faec9" d="M13 149h3v-2h7v-3h5v-2h14v1h6v2h8v1h6v3h5v2h-7v-1h-8v-2H38v-1H26v2h-8v2h-5z"/>
-  <path fill="#e7ebed" d="M16 147h6v-2h5v-3h13v1h7v2h9v1h-9v-1H35v-1h-7v2h-6v2h-6z"/>
+  <path fill="#9faec9" d="M13 149h3v-2h7v-3h5v-2h14v1h7v-1h5v1h5v2h4v2h4v4h-7v-1h-6v-1h-5v-1H38v-1H26v2h-8v2h-5z"/>
+  <path fill="#e7ebed" d="M16 147h6v-2h5v-3h13v1h9v-1h5v1h5v2h4v2h-5v-2h-5v-1h-4v1h-9v-1H28v2h-6v2h-6z"/>
   <g transform="translate(0 203)">
   <path fill="#292632" d="M18 0h48v8H18z"/><path fill="#a86f4c" d="M17 0h49v3H17z"/>
   <path fill="#dcab76" d="M18 0h34v1H18zM55 0h9v1h-9z"/>

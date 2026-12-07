@@ -2092,6 +2092,10 @@ html:has(.canvas-fullscreen-page) {
     color: var(--text-dark);
 }
 
+.mobile-color-button {
+    display: none;
+}
+
 .controls-header {
     display: flex;
     align-items: center;
@@ -2206,22 +2210,29 @@ html:has(.canvas-fullscreen-page) {
 
     .floating-controls {
         top: auto;
-        bottom: 0;
-        right: 0;
-        left: 0;
+        right: 10px;
+        bottom: calc(68px + env(safe-area-inset-bottom));
+        left: 10px;
         width: auto;
-        max-height: 44vh;
-        max-height: 44dvh;
-        padding: 10px 12px max(12px, env(safe-area-inset-bottom));
-        border-left: 0;
-        border-right: 0;
-        border-bottom: 0;
-        box-shadow: 0 -4px 0 var(--shadow-hard);
+        max-height: min(58dvh, 520px);
+        padding: 12px;
+        border: 2px solid var(--border-subtle);
+        box-shadow: 3px 3px 0 var(--shadow-hard);
+        transform: translateY(0);
     }
 
     .floating-controls.is-hidden {
-        transform: translateY(calc(100% + 24px));
+        transform: translateY(calc(100% + 90px));
         visibility: hidden;
+    }
+
+    .floating-controls:not(.is-hidden) {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .floating-controls .palette.is-mobile-hidden {
+        display: none;
     }
 
     .floating-controls .controls-header {
@@ -2262,6 +2273,23 @@ html:has(.canvas-fullscreen-page) {
     .floating-controls .canvas-pref-toggle {
         margin-bottom: 8px;
         padding: 7px 10px;
+        font-size: 10px;
+    }
+
+    .floating-controls .event-opening,
+    .floating-controls .controls-lock-notice {
+        margin-bottom: 8px;
+        padding: 8px 10px;
+    }
+
+    .floating-controls .controls-lock-notice p {
+        margin-bottom: 6px;
+        font-size: 11px;
+    }
+
+    .floating-controls .controls-lock-notice .auth-continue {
+        padding: 7px 10px;
+        font-size: 11px;
     }
 
     .floating-controls .hint,
@@ -2274,6 +2302,9 @@ html:has(.canvas-fullscreen-page) {
         grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
         gap: 6px;
         margin-bottom: 12px;
+        max-height: 28dvh;
+        overflow-y: auto;
+        overscroll-behavior: contain;
     }
 
     .floating-controls .palette legend {
@@ -2282,12 +2313,37 @@ html:has(.canvas-fullscreen-page) {
     }
 
     .floating-controls .place-button {
-        position: sticky;
-        bottom: 0;
-        z-index: 4;
         min-height: 44px;
         padding: 10px 12px;
         font-size: 14px;
+    }
+
+    .mobile-color-button {
+        position: absolute;
+        right: 76px;
+        bottom: calc(12px + env(safe-area-inset-bottom));
+        z-index: 42;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 7px 12px;
+        color: var(--text-main);
+        background: var(--bg-topbar);
+        border: 2px solid var(--border-strong);
+        box-shadow: 3px 3px 0 var(--shadow-hard);
+        font-family: var(--font-pixel);
+        font-size: 12px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .mobile-color-swatch {
+        display: block;
+        width: 24px;
+        height: 24px;
+        background: #ffffff;
+        border: 2px solid var(--border-strong);
     }
 
     .floating-controls .prototype-note {
@@ -2315,8 +2371,10 @@ html:has(.canvas-fullscreen-page) {
     }
 
     .toggle-controls-btn {
-        top: 8px;
-        right: 8px;
+        top: auto;
+        right: 10px;
+        bottom: calc(12px + env(safe-area-inset-bottom));
+        z-index: 42;
         min-height: 44px;
         padding: 6px 10px;
         font-size: 12px;
@@ -2347,9 +2405,14 @@ html:has(.canvas-fullscreen-page) {
         font-size: 11px;
     }
 
-    .toggle-controls-btn {
-        padding: 6px 8px;
-        font-size: 11px;
+    .floating-controls:not(.is-hidden) {
+        max-height: 54dvh;
+        max-height: min(54dvh, 460px);
+    }
+
+    .mobile-color-button {
+        right: 70px;
+        padding: 6px 9px;
     }
 }
 
