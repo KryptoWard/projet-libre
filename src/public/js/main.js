@@ -805,6 +805,9 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         }
     }
 
+    let sonPosePixel = new Audio("public/assets/pixel-pop.wav");
+    sonPosePixel.volume = 0.5;
+
     function syncProgressionState(progression) {
         if (!progression) return;
         maxPixelStock = Number(progression.maxPixelStock || maxPixelStock);
@@ -2114,9 +2117,6 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         }
         ouvrirConfirmationPose();
     }
-
-    let sonPosePixel = new Audio("public/assets/pixel-pop.wav");
-    sonPosePixel.volume = 0.5; // Volume
 
     function jouerSonPosePixel() {
         // vérifie si l'utilisateur a désactivé les sons dans ses paramètres

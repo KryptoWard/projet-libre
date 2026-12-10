@@ -643,10 +643,21 @@ function creerRouteurProgression() {
 			const cursor = validerCosmetique(req.body?.cursor, CUSTOM_CURSORS);
 			const sound = validerCosmetique(req.body?.sound, CLICK_SOUNDS);
 
-			await connexion.execute(
-    		"UPDATE user_progression SET profile_tag = ?, equipped_grade = ?, equipped_emblem_color = ?, equipped_tag_color = ?, equipped_name_color = ?, equipped_quote = ?, equipped_cursor = ?, equipped_sound = ? WHERE user_id = ?",
-    		[tagPropre, gradeChoisi, emblemColor, tagColor, nameColor, quote, cursor, sound, utilisateur.id],
-			);
+			let sonEnregistre = sound;
+			try {
+				await connexion.execute(
+					"UPDATE user_progression SET profile_tag = ?, equipped_grade = ?, equipped_emblem_color = ?, equipped_tag_color = ?, equipped_name_color = ?, equipped_quote = ?, equipped_cursor = ?, equipped_sound = ? WHERE user_id = ?",
+					[tagPropre, gradeChoisi, emblemColor, tagColor, nameColor, quote, cursor, sound, utilisateur.id],
+				);
+			} catch (error) {
+				if (error.code !== "ER_BAD_FIELD_ERROR") throw error;
+				console.error("Colonne equipped_sound absente : applique database/migrations/20261210_add_equipped_sound.sql");
+				await connexion.execute(
+					"UPDATE user_progression SET profile_tag = ?, equipped_grade = ?, equipped_emblem_color = ?, equipped_tag_color = ?, equipped_name_color = ?, equipped_quote = ?, equipped_cursor = ? WHERE user_id = ?",
+					[tagPropre, gradeChoisi, emblemColor, tagColor, nameColor, quote, cursor, utilisateur.id],
+				);
+				sonEnregistre = "";
+			}
 
 			ligne.profile_tag = tagPropre;
 			ligne.equipped_grade = gradeChoisi;
@@ -655,7 +666,7 @@ function creerRouteurProgression() {
 			ligne.equipped_name_color = nameColor;
 			ligne.equipped_quote = quote;
 			ligne.equipped_cursor = cursor;
-			ligne.equipped_sound = sound;
+			ligne.equipped_sound = sonEnregistre;
 
 			await connexion.commit();
 			transactionOuverte = false;

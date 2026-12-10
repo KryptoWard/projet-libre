@@ -11,6 +11,7 @@ let storeLoadError = "";
 let activeCategory = new URLSearchParams(location.search).get("category") === "rooms" ? "rooms" : "all";
 let purchaseInFlight = false;
 let roomCodePurchaseId;
+let storeFeedbackTimer = null;
 const isStoreTouchDevice = window.matchMedia?.("(hover: none)")?.matches ?? false;
 
 function showStoreFeedback(text, isError = false) {
@@ -18,6 +19,10 @@ function showStoreFeedback(text, isError = false) {
     storeMessageEl.textContent = text;
     storeMessageEl.classList.toggle("form-message-error", isError);
     storeMessageEl.hidden = false;
+    clearTimeout(storeFeedbackTimer);
+    storeFeedbackTimer = setTimeout(() => {
+        storeMessageEl.hidden = true;
+    }, 6000);
 }
 
 function getThemeColorHex(item) {
@@ -178,7 +183,7 @@ function buildSoundsSection() {
         const testBtn = document.createElement("button");
         testBtn.type = "button";
         testBtn.className = "back-link";
-        testBtn.textContent = "🔊 Écouter l'aperçu";
+        testBtn.textContent = "Écouter l'aperçu";
         testBtn.addEventListener("click", () => {
             const audio = new Audio(soundItem.file);
             audio.volume = 0.5;
