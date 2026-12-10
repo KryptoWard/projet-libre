@@ -90,7 +90,7 @@
                 </div>
             </div>
             <div class="controls-body">
-                <div class="controls-meta-group">
+                <div class="controls-top-group">
                     <div class="event-opening event-countdown" data-opening-countdown data-mural="traversee-aventureuse" aria-live="polite">
                         <span data-opening-label>Chargement de l’horaire…</span>
                         <strong data-opening-remaining role="timer" hidden></strong>
@@ -103,51 +103,60 @@
                         <p class="stock-count">Réserve · <strong id="pixel-stock">5</strong> / <span id="pixel-stock-max">50</span> pixels</p>
                         <p id="stock-timer" class="stock-timer">Prochain pixel dans 10 s</p>
                     </div>
-                    <fieldset id="reinforce-default-box" class="reinforce-default-box" hidden>
-                        <legend>Renforcement par défaut</legend>
-                        <div id="reinforce-default-options" class="reinforce-options" role="group" aria-label="Choisir le renforcement utilisé par défaut"></div>
-                        <p class="reinforce-default-hint">Ce choix s'applique au double-clic et au double-tap. Tu peux le modifier pour une pose dans la confirmation.</p>
-                    </fieldset>
-                    <div class="controls-prefs">
-                        <label class="canvas-pref-toggle">
-                            <input id="pref-auto-recenter-canvas" type="checkbox">
-                            <span>Recentrage auto à la pose</span>
-                        </label>
-                        <label class="canvas-pref-toggle">
-                            <input id="pref-skip-placement-confirmation" type="checkbox">
-                            <span>Pose directe sans confirmation</span>
-                        </label>
-                    </div>
-                    <fieldset class="canvas-view-settings">
-                        <legend>Réglages de la vue</legend>
-                        <label class="canvas-view-setting" for="pref-recenter-zoom">
-                            <span>Zoom au recentrage</span>
-                            <output id="pref-recenter-zoom-value" for="pref-recenter-zoom">400 %</output>
-                            <input id="pref-recenter-zoom" type="range" min="100" max="800" step="25" value="400" aria-label="Zoom au recentrage">
-                        </label>
-                        <label class="canvas-view-setting" for="pref-canvas-move-speed">
-                            <span>Vitesse de déplacement</span>
-                            <output id="pref-canvas-move-speed-value" for="pref-canvas-move-speed">100 %</output>
-                            <input id="pref-canvas-move-speed" type="range" min="50" max="200" step="25" value="100" aria-label="Vitesse de déplacement de la fresque">
-                        </label>
-                    </fieldset>
-                    <p id="selection-message" class="hint" aria-live="polite">Chargement de la fresque…</p>
-                    <p id="live-status" class="live-status" role="status">Connexion en direct…</p>
-                    <p id="bomb-status" class="bomb-status" role="status" hidden></p>
-                    <button id="claim-bomb" class="claim-bomb-button" type="button" hidden>Récupérer +5 pixels</button>
-                    <a id="bomb-login" class="bomb-login" href="connection.html" hidden>Connecte-toi pour récupérer les pixels</a>
-                    <button id="toggle-guide" class="guide-toggle" type="button" aria-pressed="false" hidden>Afficher les repères</button>
                 </div>
 
                 <div class="controls-palette-group">
                     <fieldset id="palette" class="palette">
                         <legend>Couleur du pixel</legend>
                     </fieldset>
+                </div>
 
-                    <button id="place-pixel" class="place-button" type="button" disabled>Connexion requise</button>
+                <div class="controls-meta-group">
+                    <p id="bomb-status" class="bomb-status" role="status" hidden></p>
+                    <button id="claim-bomb" class="claim-bomb-button" type="button" hidden>Récupérer +5 pixels</button>
+                    <a id="bomb-login" class="bomb-login" href="connection.html" hidden>Connecte-toi pour récupérer les pixels</a>
+                    <button id="toggle-guide" class="guide-toggle" type="button" aria-pressed="false" hidden>Afficher les repères</button>
+                    <details class="controls-options">
+                        <summary>Options et réglages</summary>
+                        <div class="controls-options-content">
+                            <fieldset id="reinforce-default-box" class="reinforce-default-box" hidden>
+                                <legend>Renforcement par défaut</legend>
+                                <div id="reinforce-default-options" class="reinforce-options" role="group" aria-label="Choisir le renforcement utilisé par défaut"></div>
+                                <p class="reinforce-default-hint">Ce choix s'applique au double-clic et au double-tap. Tu peux le modifier pour une pose dans la confirmation.</p>
+                            </fieldset>
+                            <div class="controls-prefs">
+                                <label class="canvas-pref-toggle">
+                                    <input id="pref-auto-recenter-canvas" type="checkbox">
+                                    <span>Recentrage auto à la pose</span>
+                                </label>
+                                <label class="canvas-pref-toggle">
+                                    <input id="pref-skip-placement-confirmation" type="checkbox">
+                                    <span>Pose directe sans confirmation</span>
+                                </label>
+                            </div>
+                            <fieldset class="canvas-view-settings">
+                                <legend>Réglages de la vue</legend>
+                                <label class="canvas-view-setting" for="pref-recenter-zoom">
+                                    <span>Zoom au recentrage</span>
+                                    <output id="pref-recenter-zoom-value" for="pref-recenter-zoom">400 %</output>
+                                    <input id="pref-recenter-zoom" type="range" min="100" max="800" step="25" value="400" aria-label="Zoom au recentrage">
+                                </label>
+                                <label class="canvas-view-setting" for="pref-canvas-move-speed">
+                                    <span>Vitesse de déplacement</span>
+                                    <output id="pref-canvas-move-speed-value" for="pref-canvas-move-speed">100 %</output>
+                                    <input id="pref-canvas-move-speed" type="range" min="50" max="200" step="25" value="100" aria-label="Vitesse de déplacement de la fresque">
+                                </label>
+                            </fieldset>
+                        </div>
+                    </details>
+                    <p id="live-status" class="live-status" role="status">Connexion en direct…</p>
+                    <p class="prototype-note">Flèches : déplacer la case · Entrée : poser · Molette ou 2 doigts : zoomer · Glisser : déplacer la fresque</p>
                 </div>
             </div>
-            <p class="prototype-note">Flèches : déplacer la case · Entrée : poser · Molette ou 2 doigts : zoomer · Glisser : déplacer la fresque</p>
+            <div class="controls-footer">
+                <p id="selection-message" class="hint" aria-live="polite">Chargement de la fresque…</p>
+                <button id="place-pixel" class="place-button" type="button" disabled>Connexion requise</button>
+            </div>
         </aside>
     </main>
 
