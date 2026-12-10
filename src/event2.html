@@ -7,7 +7,7 @@
     <link rel="icon" type="image/svg+xml" href="public/assets/logo.svg">
     <link rel="stylesheet" href="public/css/style.css?v=20261207-view-controls">
     <link rel="stylesheet" href="public/css/pixel-grid.css">
-    <link rel="stylesheet" href="public/css/event-forest.css">
+    <link rel="stylesheet" href="public/css/event-forest.css?v=20261210-event2-fixes">
     <link rel="stylesheet" href="public/css/coffres-pirates.css">
 </head>
 <body class="canvas-fullscreen-page event-page">
@@ -65,6 +65,10 @@
                 tabindex="0" aria-label="Grille de pixels de Traversée aventureuse"
                 aria-describedby="selection-message"
                 aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Enter"></canvas>
+            <button id="mural-bomb-marker" class="mural-bomb-marker" type="button" hidden>
+                <img src="public/assets/bombe-pixel.svg" alt="">
+                <span id="mural-bomb-reward" aria-hidden="true">+5</span>
+            </button>
         </div>
 
         <div class="zoom-controls" aria-label="Contrôles du zoom">

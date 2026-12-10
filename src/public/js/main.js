@@ -309,6 +309,8 @@ const mobileColorSwatch = mobileColorButton?.querySelector(".mobile-color-swatch
 const authLockNotice = document.querySelector("#auth-lock-notice");
 const guideToggleButton = document.querySelector("#toggle-guide");
 const claimBombButton = document.querySelector("#claim-bomb");
+const muralBombMarker = document.querySelector("#mural-bomb-marker");
+const muralBombReward = document.querySelector("#mural-bomb-reward");
 const bombStatus = document.querySelector("#bomb-status");
 const bombLoginLink = document.querySelector("#bomb-login");
 
@@ -1132,6 +1134,27 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         }
     }
 
+    function mettreAJourPositionBombe() {
+        if (!muralBombMarker) return;
+        if (!activeBomb) {
+            muralBombMarker.hidden = true;
+            return;
+        }
+
+        muralBombMarker.hidden = false;
+        const taille = window.innerWidth <= 700 ? 44 : 48;
+        const cellW = lastGridWidth / boardWidth;
+        const cellH = lastGridHeight / boardHeight;
+        const x = panX - lastGridWidth / 2 + (activeBomb.x + 0.5) * cellW - taille / 2;
+        const y = panY - lastGridHeight / 2 + (activeBomb.y + 0.5) * cellH - taille / 2;
+        const recompense = Math.max(1, Number(activeBomb.rewardPixels || 5));
+
+        muralBombMarker.style.transform = `translate(${x}px, ${y}px)`;
+        muralBombMarker.setAttribute("aria-label", `Récupérer ${recompense} pixels sur la bombe, case ${activeBomb.x}, ${activeBomb.y}`);
+        muralBombMarker.title = `Récupérer +${recompense} pixels`;
+        if (muralBombReward) muralBombReward.textContent = `+${recompense}`;
+    }
+
     function updateTransform() {
         // On redimensionne réellement le canvas au lieu de l'étirer avec scale()
         const { baseWidth, baseHeight } = getBaseDimensions();
@@ -1145,6 +1168,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         const gridHeight = Math.max(1, displayHeight - canvasBorderHeight);
         lastGridWidth = gridWidth;
         lastGridHeight = gridHeight;
+        mettreAJourPositionBombe();
         gridOverlay.style.width = `${gridWidth}px`;
         gridOverlay.style.height = `${gridHeight}px`;
         gridOverlay.style.transform = `translate(${panX - gridWidth / 2}px, ${panY - gridHeight / 2}px)`;
@@ -1620,25 +1644,6 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
             ctx.restore();
         }
 
-        if (activeBomb) {
-            const centerX = (activeBomb.x + 0.5) * cellSize;
-            const centerY = (activeBomb.y + 0.5) * cellSize;
-            const unit = cellSize / 3;
-            ctx.save();
-            ctx.fillStyle = "#111820";
-            ctx.fillRect(centerX - 2 * unit, centerY - 2 * unit, 4 * unit, 4 * unit);
-            ctx.fillStyle = "#ff6b4a";
-            ctx.fillRect(centerX - 1.5 * unit, centerY - 1.5 * unit, 3 * unit, 3 * unit);
-            ctx.fillStyle = "#f5d328";
-            ctx.fillRect(centerX, centerY - 3 * unit, 1.5 * unit, unit);
-            ctx.fillStyle = "#fff3d6";
-            ctx.fillRect(centerX + unit, centerY - 3.5 * unit, unit, unit);
-            ctx.strokeStyle = "#fff3d6";
-            ctx.lineWidth = Math.max(0.5, unit / 2);
-            ctx.strokeRect(centerX - 2 * unit, centerY - 2 * unit, 4 * unit, 4 * unit);
-            ctx.restore();
-        }
-
         dessinerCurseursDistants();
         updateSelectionReticle();
     }
@@ -1698,6 +1703,7 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         activeBomb = bombe || null;
         bombObservedAt = performance.now();
         clearInterval(bombUiTimer);
+        mettreAJourPositionBombe();
 
         if (activeBomb) {
             bombUiTimer = setInterval(mettreAJourBoutonBombe, 1000);
@@ -1729,7 +1735,12 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
     async function recupererBombe() {
         if (!activeBomb || !utilisateurConnecte || claimingBomb || !fresqueOuverte) return;
         if (pixelStock >= maxPixelStock) {
-            message.textContent = "Ta réserve de pixels est pleine.";
+            const avertissement = "Ta réserve est pleine. Pose quelques pixels avant de récupérer la bombe.";
+            message.textContent = avertissement;
+            if (bombStatus) {
+                bombStatus.hidden = false;
+                bombStatus.textContent = avertissement;
+            }
             return;
         }
         claimingBomb = true;
@@ -1782,6 +1793,22 @@ if (canvas && ctx && viewport && palette && placeButton && selectionMessageEl) {
         void chargerBombe(true);
         bombPollTimer = setInterval(() => { void chargerBombe(true); }, 15000);
         claimBombButton?.addEventListener("click", recupererBombe);
+
+        muralBombMarker?.addEventListener("pointerdown", (event) => event.stopPropagation());
+        muralBombMarker?.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (!activeBomb) return;
+            if (!utilisateurConnecte) {
+                if (bombStatus) {
+                    bombStatus.hidden = false;
+                    bombStatus.textContent = "Connecte-toi pour récupérer les pixels de cette bombe.";
+                }
+                if (bombLoginLink) bombLoginLink.hidden = false;
+                return;
+            }
+            void recupererBombe();
+        });
     }
 
     function calculerCoutBase(x, y) {

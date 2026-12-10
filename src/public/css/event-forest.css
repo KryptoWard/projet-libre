@@ -1,7 +1,11 @@
 /* Les deux événements utilisent leurs bannières sur l'accueil. */
 .event-objective-tooltip {
     position: relative;
-    flex: 0 0 auto;
+    z-index: 1000;
+    display: inline-block;
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
 }
 
 .event-objective-tooltip summary {
@@ -27,17 +31,18 @@
 }
 
 .event-objective-tooltip > div {
-    position: fixed;
+    position: absolute;
     z-index: 10000;
-    top: calc(env(safe-area-inset-top) + 72px);
-    left: 50%;
+    top: calc(100% + 8px);
+    left: 0;
     width: min(320px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    box-sizing: border-box;
     padding: 12px 14px;
     color: var(--text-main);
     background: var(--bg-surface);
     border: 2px solid var(--border-strong);
     box-shadow: 4px 4px 0 var(--shadow-hard);
-    transform: translateX(-50%);
     white-space: normal;
 }
 
@@ -50,6 +55,33 @@
     color: var(--text-muted);
     font-size: 14px;
     line-height: 1.5;
+}
+
+/* la palette reste dans le panneau et laisse sa barre de défilement à côté. */
+.event-fullscreen-board .floating-controls:not(.is-horizontal) .controls-body {
+    padding-right: 20px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) var(--bg-surface-alt);
+}
+
+.event-fullscreen-board .floating-controls:not(.is-horizontal) .controls-palette-group,
+.event-fullscreen-board .floating-controls:not(.is-horizontal) .palette {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.event-fullscreen-board .floating-controls:not(.is-horizontal) .palette {
+    width: 100%;
+    box-sizing: border-box;
+    grid-template-columns: repeat(auto-fill, 36px);
+    max-height: none;
+    overflow: visible;
+}
+
+.event-fullscreen-board .floating-controls:not(.is-horizontal) .palette.is-family-rows .palette-family-row {
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: repeat(auto-fill, 36px);
 }
 
 .events-column .card-event-featured {
@@ -146,6 +178,69 @@
     color: var(--text-main);
     background: var(--bg-surface-alt);
     border-left: 3px solid var(--accent);
+}
+
+.mural-bomb-marker {
+    position: absolute;
+    z-index: 4;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    width: 48px;
+    height: 48px;
+    padding: 4px;
+    place-items: center;
+    color: var(--text-main);
+    background: var(--bg-surface);
+    border: 2px solid var(--gold);
+    box-shadow: 3px 3px 0 var(--shadow-hard);
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+}
+
+.mural-bomb-marker[hidden] {
+    display: none;
+}
+
+.mural-bomb-marker img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    pointer-events: none;
+}
+
+.mural-bomb-marker span {
+    position: absolute;
+    right: -9px;
+    bottom: -8px;
+    padding: 2px 4px;
+    color: var(--text-dark);
+    background: var(--gold);
+    border: 1px solid var(--bg-surface);
+    box-shadow: 1px 1px 0 var(--shadow-hard);
+    font-family: var(--font-pixel);
+    font-size: 10px;
+    font-weight: bold;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.mural-bomb-marker:hover {
+    filter: brightness(1.2);
+}
+
+.mural-bomb-marker:focus-visible {
+    outline: 3px solid var(--text-main);
+    outline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+    .mural-bomb-marker {
+        width: 44px;
+        height: 44px;
+    }
 }
 
 /* la lumière change brièvement l'écran sans modifier la fresque. */
