@@ -2193,6 +2193,11 @@ html:has(.canvas-fullscreen-page) {
     cursor: grabbing;
 }
 
+.canvas-viewport.is-area-selecting,
+.canvas-viewport.is-area-selecting #pixel-board {
+    cursor: crosshair;
+}
+
 .fullscreen-board #pixel-board {
     flex: none;
     width: auto;
@@ -2344,6 +2349,8 @@ html:has(.canvas-fullscreen-page) {
     max-height: calc(100% - 78px);
     overflow: hidden;
     overscroll-behavior: contain;
+    /* le défilement reste disponible, mais un pincement ne zoome pas la page entière. */
+    touch-action: pan-x pan-y;
     transition: transform 0.2s ease, opacity 0.2s ease, visibility 0.2s ease;
 }
 
@@ -2872,13 +2879,38 @@ html:has(.canvas-fullscreen-page) {
         font-size: 12px;
     }
 
-    .floating-controls .palette {
-        grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+    /* en mobile vertical, le titre et les couleurs doivent occuper des lignes distinctes. */
+    .floating-controls:not(.is-horizontal) .palette {
+        display: flex;
+        flex-wrap: wrap;
+        align-content: flex-start;
         gap: 6px;
         margin-bottom: 12px;
         max-height: 28dvh;
         overflow-y: auto;
         overscroll-behavior: contain;
+    }
+
+    .floating-controls:not(.is-horizontal) .palette-header {
+        flex: 0 0 100%;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .floating-controls:not(.is-horizontal) .palette-title {
+        white-space: nowrap;
+    }
+
+    .floating-controls:not(.is-horizontal) .palette > .color-choice {
+        flex: 0 0 36px;
+        width: 36px;
+        height: 36px;
+        aspect-ratio: auto;
+    }
+
+    .floating-controls:not(.is-horizontal) .palette.is-family-rows .palette-family-row {
+        flex: 0 0 100%;
+        width: 100%;
     }
 
     .floating-controls .palette legend {
@@ -3477,6 +3509,69 @@ html:has(.canvas-fullscreen-page) {
 
 .reinforce-default-box[hidden] {
     display: none;
+}
+
+.area-paint-controls {
+    min-width: 0;
+    margin: 0 0 10px;
+    padding: 8px 10px;
+    background: var(--bg-surface-alt);
+    border: 2px solid var(--border-subtle);
+}
+
+.area-paint-controls[hidden] {
+    display: none;
+}
+
+.area-paint-controls legend {
+    padding: 0 6px;
+    font-family: var(--font-pixel);
+    font-size: 12px;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: var(--gold);
+}
+
+.area-paint-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 8px 0;
+}
+
+.area-paint-options label {
+    display: grid;
+    gap: 4px;
+    font-family: var(--font-pixel);
+    font-size: 10px;
+}
+
+.area-paint-options select {
+    min-width: 0;
+    width: 100%;
+    padding: 7px;
+    color: var(--text-main);
+    background: var(--bg-surface);
+    border: 2px solid var(--border-subtle);
+}
+
+.area-paint-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.area-paint-actions > button {
+    flex: 1 1 140px;
+}
+
+.area-paint-controls[aria-busy="true"] {
+    opacity: 0.7;
+}
+
+.area-paint-controls.is-selecting {
+    border-color: var(--accent);
 }
 
 .reinforce-default-box legend {
@@ -5287,6 +5382,34 @@ html:has(.canvas-fullscreen-page) {
     margin-bottom: 8px;
 }
 
+.moderation-rollback-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 12px 0;
+}
+
+.moderation-rollback-fields label {
+    display: grid;
+    gap: 6px;
+}
+
+.moderation-rollback-fields input {
+    min-width: 0;
+    width: 100%;
+    padding: 8px 10px;
+    color: var(--text-main);
+    background: var(--bg-surface-alt);
+    border: 2px solid var(--border-strong);
+    font: inherit;
+}
+
+@media (max-width: 600px) {
+    .moderation-rollback-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 .moderation-load-more {
     margin-top: 12px;
 }
@@ -6492,5 +6615,142 @@ html:has(.canvas-fullscreen-page) {
         right: 12px;
         width: auto;
         max-width: none;
+    }
+}
+
+/* laisse une marge au bord des couleurs pour que la barre de défilement reste à côté. */
+.floating-controls .controls-body {
+    padding-right: 14px;
+}
+
+.floating-controls .palette {
+    scrollbar-gutter: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) var(--bg-surface-alt);
+}
+
+.floating-controls.is-horizontal .palette {
+    max-height: none;
+    overflow: visible;
+}
+
+.floating-controls.is-horizontal .palette.is-family-rows {
+    max-height: none;
+}
+
+/* en écran paysage, les couleurs restent dans leur colonne et les réglages dans la leur. */
+@media (max-width: 960px) and (orientation: landscape) and (max-height: 620px) {
+    .floating-controls.is-horizontal:not(.has-custom-position) {
+        top: auto;
+        right: 8px;
+        bottom: 8px;
+        left: 8px;
+        width: auto;
+        max-width: none;
+        max-height: calc(100dvh - 16px);
+    }
+
+    .floating-controls.is-horizontal .controls-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-areas:
+            "palette top"
+            "palette meta";
+        align-items: start;
+        gap: 8px 12px;
+        min-width: 0;
+        padding-right: 10px;
+        overflow-x: hidden;
+    }
+
+    .floating-controls.is-horizontal .controls-palette-group {
+        grid-area: palette;
+        min-width: 0;
+        width: 100%;
+    }
+
+    .floating-controls.is-horizontal .palette {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(30px, 1fr));
+        align-content: start;
+        gap: 5px;
+        width: 100%;
+        max-height: 40dvh;
+        padding-right: 8px;
+        overflow-x: hidden;
+        overflow-y: auto;
+        box-sizing: border-box;
+    }
+
+    .floating-controls.is-horizontal .palette.is-family-rows {
+        max-height: 40dvh;
+    }
+
+    .floating-controls.is-horizontal .controls-top-group {
+        grid-area: top;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        min-width: 0;
+        width: 100%;
+    }
+
+    .floating-controls.is-horizontal .controls-meta-group {
+        grid-area: meta;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        min-width: 0;
+        width: 100%;
+    }
+
+    .floating-controls.is-horizontal .controls-options {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .floating-controls.is-horizontal .controls-options-content {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        min-width: 0;
+    }
+
+    .floating-controls.is-horizontal .controls-footer {
+        align-items: stretch;
+        flex-wrap: wrap;
+    }
+}
+
+/* sur téléphone, le bouton couleur ouvre toujours les couleurs au lieu de les refermer. */
+@media (max-width: 700px) {
+    .floating-controls.is-horizontal .controls-body {
+        align-items: stretch;
+        gap: 10px;
+        padding-right: 8px;
+        overflow-x: hidden;
+    }
+
+    .floating-controls.is-horizontal .controls-palette-group,
+    .floating-controls.is-horizontal .controls-top-group,
+    .floating-controls.is-horizontal .controls-meta-group {
+        flex: 0 0 auto;
+        min-width: 0;
+        width: 100%;
+    }
+
+    .floating-controls.is-horizontal .controls-palette-group {
+        display: block;
+    }
+
+    .floating-controls.is-horizontal .palette {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: 36px;
+        width: 100%;
+        max-height: none;
+        padding: 0 8px 6px 0;
+        overflow-x: auto;
+        overflow-y: hidden;
     }
 }

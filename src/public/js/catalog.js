@@ -214,6 +214,14 @@ const STORE_PACKS = [
     }
 ];
 
+// l'achat débloque durablement l'outil, chaque case peinte consomme ensuite la réserve normale.
+const AREA_PAINT_TOOL = {
+    id: "tool_area_paint",
+    name: "Pinceau de zone",
+    description: "Débloque la sélection et la peinture de zones rectangulaires, elliptiques ou triangulaires.",
+    price: 500,
+};
+
 const EMBLEM_COLORS = [
     { id: "emblem_coral", name: "Emblème Corail", value: "#ff6b4a", price: 50, description: "Fond corail vif pour le carré d'initiales de ta carte joueur." },
     { id: "emblem_emerald", name: "Emblème Émeraude", value: "#2ecc71", price: 60, description: "Fond vert franc pour afficher tes initiales." },
@@ -717,6 +725,7 @@ if (typeof module !== "undefined" && module.exports) {
         STOCK_LEVELS,
         getMaxPixelStockForLevel,
         STORE_PACKS,
+        AREA_PAINT_TOOL,
         EMBLEM_COLORS,
         TAG_COLORS,
         NAME_COLORS,

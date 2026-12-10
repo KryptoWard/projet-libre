@@ -1,4 +1,57 @@
 /* Les deux événements utilisent leurs bannières sur l'accueil. */
+.event-objective-tooltip {
+    position: relative;
+    flex: 0 0 auto;
+}
+
+.event-objective-tooltip summary {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    color: var(--text-main);
+    background: var(--bg-surface-alt);
+    border: 2px solid var(--border-strong);
+    font-weight: bold;
+    cursor: pointer;
+    list-style: none;
+}
+
+.event-objective-tooltip summary::-webkit-details-marker {
+    display: none;
+}
+
+.event-objective-tooltip summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.event-objective-tooltip > div {
+    position: fixed;
+    z-index: 10000;
+    top: calc(env(safe-area-inset-top) + 72px);
+    left: 50%;
+    width: min(320px, calc(100vw - 24px));
+    padding: 12px 14px;
+    color: var(--text-main);
+    background: var(--bg-surface);
+    border: 2px solid var(--border-strong);
+    box-shadow: 4px 4px 0 var(--shadow-hard);
+    transform: translateX(-50%);
+    white-space: normal;
+}
+
+.event-objective-tooltip:not([open]) > div {
+    display: none;
+}
+
+.event-objective-tooltip > div p {
+    margin: 6px 0 0;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
 .events-column .card-event-featured {
     display: block;
     width: 100%;

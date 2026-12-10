@@ -12,6 +12,7 @@ const {
 	STOCK_LEVELS,
 	getMaxPixelStockForLevel,
 	STORE_PACKS,
+	AREA_PAINT_TOOL,
 	EMBLEM_COLORS,
 	TAG_COLORS,
 	NAME_COLORS,
@@ -39,6 +40,7 @@ const VALID_GRADES = new Set([
 const TOUS_LES_ARTICLES = new Map();
 [
 	...STORE_PACKS,
+	AREA_PAINT_TOOL,
 	...EMBLEM_COLORS,
 	...TAG_COLORS,
 	...NAME_COLORS,
@@ -146,10 +148,12 @@ function construireEtatProgression(ligne, idsAchats, maintenant = Date.now(), st
 	const palierRegen = REGEN_LEVELS[niveauRegen];
 	const palierSolidify = SOLIDIFY_LEVELS[niveauSolidify];
 	const capaciteMax = STOCK_LEVELS[niveauStock].maxStock;
-
-	const stockActuel = Math.min(capaciteMax, Number(ligne.pixel_stock || 0));
+	const pixelsIllimites = Number(ligne.unlimited_pixels_active || 0) === 1;
+	const stockActuel = pixelsIllimites
+		? capaciteMax
+		: Math.min(capaciteMax, Number(ligne.pixel_stock || 0));
 	const ecouleDepuisMaj = Math.max(0, maintenant - Number(ligne.stock_updated_ms));
-	const prochainPixelMs = stockActuel >= capaciteMax
+	const prochainPixelMs = pixelsIllimites || stockActuel >= capaciteMax
 		? 0
 		: Math.max(250, palierRegen.intervalMs - (ecouleDepuisMaj % palierRegen.intervalMs));
 	const totalPoses = Number(ligne.pixels_placed_total || 0);
@@ -164,6 +168,8 @@ function construireEtatProgression(ligne, idsAchats, maintenant = Date.now(), st
 		roomCodePrice: PRIX_CODE_SALON,
 		pixelStock: stockActuel,
 		maxPixelStock: capaciteMax,
+		unlimitedPixels: pixelsIllimites,
+		unlimitedPixelsUntil: ligne.unlimited_pixels_until_utc || null,
 		stockLevel: niveauStock,
 		stockMaxLevel: STOCK_LEVELS.length - 1,
 		nextPixelMs: prochainPixelMs,
@@ -208,6 +214,8 @@ async function synchroniserProgressionUtilisateur(connexion, userId) {
 
 	const [lignes] = await connexion.execute(
 		`SELECT user_progression.*, COALESCE(clans.tag, '') AS clan_tag
+			, DATE_FORMAT(user_progression.unlimited_pixels_until, '%Y-%m-%dT%H:%i:%sZ') AS unlimited_pixels_until_utc
+			, (user_progression.unlimited_pixels_until > UTC_TIMESTAMP()) AS unlimited_pixels_active
 		FROM user_progression
 		LEFT JOIN clans ON clans.name = user_progression.profile_clan
 		WHERE user_progression.user_id = ? FOR UPDATE`,
@@ -221,8 +229,12 @@ async function synchroniserProgressionUtilisateur(connexion, userId) {
 	const stockActuel = Number(ligne.pixel_stock || 0);
 	const ecouleMs = Math.max(0, maintenant - stockMajMs);
 	const pixelsGagnes = Math.floor(ecouleMs / intervalleMs);
+	const pixelsIllimites = Number(ligne.unlimited_pixels_active || 0) === 1;
 
-	if (stockActuel >= capaciteMax) {
+	if (pixelsIllimites) {
+		ligne.pixel_stock_avant_illimite = stockActuel;
+		ligne.pixel_stock = capaciteMax;
+	} else if (stockActuel >= capaciteMax) {
 		if (stockActuel > capaciteMax || stockMajMs !== maintenant) {
 			await connexion.execute(
 				"UPDATE user_progression SET pixel_stock = ?, stock_updated_ms = ? WHERE user_id = ?",

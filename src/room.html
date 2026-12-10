@@ -97,7 +97,7 @@
                         <a href="connection.html" class="auth-continue">Se connecter</a>
                     </div>
                     <div id="pixel-stock-box" class="pixel-stock-box" hidden>
-                        <p class="stock-count">Réserve : <strong id="pixel-stock">5</strong> / <span id="pixel-stock-max">50</span> pixels</p>
+                        <p class="stock-count"><span id="pixel-stock-regular">Réserve : <strong id="pixel-stock">5</strong> / <span id="pixel-stock-max">50</span> pixels</span><span id="pixel-stock-unlimited" hidden>Réserve : illimitée</span></p>
                         <p id="stock-timer" class="stock-timer">Prochain pixel dans 10 s</p>
                     </div>
                 </div>
@@ -116,6 +116,30 @@
                                 <legend>Renforcement par défaut</legend>
                                 <div id="reinforce-default-options" class="reinforce-options" role="group" aria-label="Choisir le renforcement utilisé par défaut"></div>
                                 <p class="reinforce-default-hint">Utilisé automatiquement en double-clic ou double-tap.</p>
+                            </fieldset>
+                            <fieldset id="area-paint-controls" class="area-paint-controls" hidden>
+                                <legend>Peinture de zone</legend>
+                                <button id="area-paint-toggle" class="back-link" type="button" aria-pressed="false">Activer la sélection</button>
+                                <div class="area-paint-options">
+                                    <label>Forme
+                                        <select id="area-paint-shape">
+                                            <option value="rectangle">Rectangle</option>
+                                            <option value="ellipse">Ellipse</option>
+                                            <option value="triangle">Triangle</option>
+                                        </select>
+                                    </label>
+                                    <label>Style
+                                        <select id="area-paint-style">
+                                            <option value="filled">Pleine</option>
+                                            <option value="outline">Contour</option>
+                                        </select>
+                                    </label>
+                                </div>
+                                <p id="area-paint-status" class="reinforce-default-hint" aria-live="polite">Choisis une forme, puis fais glisser sur la fresque.</p>
+                                <div class="area-paint-actions">
+                                    <button id="area-paint-apply" class="place-button" type="button" disabled>Peindre la sélection</button>
+                                    <button id="area-paint-cancel" class="back-link" type="button" hidden>Annuler</button>
+                                </div>
                             </fieldset>
                             <div class="controls-prefs">
                                 <label class="canvas-pref-toggle">

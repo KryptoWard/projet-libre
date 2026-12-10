@@ -16,6 +16,11 @@ const moderationReason = document.querySelector("#moderation-reason");
 const moderationBanButton = document.querySelector("#moderation-ban");
 const moderationClearButton = document.querySelector("#moderation-clear-pixels");
 const moderationUnbanButton = document.querySelector("#moderation-unban");
+const moderationRollbackSince = document.querySelector("#moderation-rollback-since");
+const moderationRollbackUntil = document.querySelector("#moderation-rollback-until");
+const moderationRollbackPreviewButton = document.querySelector("#moderation-rollback-preview");
+const moderationRollbackApplyButton = document.querySelector("#moderation-rollback-apply");
+const moderationRollbackStatus = document.querySelector("#moderation-rollback-status");
 const moderationPixelsNote = document.querySelector("#moderation-pixels-note");
 const moderationPixelsList = document.querySelector("#moderation-pixels-list");
 const moderationLoadMorePixels = document.querySelector("#moderation-load-more-pixels");
@@ -78,6 +83,7 @@ let moderationSocket = null;
 let sendingSupportReply = false;
 let sendingStaffMessage = false;
 let publishingAnnouncement = false;
+let apercuRetourArriere = null;
 
 async function appelerApi(url, options = {}) {
     const entetes = { ...(options.headers || {}) };
@@ -113,6 +119,20 @@ function formaterDate(date) {
         dateStyle: "short",
         timeStyle: "short",
     }).format(valeur);
+}
+
+function dateLocalePourChamp(date) {
+    const decalage = date.getTimezoneOffset();
+    return new Date(date.getTime() - decalage * 60000).toISOString().slice(0, 16);
+}
+
+function lirePeriodeRetourArriere() {
+    if (!moderationRollbackSince.value || !moderationRollbackUntil.value) return null;
+    const debut = new Date(moderationRollbackSince.value);
+    const fin = new Date(moderationRollbackUntil.value);
+    if (!Number.isFinite(debut.getTime()) || !Number.isFinite(fin.getTime()) || debut >= fin) return null;
+    if (fin.getTime() - debut.getTime() > 7 * 24 * 60 * 60 * 1000 || fin.getTime() > Date.now() + 5 * 60 * 1000) return null;
+    return { since: debut.toISOString(), until: fin.toISOString() };
 }
 
 function switchModerationTab(tabName) {
@@ -195,8 +215,17 @@ function afficherPixels(pixels, nombreTotal, ajouter = false) {
 async function chargerDossier(idJoueur) {
     moderationFeedback.hidden = true;
     try {
+        const nouveauJoueur = String(joueurSelectionne?.user?.id || "") !== String(idJoueur);
         const dossier = await appelerApi(`/api/moderation/users/${encodeURIComponent(idJoueur)}`);
         joueurSelectionne = dossier;
+        if (nouveauJoueur || !moderationRollbackSince.value || !moderationRollbackUntil.value) {
+            const maintenant = new Date();
+            moderationRollbackSince.value = dateLocalePourChamp(new Date(maintenant.getTime() - 60 * 60 * 1000));
+            moderationRollbackUntil.value = dateLocalePourChamp(maintenant);
+        }
+        apercuRetourArriere = null;
+        moderationRollbackApplyButton.disabled = true;
+        afficherMessage(moderationRollbackStatus, "", false);
         moderationTarget.hidden = false;
         moderationTargetIdentity.textContent = `${dossier.user.username} · ${dossier.user.clan || "Sans clan"} · ${dossier.currentPixels} pixel(s) actif(s)`;
 
@@ -214,11 +243,85 @@ async function chargerDossier(idJoueur) {
 
         moderationBanButton.disabled = actionEnCours || Boolean(dossier.activeBan);
         moderationClearButton.disabled = actionEnCours || dossier.currentPixels === 0;
+        moderationRollbackPreviewButton.disabled = actionEnCours;
         afficherPixels(dossier.pixels, dossier.currentPixels);
     } catch (erreur) {
         afficherMessage(moderationFeedback, erreur.message, true);
     }
 }
+
+moderationRollbackSince.addEventListener("input", () => {
+    apercuRetourArriere = null;
+    moderationRollbackApplyButton.disabled = true;
+    afficherMessage(moderationRollbackStatus, "La période a changé. Prévisualise-la de nouveau.");
+});
+moderationRollbackUntil.addEventListener("input", () => {
+    apercuRetourArriere = null;
+    moderationRollbackApplyButton.disabled = true;
+    afficherMessage(moderationRollbackStatus, "La période a changé. Prévisualise-la de nouveau.");
+});
+
+moderationRollbackPreviewButton.addEventListener("click", async () => {
+    if (!joueurSelectionne || actionEnCours) return;
+    const periode = lirePeriodeRetourArriere();
+    if (!periode) {
+        afficherMessage(moderationRollbackStatus, "Choisis une période valide de sept jours maximum.", true);
+        return;
+    }
+
+    moderationRollbackPreviewButton.disabled = true;
+    moderationRollbackApplyButton.disabled = true;
+    afficherMessage(moderationRollbackStatus, "Calcul des cases concernées…");
+    try {
+        const params = new URLSearchParams(periode);
+        const apercu = await appelerApi(
+            `/api/moderation/users/${encodeURIComponent(joueurSelectionne.user.id)}/rollback-preview?${params}`,
+        );
+        apercuRetourArriere = {
+            userId: String(joueurSelectionne.user.id),
+            since: periode.since,
+            until: periode.until,
+            affectedPixels: apercu.affectedPixels,
+        };
+        if (apercu.limitExceeded) {
+            afficherMessage(moderationRollbackStatus, "Plus de 5 000 cases sont concernées. Réduis la période.", true);
+            return;
+        }
+        const details = apercu.murals.map((mural) => `${mural.name} : ${mural.count}`).join(" · ");
+        afficherMessage(
+            moderationRollbackStatus,
+            apercu.affectedPixels
+                ? `${apercu.affectedPixels} case(s) seront restaurées${details ? ` · ${details}` : ""}. Les modifications des autres joueurs sont protégées.`
+                : "Aucune case récente de ce joueur ne peut être restaurée sur cette période.",
+        );
+        moderationRollbackApplyButton.disabled = apercu.affectedPixels === 0;
+    } catch (erreur) {
+        apercuRetourArriere = null;
+        afficherMessage(moderationRollbackStatus, erreur.message, true);
+    } finally {
+        moderationRollbackPreviewButton.disabled = actionEnCours;
+    }
+});
+
+moderationRollbackApplyButton.addEventListener("click", async () => {
+    if (!joueurSelectionne || !apercuRetourArriere || actionEnCours) return;
+    const periode = lirePeriodeRetourArriere();
+    const raison = moderationReason.value.trim();
+    if (!periode || String(joueurSelectionne.user.id) !== apercuRetourArriere.userId
+        || periode.since !== apercuRetourArriere.since || periode.until !== apercuRetourArriere.until) {
+        afficherMessage(moderationRollbackStatus, "La période a changé. Prévisualise-la de nouveau.", true);
+        return;
+    }
+    if (raison.length < 3 || raison.length > 300) {
+        afficherMessage(moderationFeedback, "Indique un motif de 3 à 300 caractères.", true);
+        return;
+    }
+    await envoyerAction(
+        `/api/moderation/users/${encodeURIComponent(joueurSelectionne.user.id)}/rollback-pixels`,
+        { method: "POST", body: JSON.stringify({ ...periode, reason: raison }) },
+        `Restaurer ${apercuRetourArriere.affectedPixels} case(s) à leur état avant la période choisie ? Les poses précédentes seront conservées.`,
+    );
+});
 
 async function chargerPixelsSuivants() {
     if (!joueurSelectionne?.hasMore || !joueurSelectionne.nextCursor || chargementPixelsSuivants) return;
@@ -263,7 +366,9 @@ async function chargerActions() {
             const titre = document.createElement("strong");
             titre.textContent = action.type === "pixel_ban"
                 ? `Bannissement · ${action.targetUsername}`
-                : `Retrait de pixels · ${action.targetUsername}`;
+                : action.type === "pixel_rollback"
+                    ? `Retour arrière · ${action.targetUsername}`
+                    : `Retrait de pixels · ${action.targetUsername}`;
             const detail = document.createElement("p");
             detail.textContent = `${action.reason} · par ${action.moderatorUsername} · ${formaterDate(action.createdAt)}`;
             resume.append(titre, detail);
@@ -273,19 +378,23 @@ async function chargerActions() {
                 etat.className = "moderation-action-state";
                 etat.textContent = `Annulée par ${action.reversedByUsername || "le staff"} · ${formaterDate(action.reversedAt)}`;
                 resume.append(etat);
-            } else if (action.type === "pixel_clear") {
+            } else if (action.type === "pixel_clear" || action.type === "pixel_rollback") {
                 const compte = document.createElement("span");
                 compte.className = "moderation-action-state";
-                compte.textContent = `${action.pixelCount} pixel(s) sauvegardé(s)`;
+                compte.textContent = action.type === "pixel_rollback"
+                    ? `${action.pixelCount} pixel(s) restauré(s)`
+                    : `${action.pixelCount} pixel(s) sauvegardé(s)`;
                 resume.append(compte);
             }
 
             item.append(resume);
-            if (!action.reversedAt && (action.type === "pixel_clear" || action.isActiveBan)) {
+            if (!action.reversedAt && (action.type === "pixel_clear" || action.type === "pixel_rollback" || action.isActiveBan)) {
                 const annuler = document.createElement("button");
                 annuler.type = "button";
                 annuler.className = action.type === "pixel_ban" ? "back-link" : "place-button";
-                annuler.textContent = action.type === "pixel_ban" ? "Lever le bannissement" : "Restaurer les pixels";
+                annuler.textContent = action.type === "pixel_ban"
+                    ? "Lever le bannissement"
+                    : action.type === "pixel_rollback" ? "Annuler le retour arrière" : "Restaurer les pixels";
                 annuler.disabled = actionEnCours;
                 annuler.addEventListener("click", () => annulerAction(action));
                 item.append(annuler);
@@ -307,6 +416,8 @@ async function envoyerAction(url, options, confirmation) {
     moderationClearButton.disabled = true;
     moderationUnbanButton.disabled = true;
     moderationLoadMorePixels.disabled = true;
+    moderationRollbackPreviewButton.disabled = true;
+    moderationRollbackApplyButton.disabled = true;
     afficherMessage(moderationFeedback, "Action en cours…");
 
     try {
@@ -327,7 +438,9 @@ async function envoyerAction(url, options, confirmation) {
 async function annulerAction(action) {
     const confirmation = action.type === "pixel_ban"
         ? `Lever le bannissement de ${action.targetUsername} ?`
-        : `Restaurer les pixels de ${action.targetUsername} qui n'ont pas été remplacés depuis leur retrait ?`;
+        : action.type === "pixel_rollback"
+            ? `Annuler le retour arrière de ${action.targetUsername} sur les cases qui n'ont pas changé depuis ?`
+            : `Restaurer les pixels de ${action.targetUsername} qui n'ont pas été remplacés depuis leur retrait ?`;
     await envoyerAction(
         `/api/moderation/actions/${encodeURIComponent(action.id)}/reverse`,
         { method: "POST" },

@@ -89,6 +89,70 @@ function lireCurseurPixel(valeur) {
 	}
 }
 
+function lirePeriodeRollback(debutValeur, finValeur) {
+	if (typeof debutValeur !== "string" || typeof finValeur !== "string") return null;
+	const debut = new Date(debutValeur);
+	const fin = new Date(finValeur);
+	if (!Number.isFinite(debut.getTime()) || !Number.isFinite(fin.getTime())) return null;
+	if (debut >= fin || fin.getTime() > Date.now() + 5 * 60 * 1000) return null;
+	if (fin.getTime() - debut.getTime() > 7 * 24 * 60 * 60 * 1000) return null;
+	const versSql = (date) => date.toISOString().slice(0, 19).replace("T", " ");
+	return { debut: versSql(debut), fin: versSql(fin) };
+}
+
+async function lirePixelsARetablir(connexion, userId, periode, verrouiller = false) {
+	await connexion.execute("SET SESSION cte_max_recursion_depth = 10000");
+	const suffixeVerrou = verrouiller ? " FOR UPDATE" : "";
+	const [pixels] = await connexion.execute(
+		`WITH RECURSIVE historique_recent AS (
+			SELECT mural_pixels.mural_id, mural_pixels.x, mural_pixels.y, mural_pixels.version AS version_actuelle,
+				mural_pixels.color AS couleur_actuelle, mural_pixels.strength AS solidite_actuelle,
+				mural_pixels.user_id AS auteur_actuel, mural_pixels.placed_at AS date_actuelle,
+				historique.id, historique.actor_user_id, historique.created_at,
+				historique.previous_history_id, historique.previous_color, historique.previous_strength,
+				historique.previous_user_id, historique.previous_placed_at, 0 AS profondeur
+			FROM mural_pixels
+			JOIN mural_pixel_history AS historique ON historique.id = mural_pixels.last_history_id
+			WHERE historique.actor_user_id = ?
+				AND historique.created_at >= ? AND historique.created_at < ?
+
+			UNION ALL
+
+			SELECT courant.mural_id, courant.x, courant.y, courant.version_actuelle,
+				courant.couleur_actuelle, courant.solidite_actuelle, courant.auteur_actuel, courant.date_actuelle,
+				historique.id, historique.actor_user_id, historique.created_at,
+				historique.previous_history_id, historique.previous_color, historique.previous_strength,
+				historique.previous_user_id, historique.previous_placed_at, courant.profondeur + 1
+			FROM historique_recent AS courant
+			JOIN mural_pixel_history AS historique ON historique.id = courant.previous_history_id
+			WHERE historique.actor_user_id = ?
+				AND historique.created_at >= ? AND historique.created_at < ?
+				AND courant.profondeur < 9999
+		), classement AS (
+			SELECT historique_recent.*,
+				ROW_NUMBER() OVER (PARTITION BY mural_id, x, y ORDER BY profondeur DESC) AS rang
+			FROM historique_recent
+		)
+		SELECT classement.mural_id, murals.slug, murals.name AS mural_name,
+			classement.x, classement.y, classement.version_actuelle,
+			classement.couleur_actuelle, classement.solidite_actuelle,
+			classement.auteur_actuel, classement.date_actuelle,
+			classement.id AS historique_actuel,
+			classement.previous_history_id AS restore_history_id,
+			classement.previous_color AS restore_color,
+			classement.previous_strength AS restore_strength,
+			classement.previous_user_id AS restore_user_id,
+			classement.previous_placed_at AS restore_placed_at
+		FROM classement
+		JOIN murals ON murals.id = classement.mural_id
+		WHERE classement.rang = 1
+		ORDER BY classement.mural_id, classement.y, classement.x
+		LIMIT 5001${suffixeVerrou}`,
+		[userId, periode.debut, periode.fin, userId, periode.debut, periode.fin],
+	);
+	return pixels;
+}
+
 function creerCurseurPixel(pixel) {
 	return Buffer.from(JSON.stringify([
 		pixel.cursorPlacedAt,
@@ -218,6 +282,179 @@ function creerRouteurModeration(io) {
 		} catch (error) {
 			console.error("Recherche de joueur impossible :", error.code || "erreur base de données");
 			return res.status(500).json({ message: "La recherche de joueur a échoué." });
+		}
+	});
+
+	routeur.get("/users/:userId/rollback-preview", actionsModerationLimitees, async (req, res) => {
+		if (!identifiantValide(req.params.userId)) {
+			return res.status(400).json({ message: "L'identifiant du joueur n'est pas valide." });
+		}
+		const periode = lirePeriodeRollback(req.query.since, req.query.until);
+		if (!periode) {
+			return res.status(400).json({ message: "Choisis une période valide de sept jours maximum, qui ne se termine pas dans le futur." });
+		}
+
+		let connexion;
+		try {
+			connexion = await db.getConnection();
+			const pixels = await lirePixelsARetablir(connexion, req.params.userId, periode);
+			const parFresque = new Map();
+			pixels.forEach((pixel) => {
+				const nombre = parFresque.get(pixel.slug) || { slug: pixel.slug, name: pixel.mural_name, count: 0 };
+				nombre.count++;
+				parFresque.set(pixel.slug, nombre);
+			});
+			return res.json({
+				affectedPixels: pixels.length,
+				limitExceeded: pixels.length > 5000,
+				murals: Array.from(parFresque.values()),
+				from: periode.debut,
+				until: periode.fin,
+			});
+		} catch (error) {
+			console.error("Aperçu du retour arrière impossible :", error.code || "erreur base de données");
+			return res.status(500).json({ message: "L'aperçu du retour arrière n'a pas pu être calculé." });
+		} finally {
+			if (connexion) connexion.release();
+		}
+	});
+
+	routeur.post("/users/:userId/rollback-pixels", actionsModerationLimitees, async (req, res) => {
+		const idCible = req.params.userId;
+		const periode = lirePeriodeRollback(req.body?.since, req.body?.until);
+		const raison = lireMotif(req.body?.reason);
+		if (!identifiantValide(idCible)) {
+			return res.status(400).json({ message: "L'identifiant du joueur n'est pas valide." });
+		}
+		if (!periode) {
+			return res.status(400).json({ message: "Choisis une période valide de sept jours maximum, qui ne se termine pas dans le futur." });
+		}
+		if (raison.length < 3 || raison.length > 300) {
+			return res.status(400).json({ message: "Indique un motif de 3 à 300 caractères." });
+		}
+
+		let connexion;
+		let transactionOuverte = false;
+		try {
+			connexion = await db.getConnection();
+			await connexion.beginTransaction();
+			transactionOuverte = true;
+			const cible = await verrouillerCibleModerable(connexion, idCible, req, res);
+			if (!cible) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return;
+			}
+
+			// le verrou du compte attend la fin de ses poses avant de préparer le retour arrière.
+			await synchroniserProgressionUtilisateur(connexion, cible.id);
+			const candidates = await lirePixelsARetablir(connexion, cible.id, periode);
+			if (candidates.length === 0) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(400).json({ message: "Aucun pixel actif de cette période ne peut être restauré." });
+			}
+			if (candidates.length > 5000) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(400).json({ message: "Cette période touche plus de 5 000 cases. Réduis la période avant de recommencer." });
+			}
+
+			const coordonneesSql = candidates.map(() => "(?, ?, ?)").join(", ");
+			const valeursCoordonnees = candidates.flatMap((pixel) => [pixel.mural_id, pixel.x, pixel.y]);
+			const [pixelsVerrouilles] = await connexion.execute(
+				`SELECT mural_id, x, y, version, last_history_id
+				FROM mural_pixels
+				WHERE (mural_id, x, y) IN (${coordonneesSql})
+				FOR UPDATE`,
+				valeursCoordonnees,
+			);
+			const verrousParCase = new Map(pixelsVerrouilles.map((pixel) => [`${pixel.mural_id}:${pixel.x}:${pixel.y}`, pixel]));
+			const pixels = candidates.filter((pixel) => {
+				const actuel = verrousParCase.get(`${pixel.mural_id}:${pixel.x}:${pixel.y}`);
+				return actuel
+					&& Number(actuel.version) === Number(pixel.version_actuelle)
+					&& String(actuel.last_history_id) === String(pixel.historique_actuel);
+			});
+			if (pixels.length === 0) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(409).json({ message: "Les pixels ont changé depuis l'aperçu. Recharge le dossier et relance-le." });
+			}
+
+			const [insertion] = await connexion.execute(
+				`INSERT INTO moderation_actions
+					(action_type, target_user_id, target_username, moderator_user_id, moderator_username, reason)
+				VALUES ('pixel_rollback', ?, ?, ?, ?, ?)`,
+				[cible.id, cible.username, req.moderateur.id, req.moderateur.username, raison],
+			);
+			const actionId = insertion.insertId;
+			for (let debut = 0; debut < pixels.length; debut += 4000) {
+				const lot = pixels.slice(debut, debut + 4000);
+				const placeholders = lot.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ");
+				const valeursSnapshots = lot.flatMap((pixel) => [
+					actionId,
+					pixel.mural_id,
+					pixel.x,
+					pixel.y,
+					pixel.couleur_actuelle,
+					pixel.solidite_actuelle,
+					pixel.auteur_actuel,
+					pixel.date_actuelle,
+					pixel.historique_actuel,
+					Number(pixel.version_actuelle) + 1,
+					pixel.restore_color,
+					pixel.restore_strength,
+					pixel.restore_user_id,
+					pixel.restore_placed_at,
+					pixel.restore_history_id,
+				]);
+				await connexion.execute(
+					`INSERT INTO moderation_pixel_snapshots
+						(action_id, mural_id, x, y, color, strength, user_id, placed_at, last_history_id,
+						cleared_version, rollback_color, rollback_strength, rollback_user_id, rollback_placed_at, rollback_history_id)
+					VALUES ${placeholders}`,
+					valeursSnapshots,
+				);
+			}
+			const [retour] = await connexion.execute(
+				`UPDATE mural_pixels
+				JOIN moderation_pixel_snapshots
+					ON moderation_pixel_snapshots.mural_id = mural_pixels.mural_id
+					AND moderation_pixel_snapshots.x = mural_pixels.x
+					AND moderation_pixel_snapshots.y = mural_pixels.y
+			SET mural_pixels.color = moderation_pixel_snapshots.rollback_color,
+				mural_pixels.strength = moderation_pixel_snapshots.rollback_strength,
+				mural_pixels.user_id = moderation_pixel_snapshots.rollback_user_id,
+				mural_pixels.placed_at = COALESCE(moderation_pixel_snapshots.rollback_placed_at, UTC_TIMESTAMP()),
+				mural_pixels.last_history_id = moderation_pixel_snapshots.rollback_history_id,
+				mural_pixels.version = mural_pixels.version + 1
+			WHERE moderation_pixel_snapshots.action_id = ?
+				AND mural_pixels.version + 1 = moderation_pixel_snapshots.cleared_version`,
+				[actionId],
+			);
+			const pixelsRetablis = Number(retour.affectedRows || 0);
+			if (pixelsRetablis === 0) {
+				await connexion.rollback();
+				transactionOuverte = false;
+				return res.status(409).json({ message: "Aucune case n'a pu être restaurée. Recharge le dossier et recommence." });
+			}
+
+			await connexion.commit();
+			transactionOuverte = false;
+			const slugs = [...new Set(pixels.map((pixel) => pixel.slug))];
+			if (io) slugs.forEach((slug) => io.to(`mural:${slug}`).emit("mural:refresh", { slug }));
+			return res.status(201).json({
+				message: `${pixelsRetablis} pixel(s) restauré(s). Tu peux annuler ce retour arrière dans le journal.`,
+				actionId: String(actionId),
+				restoredPixels: pixelsRetablis,
+			});
+		} catch (error) {
+			if (connexion && transactionOuverte) await connexion.rollback().catch(() => {});
+			console.error("Retour arrière des pixels impossible :", error.code || "erreur base de données");
+			return res.status(500).json({ message: "Le retour arrière des pixels n'a pas pu être appliqué." });
+		} finally {
+			if (connexion) connexion.release();
 		}
 	});
 
@@ -483,8 +720,8 @@ function creerRouteurModeration(io) {
 			// qu'elle n'a pas été modifiée avant une éventuelle restauration.
 			await connexion.execute(
 				`INSERT INTO moderation_pixel_snapshots
-					(action_id, mural_id, x, y, color, strength, placed_at, cleared_version)
-				SELECT ?, mural_id, x, y, color, strength, placed_at, version + 1
+					(action_id, mural_id, x, y, color, strength, user_id, placed_at, last_history_id, cleared_version)
+				SELECT ?, mural_id, x, y, color, strength, user_id, placed_at, last_history_id, version + 1
 				FROM mural_pixels
 				WHERE user_id = ? AND color <> '#ffffff'`,
 				[actionId, idCible],
@@ -492,7 +729,7 @@ function creerRouteurModeration(io) {
 			const [pixelsRetires] = await connexion.execute(
 				`UPDATE mural_pixels
 				SET color = '#ffffff', strength = 1, user_id = NULL,
-					placed_at = UTC_TIMESTAMP(), version = version + 1
+					placed_at = UTC_TIMESTAMP(), last_history_id = NULL, version = version + 1
 				WHERE user_id = ? AND color <> '#ffffff'`,
 				[idCible],
 			);
@@ -577,8 +814,9 @@ function creerRouteurModeration(io) {
 							AND moderation_pixel_snapshots.y = mural_pixels.y
 						SET mural_pixels.color = moderation_pixel_snapshots.color,
 							mural_pixels.strength = moderation_pixel_snapshots.strength,
-							mural_pixels.user_id = ?,
+							mural_pixels.user_id = COALESCE(moderation_pixel_snapshots.user_id, ?),
 							mural_pixels.placed_at = moderation_pixel_snapshots.placed_at,
+							mural_pixels.last_history_id = moderation_pixel_snapshots.last_history_id,
 							mural_pixels.version = mural_pixels.version + 1
 						WHERE moderation_pixel_snapshots.action_id = ?
 							AND mural_pixels.version = moderation_pixel_snapshots.cleared_version
@@ -588,6 +826,38 @@ function creerRouteurModeration(io) {
 					);
 					restoredPixels = Number(resultat.affectedRows || 0);
 				}
+				skippedPixels = Math.max(0, nombreSnapshots - restoredPixels);
+			} else if (action.action_type === "pixel_rollback") {
+				const [comptesSnapshots] = await connexion.execute(
+					"SELECT COUNT(*) AS nombre FROM moderation_pixel_snapshots WHERE action_id = ?",
+					[idAction],
+				);
+				const nombreSnapshots = Number(comptesSnapshots[0]?.nombre || 0);
+				const [fresques] = await connexion.execute(
+					`SELECT DISTINCT murals.slug
+					FROM moderation_pixel_snapshots
+					JOIN murals ON murals.id = moderation_pixel_snapshots.mural_id
+					WHERE moderation_pixel_snapshots.action_id = ?`,
+					[idAction],
+				);
+				slugs = fresques.map((fresque) => fresque.slug);
+				const [resultat] = await connexion.execute(
+					`UPDATE mural_pixels
+					JOIN moderation_pixel_snapshots
+						ON moderation_pixel_snapshots.mural_id = mural_pixels.mural_id
+						AND moderation_pixel_snapshots.x = mural_pixels.x
+						AND moderation_pixel_snapshots.y = mural_pixels.y
+					SET mural_pixels.color = moderation_pixel_snapshots.color,
+						mural_pixels.strength = moderation_pixel_snapshots.strength,
+						mural_pixels.user_id = moderation_pixel_snapshots.user_id,
+						mural_pixels.placed_at = moderation_pixel_snapshots.placed_at,
+						mural_pixels.last_history_id = moderation_pixel_snapshots.last_history_id,
+						mural_pixels.version = mural_pixels.version + 1
+					WHERE moderation_pixel_snapshots.action_id = ?
+						AND mural_pixels.version = moderation_pixel_snapshots.cleared_version`,
+					[idAction],
+				);
+				restoredPixels = Number(resultat.affectedRows || 0);
 				skippedPixels = Math.max(0, nombreSnapshots - restoredPixels);
 			} else if (action.action_type !== "pixel_ban") {
 				await connexion.rollback();

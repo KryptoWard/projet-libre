@@ -380,7 +380,17 @@ function buildUpgradeSection() {
     }
 
     stockCard.append(stockTop, stockPips, stockCurrent, stockNext, stockBtn);
-    grid.append(regenCard, stockCard, solidCard);
+
+    const areaPaintCard = document.createElement("article");
+    areaPaintCard.className = "page-content store-card upgrade-card";
+    const areaPaintTitle = document.createElement("h3");
+    areaPaintTitle.textContent = AREA_PAINT_TOOL.name;
+    const areaPaintDescription = document.createElement("p");
+    areaPaintDescription.className = "settings-desc";
+    areaPaintDescription.textContent = `${AREA_PAINT_TOOL.description} L'achat se fait une seule fois. Chaque case peinte utilise ta réserve habituelle.`;
+    areaPaintCard.append(areaPaintTitle, areaPaintDescription, createBuyButton(AREA_PAINT_TOOL));
+
+    grid.append(regenCard, stockCard, solidCard, areaPaintCard);
     section.append(heading, sub, grid);
     return section;
 }

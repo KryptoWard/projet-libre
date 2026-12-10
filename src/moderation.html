@@ -213,6 +213,24 @@
                         <ul id="moderation-pixels-list" class="moderation-pixel-list"></ul>
                         <button id="moderation-load-more-pixels" class="back-link moderation-load-more" type="button" hidden>Afficher les pixels suivants</button>
                     </section>
+
+                    <section class="moderation-pixels moderation-rollback" aria-labelledby="moderation-rollback-title">
+                        <h3 id="moderation-rollback-title">Revenir sur ses poses récentes</h3>
+                        <p class="settings-desc">Prévisualise les cases dont la dernière pose vient de ce joueur pendant la période choisie. Les poses antérieures sont conservées et les pixels remplacés depuis par d'autres joueurs ne sont pas touchés.</p>
+                        <div class="moderation-rollback-fields">
+                            <label for="moderation-rollback-since">Depuis
+                                <input id="moderation-rollback-since" type="datetime-local">
+                            </label>
+                            <label for="moderation-rollback-until">Jusqu'à
+                                <input id="moderation-rollback-until" type="datetime-local">
+                            </label>
+                        </div>
+                        <div class="moderation-actions-row">
+                            <button id="moderation-rollback-preview" class="back-link" type="button">Prévisualiser</button>
+                            <button id="moderation-rollback-apply" class="place-button" type="button" disabled>Restaurer cette période</button>
+                        </div>
+                        <p id="moderation-rollback-status" class="form-message" role="status" aria-live="polite" hidden></p>
+                    </section>
                 </section>
 
                 <section class="page-content moderation-panel moderation-history" aria-labelledby="moderation-history-title">

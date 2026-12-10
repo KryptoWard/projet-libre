@@ -95,15 +95,39 @@ CREATE TABLE IF NOT EXISTS mural_pixels (
     strength TINYINT UNSIGNED NOT NULL DEFAULT 1,
     version BIGINT UNSIGNED NOT NULL DEFAULT 0,
     user_id BIGINT UNSIGNED NULL,
+    last_history_id BIGINT UNSIGNED NULL,
     placed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (mural_id, x, y),
     KEY mural_pixels_user_idx (user_id),
+    KEY mural_pixels_history_idx (last_history_id),
     CONSTRAINT mural_pixels_mural_fk
         FOREIGN KEY (mural_id) REFERENCES murals (id)
         ON DELETE CASCADE,
     CONSTRAINT mural_pixels_user_fk
         FOREIGN KEY (user_id) REFERENCES users (id)
         ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS mural_pixel_history (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    actor_user_id BIGINT UNSIGNED NOT NULL,
+    action_type VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'placement',
+    batch_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+    mural_id BIGINT UNSIGNED NOT NULL,
+    x SMALLINT UNSIGNED NOT NULL,
+    y SMALLINT UNSIGNED NOT NULL,
+    previous_history_id BIGINT UNSIGNED NULL,
+    previous_color VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT '#ffffff',
+    previous_strength TINYINT UNSIGNED NOT NULL DEFAULT 1,
+    previous_user_id BIGINT UNSIGNED NULL,
+    previous_placed_at DATETIME NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY mural_pixel_history_actor_time_idx (actor_user_id, created_at, mural_id),
+    KEY mural_pixel_history_cell_idx (mural_id, x, y, id),
+    CONSTRAINT mural_pixel_history_mural_fk
+        FOREIGN KEY (mural_id) REFERENCES murals (id)
+        ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS mural_pickups (
@@ -131,6 +155,7 @@ CREATE TABLE IF NOT EXISTS user_progression (
     user_id BIGINT UNSIGNED NOT NULL,
     coins INT UNSIGNED NOT NULL DEFAULT 250,
     pixel_stock INT UNSIGNED NOT NULL DEFAULT 5,
+    unlimited_pixels_until DATETIME NULL,
     stock_updated_ms BIGINT UNSIGNED NOT NULL,
     pixels_placed_total INT UNSIGNED NOT NULL DEFAULT 0,
     regen_level TINYINT UNSIGNED NOT NULL DEFAULT 0,
@@ -259,8 +284,15 @@ CREATE TABLE IF NOT EXISTS moderation_pixel_snapshots (
     y SMALLINT UNSIGNED NOT NULL,
     color VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     strength TINYINT UNSIGNED NOT NULL,
+    user_id BIGINT UNSIGNED NULL,
     placed_at DATETIME NOT NULL,
+    last_history_id BIGINT UNSIGNED NULL,
     cleared_version BIGINT UNSIGNED NOT NULL,
+    rollback_color VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NULL,
+    rollback_strength TINYINT UNSIGNED NULL,
+    rollback_user_id BIGINT UNSIGNED NULL,
+    rollback_placed_at DATETIME NULL,
+    rollback_history_id BIGINT UNSIGNED NULL,
     PRIMARY KEY (action_id, mural_id, x, y),
     KEY moderation_snapshot_cell_idx (mural_id, x, y),
     CONSTRAINT moderation_snapshot_action_fk
