@@ -16,7 +16,11 @@ Fight & Draw est un jeu web multijoueur inspiré des Pixel War. Les joueurs pose
 
 ## Le projet
 
-Le jeu prévoit une fresque principale durable et des fresques évènementielles plus petites, ouvertes pendant une durée limitée. Une boutique, des trophées et un tutoriel vont être ajoutés. L’archive des évènements, les clans et le classement restent à confirmer.
+Le site contient une fresque principale durable et des fresques évènementielles plus petites, ouvertes pendant une durée limitée. Nous avons mis dans ce site Web une boutique, des trophées, un tutoriel, une archive des évènements, des clans et un classement des joueurs ayant posés le plus de pixels.
+
+### La répartition du travail
+
+Une partie des commits est réalisée par Gabriel car il est le propriétaire du serveur qui héberge le site, et il a géré les corrections de bugs et conflits entre plusieurs commits/push pour rétablir les bons fichiers sur le serveur. Cela peut expliquer la différence de commits entre lui et le reste du groupe de travail.
 
 ## Documentation
 
@@ -50,11 +54,17 @@ projet-libre/
 ├── server/
 │   ├── auth.js
 │   ├── clans.js
+│   ├── announcements.js
+│   ├── chat-filter.js
+│   ├── moderation.js
+│   ├── rooms.js
+│   ├── contact.js
 │   ├── db.js
 │   ├── mail.js
 │   ├── murals.js
 │   ├── progression.js
 │   ├── server.js
+│   ├── usability-test-mode
 │   └── turnstile.js
 ├── package.json
 ├── package-lock.json
@@ -79,9 +89,19 @@ projet-libre/
 |   ├── store.html
 |   ├── tuto.html
 |   ├── verification.html
+|   ├── createroom.html
+|   ├── 404.html
 |   └── public/
 |      ├── assets/
+|      ├── fonts/
 |      ├── css/
+│          ├── arcade-404.css
+│          ├── arcade-pupitre.css
+│          ├── coffres-pirate.css
+│          ├── event-forest.css
+│          ├── pixel.grid.css
+│          ├── rooms.css
+│          ├── usability-test.css
 |          └── style.css
 |      └── js/
 │          ├── catalog.js
@@ -93,6 +113,21 @@ projet-libre/
 │          ├── parametres.js
 │          ├── reset-password.js
 │          ├── store.js
+│          ├── achievements.js
+│          ├── arcade-404
+│          ├── arcade-games.js
+│          ├── arcade-pupitre.js
+│          ├── store.js
+│          ├── archives.js
+│          ├── coffre-pirate.js
+│          ├── coffres-récompense.js
+│          ├── moderation.js
+│          ├── news.js
+│          ├── ranking.js
+│          ├── rooms.js
+│          ├── tuto.js
+│          ├── usability-test.js
+│          ├── usability-tracker.js
 │          └── verification.js
 ```
 
