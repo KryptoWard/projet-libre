@@ -39,7 +39,7 @@ Avant de recevoir la première personne :
 6. Vérifier qu’un cosmétique de la boutique coûte au plus 1 000 pièces. Chaque compte reçoit 1 000 pièces et 50 pixels.
 7. Si un compte interne distinct et non réservé aux six comptes est disponible, faire un pilote avant les séances. Sinon, vérifier seulement l’ouverture du panneau et du suivi sans consommer les comptes tests.
 
-Les comptes sont créés sans boîte mail : leurs adresses utilisent le domaine réservé `.invalid`, sont déjà confirmées et ne reçoivent aucun courriel. Chaque compte ne peut être créé qu’une fois. Les mots de passe ne sont pas conservés par le site après leur affichage. En cas de perte du CSV, ne relancez pas la création; contactez le responsable VPS pour organiser une réinitialisation avant les essais.
+Les comptes sont créés sans boîte mail : leurs adresses utilisent le domaine réservé `.invalid`, sont déjà confirmées et ne reçoivent aucun courriel. Chaque compte ne peut être créé qu’une fois. Les mots de passe ne sont pas conservés par le site après leur affichage. En cas de perte du CSV, réactivez le mode organisateur avec la clé, saisissez à nouveau cette clé dans le champ prévu et choisissez **Renouveler les 6 mots de passe**. Cela conserve les comptes et leur progression, mais invalide les anciens mots de passe. Téléchargez immédiatement le nouveau CSV.
 
 ## Script à lire
 

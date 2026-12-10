@@ -27,6 +27,12 @@ const creationCompteTestLimitee = rateLimit({
 	standardHeaders: "draft-7",
 	legacyHeaders: false,
 });
+const reinitialisationComptesTestLimitee = rateLimit({
+	windowMs: 15 * 60 * 1000,
+	limit: 3,
+	standardHeaders: "draft-7",
+	legacyHeaders: false,
+});
 const connexionLimitee = rateLimit({
 	windowMs: 15 * 60 * 1000,
 	limit: 10,
@@ -149,6 +155,77 @@ router.post("/usability-test-accounts", creationCompteTestLimitee, async (req, r
 	definirCookieModeEssai(res, req);
 	return res.status(201).json({
 		message: "Les six comptes de test sont prêts. Les mots de passe ne seront affichés qu’une fois.",
+		credentials: identifiants,
+	});
+});
+
+router.post("/usability-test-accounts/reset-passwords", reinitialisationComptesTestLimitee, async (req, res) => {
+	res.set("Cache-Control", "no-store");
+	if (!autoriserPreparationComptes(req)) {
+		return res.status(404).json({ message: "La réinitialisation des comptes de test n’est pas autorisée depuis cet accès." });
+	}
+
+	const codes = ["P1", "P2", "P3", "P4", "P5", "PROF"];
+	const alphabetMotDePasse = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+	const identifiants = codes.map((code) => {
+		let motDePasse = "";
+		for (let index = 0; index < 16; index++) {
+			motDePasse += alphabetMotDePasse[crypto.randomInt(alphabetMotDePasse.length)];
+		}
+		return {
+			code,
+			username: `Test-${code}`,
+			email: `${code.toLowerCase()}@usability-test.invalid`,
+			password: motDePasse,
+		};
+	});
+
+	let connexion;
+	let transactionOuverte = false;
+	try {
+		connexion = await db.getConnection();
+		await connexion.beginTransaction();
+		transactionOuverte = true;
+
+		const [comptesExistants] = await connexion.execute(
+			"SELECT id, username, email FROM users WHERE username IN (?, ?, ?, ?, ?, ?) OR email IN (?, ?, ?, ?, ?, ?) FOR UPDATE",
+			[...identifiants.map((compte) => compte.username), ...identifiants.map((compte) => compte.email)],
+		);
+		const comptesParNom = new Map(comptesExistants.map((compte) => [compte.username, compte]));
+		const tousLesComptesSontExactementPresents = comptesExistants.length === identifiants.length
+			&& identifiants.every((compte) => {
+				const existant = comptesParNom.get(compte.username);
+				return existant && String(existant.email).toLowerCase() === compte.email;
+			});
+		if (!tousLesComptesSontExactementPresents) {
+			await connexion.rollback();
+			transactionOuverte = false;
+			return res.status(409).json({
+				message: "Les six comptes attendus ne sont pas tous présents. Aucun mot de passe n’a été modifié.",
+			});
+		}
+
+		for (const compte of identifiants) {
+			const utilisateur = comptesParNom.get(compte.username);
+			const empreinteMotDePasse = await bcrypt.hash(compte.password, 12);
+			await connexion.execute("UPDATE users SET password_hash = ? WHERE id = ?", [empreinteMotDePasse, utilisateur.id]);
+			await connexion.execute("DELETE FROM user_sessions WHERE user_id = ?", [utilisateur.id]);
+			await connexion.execute("DELETE FROM password_reset_tokens WHERE user_id = ?", [utilisateur.id]);
+		}
+
+		await connexion.commit();
+		transactionOuverte = false;
+	} catch (error) {
+		if (connexion && transactionOuverte) await connexion.rollback().catch(() => {});
+		console.error("Réinitialisation des comptes de test impossible :", error.code || "erreur base de données");
+		return res.status(500).json({ message: "Les mots de passe des comptes de test n’ont pas pu être réinitialisés." });
+	} finally {
+		if (connexion) connexion.release();
+	}
+
+	definirCookieModeEssai(res, req);
+	return res.json({
+		message: "Les six mots de passe ont été renouvelés. Télécharge et conserve ces identifiants : ils ne seront pas réaffichés.",
 		credentials: identifiants,
 	});
 });

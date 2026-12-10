@@ -7,6 +7,7 @@
 	const accountForm = document.querySelector("#account-form");
 	const organizerKeyInput = document.querySelector("#organizer-key");
 	const createAccountButton = document.querySelector("#create-account-button");
+	const resetPasswordsButton = document.querySelector("#reset-test-passwords");
 	const accountMessage = document.querySelector("#account-message");
 	const credentialsSection = document.querySelector("#credentials-section");
 	const credentialsBody = document.querySelector("#credentials-body");
@@ -129,6 +130,7 @@
 
 	function activerLaSeance(message = "Mode organisateur activé.") {
 		accountSection.hidden = false;
+		resetPasswordsButton.hidden = false;
 		sessionSection.hidden = false;
 		taskSection.hidden = false;
 		toolStatus.textContent = message;
@@ -183,6 +185,39 @@
 			accountMessage.textContent = error.message;
 		} finally {
 			createAccountButton.disabled = comptesPrepares;
+		}
+	});
+
+	resetPasswordsButton.addEventListener("click", async () => {
+		const cleOrganisateur = organizerKeyInput.value;
+		if (!cleOrganisateur) {
+			accountMessage.textContent = "Saisis la clé organisateur avant de renouveler les mots de passe.";
+			organizerKeyInput.focus();
+			return;
+		}
+		if (!window.confirm("Renouveler les mots de passe des six comptes ? Les anciens cesseront de fonctionner. Les comptes et leur progression seront conservés.")) return;
+
+		resetPasswordsButton.disabled = true;
+		accountMessage.textContent = "Renouvellement des six mots de passe…";
+		try {
+			const response = await fetch("/api/auth/usability-test-accounts/reset-passwords", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					"X-Usability-Test-Key": cleOrganisateur,
+				},
+				body: JSON.stringify({}),
+				cache: "no-store",
+			});
+			organizerKeyInput.value = "";
+			const result = await response.json().catch(() => ({}));
+			if (!response.ok) throw new Error(result.message || "Les mots de passe n’ont pas pu être renouvelés.");
+			afficherIdentifiants(result.credentials);
+			accountMessage.textContent = result.message || "Les six mots de passe ont été renouvelés.";
+		} catch (error) {
+			accountMessage.textContent = error.message;
+		} finally {
+			resetPasswordsButton.disabled = false;
 		}
 	});
 
