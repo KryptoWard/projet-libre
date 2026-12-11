@@ -21,7 +21,10 @@ Le site contient une fresque principale durable et des fresques évènementielle
 ### La répartition du travail
 
 Une partie des commits est réalisée par Gabriel car il est le propriétaire du serveur qui héberge le site, et il a géré les corrections de bugs et conflits entre plusieurs commits/push pour rétablir les bons fichiers sur le serveur. Cela peut expliquer la différence de commits entre lui et le reste du groupe de travail.
-
+Dans la globalité :
+Louis - Frontend
+Paul - Frontend et Backend
+Gabriel - Backend
 ## Documentation
 
 - [Plan du projet](documentation/PLAN-PROJET-FIGHT-AND-DRAW.md)
