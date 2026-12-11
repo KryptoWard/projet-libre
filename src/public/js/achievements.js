@@ -2,7 +2,8 @@ const trophiesBalanceEl = document.querySelector("#trophies-balance");
 const trophiesLockNoticeEl = document.querySelector("#trophies-lock-notice");
 const trophiesTabsNav = document.querySelector("#trophies-tabs");
 const trophiesFeedbackEl = document.querySelector("#trophies-feedback");
-const trophiesGridEl = document.querySelector("#trophies-grid");
+const inventoryTrophiesMode = Boolean(document.querySelector("#inventory-trophies-grid"));
+const trophiesGridEl = document.querySelector("#trophies-grid, #inventory-trophies-grid");
 
 const statClaimedEl = document.querySelector("#trophy-stat-claimed");
 const statPercentEl = document.querySelector("#trophy-stat-percent");
@@ -141,6 +142,8 @@ async function claimAchievement(tierId) {
         if (result.stats) trophyStats = result.stats;
         if (Array.isArray(result.claimed)) claimedSet = new Set(result.claimed);
         if (Array.isArray(result.unlockedTitles)) unlockedTitleIds = new Set(result.unlockedTitles);
+        const inventoryCoinsEl = document.querySelector("#stat-coins");
+        if (inventoryCoinsEl) inventoryCoinsEl.textContent = String(trophyCoins);
 
         showTrophyMessage(result.message || "Récompense réclamée.", false);
     } catch (_error) {
@@ -163,14 +166,16 @@ function renderTrophiesGrid() {
     if (!trophiesGridEl || typeof ACHIEVEMENTS_CATALOG === "undefined") return;
     trophiesGridEl.innerHTML = "";
 
-    const filtered = ACHIEVEMENTS_CATALOG.filter(matchesFilter);
+    const filtered = ACHIEVEMENTS_CATALOG
+        .filter(matchesFilter)
+        .filter((achievement) => !inventoryTrophiesMode || Boolean(trophyUser && getNextClaimableTier(achievement)));
 
     if (filtered.length === 0) {
         const empty = document.createElement("article");
         empty.className = "page-content archive-empty";
         const p = document.createElement("p");
         p.className = "settings-desc";
-        p.textContent = activeTrophyFilter === "ready"
+        p.textContent = inventoryTrophiesMode || activeTrophyFilter === "ready"
             ? "Aucune récompense prête à réclamer pour le moment. Continue à jouer pour franchir le prochain palier."
             : "Aucun trophée dans cette catégorie.";
         empty.append(p);

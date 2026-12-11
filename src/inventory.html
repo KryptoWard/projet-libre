@@ -192,6 +192,22 @@
             </div>
         </section>
 
+        <section class="page-content profile-section-card" aria-labelledby="inventory-trophies-title">
+            <div class="section-heading-row">
+                <div>
+                    <h2 id="inventory-trophies-title">Trophées prêts à réclamer</h2>
+                    <p class="section-sub">Récupère ici les récompenses que tu as déjà débloquées.</p>
+                </div>
+                <a href="achievement.html" class="back-link">Tous les trophées</a>
+            </div>
+            <div id="trophies-lock-notice" class="controls-lock-notice profile-lock-banner" hidden>
+                <p>Connecte-toi pour consulter et réclamer tes récompenses.</p>
+                <a href="connection.html" class="auth-continue">Se connecter</a>
+            </div>
+            <p id="trophies-feedback" class="form-message store-feedback" role="status" aria-live="polite" hidden></p>
+            <div id="inventory-trophies-grid" class="trophies-grid" aria-label="Trophées prêts à réclamer"></div>
+        </section>
+
         <section class="page-content profile-section-card" aria-labelledby="grades-title">
             <div class="section-heading-row">
                 <div>
@@ -227,6 +243,7 @@
     <script src="public/js/catalog.js"></script>
     <script src="public/js/main.js"></script>
     <script src="public/js/inventory.js" defer></script>
+    <script src="public/js/achievements.js?v=inventory-trophies-20261210" defer></script>
 <script defer src="public/js/coffre-pirate.js"></script>
     <script defer src="public/js/coffres-recompenses.js"></script>
 </body>
