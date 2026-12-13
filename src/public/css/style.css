@@ -1956,6 +1956,10 @@ footer p {
         padding: 0;
     }
 
+    #login-panel {
+        order: -1;
+    }
+
     .auth-panels .auth-content:first-child,
     .auth-panels .auth-content:last-child {
         margin: 0;
