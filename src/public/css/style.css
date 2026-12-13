@@ -968,6 +968,18 @@ footer p {
     border-color: #b71c1c;
 }
 
+#signup-panel {
+    order: 1;
+    margin-right: -18px;
+    padding-right: 44px;
+}
+
+#login-panel {
+    order: 2;
+    margin-left: -18px;
+    padding-left: 44px;
+}
+
 .auth-submit {
     justify-self: start;
     min-height: 42px;
@@ -1954,10 +1966,6 @@ footer p {
         grid-template-columns: 1fr;
         gap: 14px;
         padding: 0;
-    }
-
-    #login-panel {
-        order: -1;
     }
 
     .auth-panels .auth-content:first-child,

@@ -22,7 +22,7 @@ function destinationApresConnexion() {
 
 const authPanels = Array.from(document.querySelectorAll(".auth-panels .auth-content"));
 if (authPanels.length === 2) {
-	let panneauActif = authPanels[1];
+	let panneauActif = document.querySelector("#login-panel") || authPanels[0];
 
 	function mettreEnAvant(cible) {
 		authPanels.forEach((panneau) => {

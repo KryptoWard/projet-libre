@@ -50,6 +50,31 @@
         </div>
 
         <div class="auth-panels">
+            <section id="login-panel" class="page-content auth-content" aria-labelledby="login-title">
+                <h2 id="login-title">Se connecter</h2>
+                <form id="login-form" class="auth-form">
+                    <label for="login-email">Adresse e-mail</label>
+                    <input id="login-email" name="email" type="email" maxlength="254" autocomplete="email" required>
+
+                    <label for="login-password">Mot de passe</label>
+                    <input id="login-password" name="password" type="password" minlength="10" autocomplete="current-password" required>
+
+                    <p id="login-message" class="form-message" role="status" aria-live="polite" hidden></p>
+                    <button class="auth-submit" type="submit">Me connecter</button>
+                </form>
+                <!-- le formulaire reste fermé au départ pour garder la page de connexion simple. -->
+                <details class="forgot-password">
+                    <summary>Mot de passe oublié ?</summary>
+                    <p>Indique l’adresse e-mail de ton compte pour recevoir un lien de réinitialisation.</p>
+                    <form id="forgot-password-form" class="auth-form">
+                        <label for="forgot-password-email">Adresse e-mail</label>
+                        <input id="forgot-password-email" name="email" type="email" maxlength="254" autocomplete="email" required>
+                        <p id="forgot-password-message" class="form-message" role="status" aria-live="polite" hidden></p>
+                        <button class="auth-submit" type="submit">Envoyer le lien</button>
+                    </form>
+                </details>
+                <a id="login-continue" class="auth-continue" href="accueil.html" hidden>Continuer vers l’accueil</a>
+            </section>
             <section id="signup-panel" class="page-content auth-content" aria-labelledby="signup-title">
                 <h2 id="signup-title">Créer un compte</h2>
                 <p>Le compte sera activé après confirmation de l’adresse e-mail.</p>
@@ -79,31 +104,6 @@
                     <p id="signup-message" class="form-message" role="status" aria-live="polite" hidden></p>
                     <button class="auth-submit" type="submit">Créer mon compte</button>
                 </form>
-            </section>
-            <section id="login-panel" class="page-content auth-content" aria-labelledby="login-title">
-                <h2 id="login-title">Se connecter</h2>
-                <form id="login-form" class="auth-form">
-                    <label for="login-email">Adresse e-mail</label>
-                    <input id="login-email" name="email" type="email" maxlength="254" autocomplete="email" required>
-
-                    <label for="login-password">Mot de passe</label>
-                    <input id="login-password" name="password" type="password" minlength="10" autocomplete="current-password" required>
-
-                    <p id="login-message" class="form-message" role="status" aria-live="polite" hidden></p>
-                    <button class="auth-submit" type="submit">Me connecter</button>
-                </form>
-                <!-- le formulaire reste fermé au départ pour garder la page de connexion simple. -->
-                <details class="forgot-password">
-                    <summary>Mot de passe oublié ?</summary>
-                    <p>Indique l’adresse e-mail de ton compte pour recevoir un lien de réinitialisation.</p>
-                    <form id="forgot-password-form" class="auth-form">
-                        <label for="forgot-password-email">Adresse e-mail</label>
-                        <input id="forgot-password-email" name="email" type="email" maxlength="254" autocomplete="email" required>
-                        <p id="forgot-password-message" class="form-message" role="status" aria-live="polite" hidden></p>
-                        <button class="auth-submit" type="submit">Envoyer le lien</button>
-                    </form>
-                </details>
-                <a id="login-continue" class="auth-continue" href="accueil.html" hidden>Continuer vers l’accueil</a>
             </section>
         </div>
     </main>
