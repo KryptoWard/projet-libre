@@ -92,7 +92,7 @@ if (navToggle && topbarMenus) {
     });
 
     window.addEventListener("resize", () => {
-        if (window.innerWidth > 980 && !navToggle.classList.contains("burger-always")) {
+        if (window.innerWidth > 1060 && !navToggle.classList.contains("burger-always")) {
             setMenuOpen(false);
         }
     });
